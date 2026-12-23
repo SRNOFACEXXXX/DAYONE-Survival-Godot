@@ -12,15 +12,19 @@ var cam:Camera3D; var corpo:Corpo; var col:CollisionShape3D; var aim_n:Object=nu
 var stepd:=0.; var ult:=0; var rfase:=0.; var rmeio:=0; var fase:=0.; var corre_t:=0.; var hs:=0.; var acel:=Vector3.ZERO; var v_ant:=Vector3.ZERO; var incl:=Vector2.ZERO; var byaw:=0.; var cab:=Vector3.ZERO; var fole:AudioStreamPlayer; var cor:AudioStreamPlayer
 # molas da arma: ang = giro (rad), pos = recuo/deslocamento (m)
 var ang:=Vector3.ZERO; var angv:=Vector3.ZERO; var pos:=Vector3.ZERO; var posv:=Vector3.ZERO; var rec:=Vector2.ZERO; var baixa:=0.; var cartucho:=false; var acao:=""; var at:=0.; var adur:=0.; var feito:=0; var prende:=0.; var balas:=[]; var deitado:=0.
+var quer_bru:=false; var bt:=0.; var aponta:=0.; var t_tiro:=9.; var pede:=false; var incb:=0. # bt: 0 em pé .. 1 de bruços; aponta: arma no ombro quando visto de fora; incb: ladeira embaixo do corpo
 func _ready():
 	G.player=self; collision_layer=2; collision_mask=1; floor_snap_length=.35; floor_max_angle=deg_to_rad(50)
 	col=CollisionShape3D.new(); var c:=CapsuleShape3D.new(); c.radius=.3; c.height=1.75; col.shape=c; col.position.y=.875; add_child(col)
 	cam=Camera3D.new(); cam.near=.03; cam.far=4300; cam.physics_interpolation_mode=PHYSICS_INTERPOLATION_MODE_OFF; add_child(cam); cam.top_level=true
 	corpo=Corpo.new(); corpo.physics_interpolation_mode=PHYSICS_INTERPOLATION_MODE_OFF; add_child(corpo); corpo.top_level=true; corpo.montar(); byaw=yaw
 	for i in 10: var a:=AudioStreamPlayer.new(); add_child(a); snd.append(a)
-	fole=AudioStreamPlayer.new(); add_child(fole); cor=laco("coracao"); G.blob(self)
+	fole=AudioStreamPlayer.new(); fole.bus=&"Corpo"; add_child(fole); cor=laco("coracao"); G.blob(self)
+func muda_corpo(): # troca o personagem no meio do jogo, mantendo a arma na mão
+	corpo.montar(); if cur!="": corpo.pega(cur)
+	cab=Vector3.ZERO; reset_physics_interpolation()
 func laco(n:String)->AudioStreamPlayer:
-	var a:=AudioStreamPlayer.new(); a.stream=G.snd(n); a.volume_db=-70; add_child(a)
+	var a:=AudioStreamPlayer.new(); a.stream=G.snd(n); a.bus=G.canal(n); a.volume_db=-70; add_child(a)
 	if a.stream is AudioStreamWAV: a.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD; a.stream.loop_end=int(a.stream.get_length()*a.stream.mix_rate)
 	a.play(); return a
 func respira(fad:float): # um som por meia respiração, no mesmo compasso do balanço do peito; calmo não se ouve
@@ -29,7 +33,7 @@ func respira(fad:float): # um som por meia respiração, no mesmo compasso do ba
 	fole.stream=G.snd("resp_%s_%d"%["in" if m%2==0 else "out",1+randi()%3]); fole.volume_db=lerpf(-33.,-15.,smoothstep(.22,.95,fad))+randf_range(-1.5,1.)-(3. if m%2==0 else 0.); fole.pitch_scale=lerpf(.86,1.04,fad)*randf_range(.97,1.03); fole.play()
 func say(n:String,v:=0.,p:=1.):
 	var s:=G.snd(n); if s==null: return
-	for a in snd: if not a.playing: a.stream=s; a.volume_db=v; a.pitch_scale=p; a.play(); return
+	for a in snd: if not a.playing: a.stream=s; a.bus=G.canal(n); a.volume_db=v; a.pitch_scale=p; a.play(); return
 func equip(n:String):
 	if n==cur or acao!="" or (n!="" and not guns.has(n)): return
 	acao="troca"; at=0.; adur=.95 if cur!="" and n!="" else .6; prox=n; feito=0; busy=adur; say("saca",-10)
@@ -40,7 +44,7 @@ func ganha(n:String): # menu de administrador: arma na mão, cheia
 	guns[n]=GUN[n].mag; inv[GUN[n].ammo]=maxi(inv.get(GUN[n].ammo,0),GUN[n].mag*(8 if n!="ak" else 4)); if n==cur: cartucho=false
 	quer=n
 func poe(q:Vector3): # coloca o personagem de pé em um ponto
-	global_position=q; velocity=Vector3.ZERO; trans=0.; ar=0; ar_p=0.; solto=0.; landv=0.; deitado=0.; v_ant=velocity; reset_physics_interpolation()
+	global_position=q; velocity=Vector3.ZERO; trans=0.; ar=0; ar_p=0.; solto=0.; landv=0.; deitado=0.; bt=0.; quer_bru=false; v_ant=velocity; reset_physics_interpolation()
 func voa_liga(on:bool): # voo livre: a câmera sai do corpo; ao desligar, o personagem fica no chão embaixo dela
 	if on==voo or dead: return
 	voo=on; visible=not on; col.disabled=on; balas.clear(); G.fl_off()
@@ -67,11 +71,12 @@ func _unhandled_input(e):
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		var z:=1.; if cur!="": z=lerpf(1.,.75/GUN[cur].zoom if GUN[cur].zoom>2. else .7,ads)
-		var s:float=G.cfg.sens*.0050*z; yaw-=e.relative.x*s; pit=clampf(pit-e.relative.y*s,-1.35,1.35); var p:float=GUN[cur].peso if cur!="" else 0.; angv+=Vector3(e.relative.y,e.relative.x,0)*s*p*lerpf(5.5,2.2,ads)
+		var s:float=G.cfg.sens*.0050*z; yaw-=e.relative.x*s; pit=clampf(pit-e.relative.y*s,lerpf(-1.35,-.55,bt),lerpf(1.35,.70,bt)); var p:float=GUN[cur].peso if cur!="" else 0.; angv+=Vector3(e.relative.y,e.relative.x,0)*s*p*lerpf(5.5,2.2,ads)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_V: third=not third
 			KEY_B: corpo.veste(corpo.traje+1); say("ui_passa",-14,.8)
+			KEY_Z: deita(not quer_bru)
 			KEY_F: fl=not fl; say("ui_passa",-14,.7)
 			KEY_R: reload()
 			KEY_1: equip("mosin" if cur!="mosin" else "")
@@ -83,6 +88,10 @@ func _unhandled_input(e):
 			KEY_6: use("faixa" if bleed>0. or not inv.get("kit",0) else "kit")
 	elif e is InputEventMouseButton and e.pressed and (e.button_index==MOUSE_BUTTON_WHEEL_UP or e.button_index==MOUSE_BUTTON_WHEEL_DOWN):
 		var L:=[""]+ORDEM.filter(func(g): return guns.has(g)); equip(L[posmod(L.find(cur)+(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),L.size())])
+func deita(on:bool):
+	if on==quer_bru or (on and (not is_on_floor() or trans>0. or ar!=0 or position.y<-.3)): return
+	if not on and bt>.5 and test_move(global_transform,Vector3.UP*.55): G.hud.toast("Sem espaço para levantar"); return
+	quer_bru=on; say("queda" if on else "pulo",-20.)
 func reload():
 	if cur=="" or acao!="": return
 	var g:Dictionary=GUN[cur]
@@ -118,9 +127,9 @@ func ray(o:Vector3,d:Vector3,l:float,mask:int)->Dictionary:
 func shoot():
 	var g:Dictionary=GUN[cur]; cool=g.t
 	if guns[cur]<=0 or (cur=="mosin" and cartucho): say("seco",-8); cool=.4; return
-	guns[cur]-=1; var T:=corpo.alvo; var o:=T*(g.boca as Vector3); var d:=-T.basis.z.normalized(); var s:=deg_to_rad(g.spr); d=d.rotated(T.basis.x.normalized(),randfn(0,s)).rotated(T.basis.y.normalized(),randfn(0,s))
+	t_tiro=0.; guns[cur]-=1; var T:=corpo.alvo; var o:=T*(g.boca as Vector3); var d:=-T.basis.z.normalized(); var s:=deg_to_rad(g.spr); d=d.rotated(T.basis.x.normalized(),randfn(0,s)).rotated(T.basis.y.normalized(),randfn(0,s))
 	var den:bool=G.world.indoor(global_position); say(g.snd%(1+randi()%3),0,randf_range(.97,1.03)); say("tiro_longe_%d"%(1+randi()%3),-8 if den else -4,randf_range(.92,1.04)); G.noise(global_position,220.)
-	var r:Vector3=g.rec; var est:=lerpf(1.,.72,ads)*lerpf(1.,.75,cro); angv+=Vector3(r.y*26.*est,randf_range(-.4,.55)*r.y*14.,randf_range(-.5,.5)*r.y*20.); posv+=Vector3(0,.0,r.z*22.*est); rec+=Vector2(randf_range(-.25,.35)*r.y,r.y*.62)*est; shake=maxf(shake,.10+r.y*2.6); flash=1.
+	var r:Vector3=g.rec; var est:=lerpf(1.,.72,ads)*lerpf(1.,.75,cro)*lerpf(1.,.6,bt); angv+=Vector3(r.y*26.*est,randf_range(-.4,.55)*r.y*14.,randf_range(-.5,.5)*r.y*20.); posv+=Vector3(0,.0,r.z*22.*est); rec+=Vector2(randf_range(-.25,.35)*r.y,r.y*.62)*est; shake=maxf(shake,.10+r.y*2.6); flash=1.
 	G.fx.muzzle(corpo,o,d,cur); balas.append({"p":o,"v":d*float(g.v0),"dmg":g.dmg,"t":0.}); corpo.gat=1.
 	if cur=="mosin": cartucho=true
 	elif cur=="ak": G.fx.casing(T*(g.janela as Vector3),T.basis*Vector3(2.9,1.2,-1.8)+velocity)
@@ -148,9 +157,12 @@ func _physics_process(dt:float):
 	var shift:bool=Input.is_physical_key_pressed(KEY_SHIFT) and not frozen; prende=move_toward(prende,1. if shift and ads>.6 and folego>6. else 0.,dt*3.)
 	var run:=shift and iv.length()>.3 and iv.y<.3 and folego>3. and ads<.3 and cro<.4 and acao!="recarga"; var ck:=(Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_C)) and not frozen; iv=iv.limit_length()
 	if not ck and cro>.1 and test_move(global_transform,Vector3.UP*.5): ck=true
-	cro=move_toward(cro,1. if ck else 0.,dt*2.6); (col.shape as CapsuleShape3D).height=lerpf(1.75,1.15,cro); col.position.y=lerpf(.875,.575,cro)
+	if quer_bru and bt>=1. and not frozen and (Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_C) or Input.is_physical_key_pressed(KEY_SPACE) or shift): deita(false); salto=.8
+	bt=move_toward(bt,1. if quer_bru else 0.,dt/(1.45 if quer_bru else 1.6)); if bt>0.: ck=true; run=false
+	cro=move_toward(cro,1. if ck else 0.,dt*2.6); var hc:=lerpf(lerpf(1.75,1.15,cro),.62,smoothstep(.3,.9,bt)); (col.shape as CapsuleShape3D).height=hc; col.position.y=hc*.5
 	corre_t=clampf(corre_t+(dt if run else -dt*2.5),0.,1.6); var sp:=lerpf(1.75,3.1,smoothstep(0.,.35,corre_t)); if folego>18. and iv.y<-.3 and absf(iv.x)<.8: sp=lerpf(sp,4.7,smoothstep(.8,1.6,corre_t)) # caminhada -> trote -> corrida
-	sp=lerpf(sp,.95,cro)*lerpf(1.,.55,ads); if iv.y>.1: sp*=.7
+	sp=lerpf(sp,.95,cro)*lerpf(1.,.55,ads); if bt>0.: sp=.62 if bt>=1. else 0.
+	if iv.y>.1: sp*=.7
 	elif absf(iv.x)>.3 and iv.y>-.3: sp*=.82
 	if food<10. or agua<10.: sp*=.85
 	if hp<35.: sp*=.8
@@ -186,7 +198,7 @@ func _physics_process(dt:float):
 			pis=corpo.pisou; ult=(ult+randi_range(1,5))%6; var h:=ray(global_position+Vector3.UP*.3,Vector3.DOWN,.8,1); var s:String=h.collider.get_meta("sup","terra") if h else "terra"
 			if position.y<.05: s="agua"
 			elif s=="terra" and G.world.has_method("mato") and G.world.mato(position)>.35: s="mato"
-			s={"concreto":"pedra","asfalto":"pedra","reboco":"pedra"}.get(s,s); var som:="passo_%s_%d"%[s if s in ["terra","mato","pedra","madeira","metal","agua"] else "pedra",ult+1]; say(som,(-25. if cro>.5 else lerpf(-19.,-9.,clampf(hs/4.7,0,1)))+randf_range(-1.5,1.),randf_range(.95,1.04)*lerpf(.95,1.03,clampf(hs/4.7,0,1))); G.noise(global_position,2. if cro>.5 else 5.+hs*4.)
+			s={"concreto":"pedra","asfalto":"pedra","reboco":"pedra"}.get(s,s); var som:="passo_%s_%d"%[s if s in ["terra","mato","pedra","madeira","metal","agua"] else "pedra",ult+1]; say(som,(-25. if cro>.5 else lerpf(-21.,-11.,clampf(hs/4.7,0,1)))+randf_range(-1.5,1.),randf_range(.95,1.04)*lerpf(.95,1.03,clampf(hs/4.7,0,1))); G.noise(global_position,2. if cro>.5 else 5.+hs*4.)
 	food=maxf(food-dt*.045,0); agua=maxf(agua-dt*(.10 if run else .06),0)
 	if food<=0. or agua<=0.: hp-=dt*.5
 	if bleed>0.: hp-=bleed*dt*.8
@@ -234,7 +246,10 @@ func _process(dt:float):
 	dt=minf(dt,.05); busy=maxf(busy-dt,0); cool-=dt; var ok:=not frozen and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and deitado<=0.; var arm:=cur!=""; var g:Dictionary=GUN[cur] if arm else {}
 	var correndo:=smoothstep(.45,.9,corre_t)*float(hs>2.)
 	ads=move_toward(ads,1. if ok and arm and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and acao in ["","ferrolho"] and correndo<.4 else 0.,dt*(2.6 if arm and g.peso>.8 else 4.))
-	if ok and arm and cool<=0. and acao=="" and correndo<.3 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and (g.auto or Input.is_action_just_pressed("tiro")): shoot()
+	var fora:=third or filme.y>0.; t_tiro+=dt; if ok and arm and Input.is_action_just_pressed("tiro"): pede=true
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and (not fora or aponta<=.05 or cool>0.): pede=false
+	var quer_ap:=arm and (ads>.05 or pede or t_tiro<1.3 or (ok and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and correndo<.3)); aponta=move_toward(aponta,1. if quer_ap else 0.,dt*(4.2 if quer_ap else 2.)/(1. if not arm else lerpf(.8,1.15,(g.peso-.5)/.75)))
+	if ok and arm and cool<=0. and acao=="" and correndo<.3 and ((g.auto and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or pede) and (aponta>.9 or not fora) and (bt<=0. or bt>=1.): pede=false; shoot()
 	if cartucho and cool<-.12 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): ferrolho()
 	if acao!="": anima(dt)
 	corpo.gat=move_toward(corpo.gat,0.,dt*5.)
@@ -247,12 +262,15 @@ func _process(dt:float):
 		var th:=atan2(vl.x,-vl.z); if re and absf(th)<1.35: re=false
 		elif not re and absf(th)>1.85: re=true
 		quadr=clampf(wrapf(th-PI,-PI,PI) if re else th,-lerpf(.80,1.18,smoothstep(1.9,2.4,hs)),lerpf(.80,1.18,smoothstep(1.9,2.4,hs)))*lerpf(1.,.55,cro)*lerpf(1.,.7,ads)
-	var by0:=byaw; var dif:=wrapf(yaw-quadr-byaw,-PI,PI); if hs>.3 or absf(dif)>.80 or ads>.3: virando=true
+	var by0:=byaw; var dif:=wrapf(yaw-quadr-byaw,-PI,PI); if hs>.3 or absf(dif)>lerpf(.80,.25,bt) or ads>.3 or (fora and aponta>.3): virando=true
 	if absf(dif)<.06: virando=false
 	if virando: byaw+=clampf(dif*(1.-exp(-(9. if hs>.3 else 5.5)*dt)),-7.*dt,7.*dt)
 	if absf(wrapf(yaw-byaw,-PI,PI))>1.25: byaw=yaw-1.25*signf(wrapf(yaw-byaw,-PI,PI))
 	dif=wrapf(yaw-byaw,-PI,PI); var giro:=wrapf(byaw-by0,-PI,PI)/maxf(dt,.001)
-	var fpos:=get_global_transform_interpolated().origin; corpo.global_transform=Transform3D(Basis(Vector3.UP,byaw),fpos); corpo.pitch=pit*.9 if third else maxf(pit*.9,-.22); corpo.tronco=dif
+	var fpos:=get_global_transform_interpolated().origin; if bt>.3:
+		var fr:=Basis(Vector3.UP,byaw)*Vector3.FORWARD; var h1:=ray(fpos+fr*.7+Vector3.UP*.6,Vector3.DOWN,1.4,1); var h2:=ray(fpos-fr*.8+Vector3.UP*.6,Vector3.DOWN,1.4,1); incb=lerpf(incb,atan2(h1.position.y-h2.position.y,1.5) if h1 and h2 else 0.,1.-exp(-8.*dt))
+	else: incb=lerpf(incb,0.,1.-exp(-8.*dt))
+	corpo.bru=smoothstep(.42,.58,bt); corpo.global_transform=Transform3D(Basis(Vector3.UP,byaw)*Basis(Vector3.RIGHT,incb),fpos); corpo.pitch=pit*.9 if third else maxf(pit*.9,-.22); corpo.tronco=dif
 	if deitado>0.: corpo.toca("levanta",0.,1.35)
 	else:
 		corpo.anda(velocity.rotated(Vector3.UP,-byaw),smoothstep(0.,1.,cro),giro,dt); var J_:Dictionary=corpo.J; fase=(corpo.fz-.23)*TAU
@@ -261,12 +279,13 @@ func _process(dt:float):
 		if trans>0.: ar_p=move_toward(ar_p,1.,dt*9.); corpo.especial("salta",lerpf(.20,.62,lerpf(ua,smoothstep(.22,1.,ua),smoothstep(.7,1.4,tr_r)))*1.7,ar_p); corpo.passa_k=smoothstep(.20,.42,ua); ar_n="salta"
 		elif ar==1: ar_p=move_toward(ar_p,1.,dt*10.); var u:=clampf((ar_v-velocity.y)/(2.*ar_v),0.,1.05); corpo.especial(ar_n,lerpf(J_[ar_n].sai-.04,J_[ar_n].cai,u) if ar_n!="salta" else 1.05,ar_p)
 		elif ar==2: ar_p=move_toward(ar_p,0.,dt*(4.5 if hs>1. else 2.8)); corpo.especial(ar_n,J_[ar_n].cai+ar_t*1.1,smoothstep(0.,1.,ar_p)); ar=0 if ar_p<=0. else 2
+		elif bt>0. and bt<1.: ar_p=0.; ar_n="pulo"; corpo.especial("deita",(1.-smoothstep(0.,1.,bt)*.97)*float(J_.deita.dur),pulso(bt,0.,.16,.80,1.))
 		else: ar_p=move_toward(ar_p,0.,dt*4.); corpo.especial(ar_n,1.05+.2*(1.-ar_p) if ar_n=="salta" else float(J_[ar_n].cai),smoothstep(0.,1.,ar_p))
-		corpo.chao=fpos.y; corpo.no_chao=move_toward(corpo.no_chao,1. if is_on_floor() and trans<=0. and position.y>-.5 else 0.,dt*7.)
+		corpo.chao=fpos.y; corpo.no_chao=move_toward(corpo.no_chao,1. if is_on_floor() and trans<=0. and position.y>-.5 and bt<=0. else 0.,dt*7.)
 	corpo.passo(dt); incl=incl.lerp(Vector2(acel.rotated(Vector3.UP,-yaw).x,acel.rotated(Vector3.UP,-yaw).z),1.-exp(-5.*dt))
 	# olho: altura firme + parte do balanço real da cabeça animada
 	var hd:=corpo.mundo("head").origin-fpos; if cab==Vector3.ZERO: cab=hd
-	cab=cab.lerp(hd,1.-exp(-1.8*dt)); var bal:=(hd-cab)*lerpf(.62,.22,ads); var alt:=lerpf(1.665,1.12,cro)
+	cab=cab.lerp(hd,1.-exp(-1.8*dt)); var bal:=(hd-cab)*lerpf(.62,.22,ads); var alt:=lerpf(lerpf(1.665,1.12,cro),.40,smoothstep(.12,.92,bt)); bal*=1.-.6*bt
 	var tr:=G.tm; var fad:=clampf(1.-folego/100.,0.,1.); rfase+=dt*(1.5+fad*2.4)*(1.-prende*.85); respira(fad); var resp:=sin(rfase)*(.0022+.0075*fad)*(1.-prende*.9)
 	var b:=Basis.from_euler(Vector3(pit+sin(tr*41.)*.010*shake+sin(fase*2.)*.0022*minf(hs,4.)*(1.-ads*.7)+resp*.35,yaw+cos(tr*33.)*.010*shake+sin(fase)*.0018*minf(hs,4.)*(1.-ads*.7),-incl.x*.0022+sin(fase)*.0035*minf(hs,4.)*(1.-ads)+sin(tr*27.)*.012*shake))
 	if trans>0.: var ut:=sin(clampf(tr_t/trans,0.,1.)*PI); inc_t=lerpf(inc_t,ut,1.-exp(-10.*dt)) # inclina a cabeça ao passar
@@ -281,15 +300,16 @@ func _process(dt:float):
 	if filme.y>0.: var cp:=fpos+Vector3(sin(filme.x)*filme.y,filme.z,cos(filme.x)*filme.y); cam.global_transform=Transform3D(Basis(),cp).looking_at(fpos+Vector3.UP*.95)
 	corpo.mostra(third or filme.y>0.)
 	if not third and filme.y<=0. and deitado<=0.: # traz o pescoço para logo atrás da câmera
-		var nk:=corpo.mundo("neck_01").origin; var des:=olho+Basis(Vector3.UP,yaw)*Vector3(0,-.175,.125+maxf(-pit-.25,0.)*.17); var dl:=des-nk; corpo.global_position+=Vector3(dl.x,clampf(dl.y,-.12,.10),dl.z)
+		var nk:=corpo.mundo("neck_01").origin; var des:=olho+Basis(Vector3.UP,yaw)*Vector3(0,-.175,.125+maxf(-pit-.25,0.)*.17); var dl:=des-nk; corpo.global_position+=Vector3(dl.x,clampf(dl.y,-.30,.30),dl.z)
 	if arm:
 		var e:=smoothstep(0.,1.,ads); var m:Vector3=g.mira; var hip:Vector3=g.hip; var q:Vector3=-m; if cur=="revolver": q=Vector3(-m.x,-m.y,-m.z)
 		var an:=Vector3(sin(tr*.9)*.0035+sin(tr*2.3)*.0016,cos(tr*.7)*.0035,0)*(1.+fad*3.5)*(1.-prende*.92)*lerpf(1.,.55,cro)*lerpf(1.6,1.,e); var passo_:=minf(hs,4.)*(1.-e*.72)
 		var p:=hip.lerp(q,e)+pos*lerpf(1.,.8,e)+Vector3(sin(fase)*.0042*passo_-incl.x*.0012,-absf(cos(fase))*.0050*passo_+resp*(.6-e*.35)-landv*.25,incl.y*.0012); var r:=Vector3(ang.x,ang.y,ang.z)+an+Vector3(cos(fase*2.)*.0035*passo_,sin(fase)*.0045*passo_,sin(fase)*.006*passo_-incl.x*.005)
-		r+=Vector3(.015,.045,-.05)*(1.-e); p+=Vector3(-.045,-.05,.035)*baixa; r+=Vector3(-.38,.72,.16)*baixa # arma cruzada no peito ao correr
+		r+=Vector3(.015,.045,-.05)*(1.-e); p+=Vector3(.035,.035,-.095)*baixa; r+=Vector3(-.20,.80,.20)*baixa # arma cruzada no peito ao correr
 		var ax:=apoio(); p+=ax[0]; r+=ax[1]
 		var pv:Vector3=Vector3(0,.03,.12) # gira em torno do ombro/punho
 		var L:=Transform3D(Basis.from_euler(r),p+pv-Basis.from_euler(r)*pv); corpo.alvo=Transform3D(b.orthonormalized(),olho)*L; corpo.ik=1.
+		if fora: corpo.alvo=arma_fora(b,ax,passo_,an)
 	else: corpo.ik=0.
 	corpo.pes(dt); corpo.pose(); var lun:=arm and cur=="mosin"; G.hud.luneta=smoothstep(.86,1.,ads) if lun and not third else 0.
 	if corpo.arma: corpo.arma.visible=G.hud.luneta<.5; corpo.visible=G.hud.luneta<.5 or third
@@ -307,6 +327,18 @@ func apoio()->Array: # deslocamento da arma durante as ações
 	if acao=="recarga": var v:=pulso(at,0.,.35,adur-.4,adur); return [Vector3(-.03,-.015,.045)*v,Vector3(.20,.12,.34 if cur!="revolver" else -.25)*v]
 	if acao=="ferrolho": var v:=pulso(at,.05,.3,.85,1.2); return [Vector3(0,-.012,.012)*v*(1.-ads*.5),Vector3(-.018,-.02,.10*(1.-ads*.6))*v]
 	return [Vector3.ZERO,Vector3.ZERO]
+const POSE:={ # arma vista de fora, a partir da base do pescoço: [posição, giro] — pronta (baixa, coronha perto do ombro) e corrida (cruzada no peito)
+"longa":[Vector3(.135,-.345,-.215),Vector3(-.50,.50,.10),Vector3(.115,-.335,-.265),Vector3(.52,1.02,-.10)],
+"curta":[Vector3(.055,-.43,-.30),Vector3(-.75,.22,0.),Vector3(.13,-.34,-.27),Vector3(.35,.45,0.)]}
+var fora_y:=0.
+func arma_fora(b:Basis,ax:Array,ps:float,an:Vector3)->Transform3D: # em terceira pessoa a arma mora no corpo, não na câmera
+	var P:Array=POSE["curta" if cur=="revolver" else "longa"]; var N:=corpo.mundo("neck_01").origin; var B:=Basis(Vector3.UP,byaw+wrapf(yaw-byaw,-PI,PI)*.85); var k:=smoothstep(0.,1.,baixa)
+	var q:=Basis.from_euler(P[1]).get_rotation_quaternion().slerp(Basis.from_euler(P[3]).get_rotation_quaternion(),k); var o:Vector3=(P[0] as Vector3).lerp(P[2],k)
+	o+=Vector3(sin(fase)*.006*ps,-absf(cos(fase))*.004*ps,0); q=q*Quaternion(Vector3.UP,sin(fase)*.018*ps)*Quaternion(Vector3.RIGHT,cos(fase*2.)*.010*ps)
+	var solta:=Transform3D(B*Basis(q),N+B*o); var hb:=corpo.mundo("head").origin; var fw:=Basis(Vector3.UP,yaw)*Vector3.FORWARD
+	var olho_:=hb+Vector3.UP*.075+fw*(.09+.02*sin(pit))+Basis(Vector3.UP,yaw)*Vector3(.028,0,0); var m:Vector3=GUN[cur].mira; var mir:=Transform3D(b.orthonormalized()*Basis.from_euler(ang+an),olho_)*Transform3D(Basis(),Vector3(-m.x,-m.y,-m.z-.02)+pos)
+	if bt>.5: var kb:=smoothstep(.5,1.,bt); solta=Transform3D(B*Basis.from_euler(Vector3(incb,.10,.12)),N+B*Vector3(.13,-.13,-.34)); solta=solta if kb>=1. else Transform3D(B*Basis(q),N+B*o).interpolate_with(solta,kb)
+	var e:=smoothstep(0.,1.,aponta); return solta.orthonormalized().interpolate_with(mir.orthonormalized(),e)*Transform3D(Basis.from_euler(ax[1]),ax[0])
 func ferro(t:float): # t 0..1: ergue, puxa, empurra, baixa
 	var r:=pulso(t,.0,.18,.80,1.); var x:=pulso(t,.20,.42,.56,.78)*.092; var M:=Vector3(0,0,x); corpo.peca("ferrolho",M); corpo.peca("manivela",M,Vector3(0,0,r*1.25))
 	var R:=Basis(Vector3.BACK,r*1.25); var knob:Vector3=corpo.base["manivela"].origin+M+R*Vector3(.034,-.036,.0); corpo.mao_d=Corpo.palma([knob+Vector3(.022,.012,.012),Vector3(-.35,-.25,-.9),Vector3(-.55,.8,.0)])

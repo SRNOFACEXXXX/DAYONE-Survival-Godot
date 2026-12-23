@@ -2,10 +2,25 @@
 
 A licença Fab Standard permite usar o item dentro do jogo, mas não redistribuir o arquivo. Por isso os itens abaixo ficam de fora. São gratuitos na loja: baixe pela página, converta com os scripts de `tools/` e grave nos caminhos indicados.
 
+## Modern Female Character (Alpen wolf)
+
+
+`a/char/moca.glb` · `a/tex/moca_cabeca_a.png` · `a/tex/moca_cabeca_n.png` · `a/tex/moca_cabelo_a.png` · `a/tex/moca_cabelo_n.png` · `a/tex/moca_cilio_a.png` · `a/tex/moca_cilio_n.png` · `a/tex/moca_pele_a.png` · `a/tex/moca_pele_n.png` · `a/tex/moca_roupa_a.png` · `a/tex/moca_roupa_n.png`
+
+## English Ivy (Megascans)
+
+
+`a/tex/hera_p_a.png` · `a/tex/hera_p_n.png`
+
+## Davi e Tomé (corpo modular CC-BY com cabeça do Quantum)
+Página: https://www.fab.com/listings/8e200050-3158-4762-b297-f785b5b1533d
+
+`a/char/jaqueta.glb`
+
 ## Quantum Modular Character (Free Sample)
 Página: https://www.fab.com/listings/8e200050-3158-4762-b297-f785b5b1533d
 
-`a/char/quantum.glb` · `a/tex/q_bone__a.png` · `a/tex/q_bone__n.png` · `a/tex/q_cabeca_a.png` · `a/tex/q_cabeca_n.png` · `a/tex/q_calca_a.png` · `a/tex/q_calca_n.png` · `a/tex/q_camisa_a.png` · `a/tex/q_camisa_n.png` · `a/tex/q_cilio_a.png` · `a/tex/q_cilio_n.png` · `a/tex/q_corpo_a.png` · `a/tex/q_corpo_n.png` · `a/tex/q_luva_a.png` · `a/tex/q_luva_n.png` · `a/tex/q_olho_a.png` · `a/tex/q_olho_n.png`
+`a/char/quantum.glb` · `a/tex/q_bone__a.png` · `a/tex/q_bone__n.png` · `a/tex/q_cabeca_a.png` · `a/tex/q_cabeca_n.png` · `a/tex/q_calca_a.png` · `a/tex/q_calca_n.png` · `a/tex/q_camisa_a.png` · `a/tex/q_camisa_n.png` · `a/tex/q_cilio_a.png` · `a/tex/q_cilio_n.png` · `a/tex/q_corpo_a.png` · `a/tex/q_corpo_n.png` · `a/tex/q_luva_a.png` · `a/tex/q_luva_n.png` · `a/tex/q_olho_a.png` · `a/tex/q_olho_n.png` · `w/anim_quantum.json`
 
 ## Soviet Assault Rifle
 Página: https://www.fab.com/listings/d14e05e8-553a-409a-8df0-7c9a8d2c69f4

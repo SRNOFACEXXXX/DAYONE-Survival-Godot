@@ -38,7 +38,7 @@ func puff(p:Vector3,v:Vector3,c:Color,sz:float,l:=.55,sobe:=0.):
 	var a:Array=puffs[pi_]; pi_=(pi_+1)%puffs.size(); a[1]=l; a[2]=v; a[3]=sz; var k:=luz(); a[4]=Color(c.r*k.r,c.g*k.g,c.b*k.b,c.a); a[5]=l; a[6]=sobe; a[0].position=p; a[0].visible=true; a[0].material_override.albedo_color=Color(0,0,0,0)
 func som(n:String,p:Vector3,v:=-4.,u:=7.):
 	var s:=G.snd(n); if s==null: return
-	var a:=AudioStreamPlayer3D.new(); a.stream=s; a.unit_size=u; a.volume_db=v; a.pitch_scale=randf_range(.92,1.08); a.max_distance=900.; add_child(a); a.global_position=p; a.play(); a.finished.connect(a.queue_free)
+	var a:=AudioStreamPlayer3D.new(); a.stream=s; a.bus=G.canal(n); a.unit_size=u; a.volume_db=v; a.pitch_scale=randf_range(.92,1.08); a.max_distance=900.; add_child(a); a.global_position=p; a.play(); a.finished.connect(a.queue_free)
 func lasca(p:Vector3,n:Vector3,c:Color,q:int):
 	var k:=luz()
 	for i in q: var a:Array=las[li]; li=(li+1)%las.size(); a[0].position=p; a[1]=(n+Vector3(randf_range(-.8,.8),randf_range(-.3,.9),randf_range(-.8,.8))).normalized()*randf_range(1.8,5.); a[2]=.9; a[0].scale=Vector3.ONE*randf_range(.5,1.6); a[0].rotation=Vector3(randf(),randf(),randf())*TAU; a[0].material_override.albedo_color=Color(c.r*k.r,c.g*k.g,c.b*k.b); a[0].visible=true

@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="DAYONE 2.0"
-config/version="2.0.0-beta"
+config/version="2.1.0-beta"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/show_image=false
@@ -46,3 +46,4 @@ g_misc={"type":"vec4","value":Vector4(1, 0, 0, 0)}
 g_fl_pos={"type":"vec4","value":Vector4(0, 0, 0, 0)}
 g_fl_dir={"type":"vec3","value":Vector3(0, 0, -1)}
 g_mz={"type":"vec4","value":Vector4(0, 0, 0, 0)}
+g_lz={"type":"sampler2D","value":""}

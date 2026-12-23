@@ -1,18 +1,18 @@
 <div align="center">
 
-<img src="docs/img/rua.jpg" alt="Rua de Porto Tauá no DAYONE 2.0" width="100%">
+<img src="docs/img/barreira.jpg" alt="Barreira militar na entrada da Base Aérea 14" width="100%">
 
-# DAYONE 2.0
+# DAYONE 2.1
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.1-478CBF?logo=godotengine&logoColor=white)
 ![Renderer](https://img.shields.io/badge/renderer-Compatibility%20(OpenGL%203.3)-lightgrey)
 ![Meta](https://img.shields.io/badge/meta-60%20FPS%20em%20GT%20730-brightgreen)
-![Status](https://img.shields.io/badge/status-2.0.0--beta-orange)
+![Status](https://img.shields.io/badge/status-2.1.0--beta-orange)
 
 **Sobrevivência em mundo aberto, refeita do zero.**<br>
 Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para rodar em PC fraco.
 
-[O jogo](#o-jogo) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
+[O jogo](#o-jogo) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
 
 </div>
 
@@ -23,10 +23,30 @@ Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para r
 | Versão | Onde está | O que é |
 |---|---|---|
 | 1.0 (pré-alfa 0.1.1) | ramo [`main`](https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/main) | Ilha low poly, zumbis, craft, veículos |
-| **2.0.0-beta** (23/12/2026) | este ramo, `v2.0` | Mundo, luz, personagem e movimento refeitos |
-| 2.1 | em desenvolvimento | Personagem e animações novos, visual pós-apocalíptico, luz noturna, fauna |
+| 2.0.0-beta (23/12/2026) | ramo `v2.0` | Mundo, luz, personagem e movimento refeitos |
+| **2.1.0-beta** (23/12/2026) | este ramo, `v2.1` | Personagens e animações novos, visual pós-apocalíptico, luz noturna, fauna |
 
-Os dois ramos têm históricos separados. Nada da 1.0 foi alterado.
+A 1.0 e a 2.x têm históricos separados. Nada da 1.0 foi alterado.
+
+---
+
+## Novidades da 2.1
+
+| Área | O que mudou |
+|---|---|
+| **Personagem** | Davi, o novo principal, e mais quatro opções no menu. |
+| **Movimento** | Animações novas, posição deitada (tecla Z), arma fora do corpo ao correr e fim do tremor em primeira pessoa. |
+| **Noite** | 34 postes e 69 casas acendem. A luz das lâmpadas alcança rua, parede e personagem. |
+| **Casas** | Hera em paredes e telhados, pichações, sangue, reboco caído e tábuas nas janelas, em cerca de três quartos das construções. Interiores sem textura esticada. |
+| **Carros** | Seis modelos novos, com poeira, barro e ferrugem de anos parados. |
+| **Base Aérea 14** | Barreira militar na estrada, triagem cercada, corpos ensacados e a última defesa junto da pista. |
+| **Fauna** | Corço, coelho, raposa, corvos e gavião. Poucos, e fogem do jogador. |
+| **Som** | Ruído da antena removido, volumes refeitos e ambientes novos. |
+
+<table>
+<tr><td width="50%"><img src="docs/img/triagem.jpg" alt="Triagem com corpos ensacados"></td><td width="50%"><img src="docs/img/noite.jpg" alt="Rua de Porto Tauá à noite"></td></tr>
+<tr><td><img src="docs/img/casa_hera.jpg" alt="Casa tomada por hera"></td><td><img src="docs/img/fauna.jpg" alt="Corço, raposa e coelho"></td></tr>
+</table>
 
 ---
 
@@ -124,42 +144,39 @@ O pé de apoio fica preso ao ponto onde pisou, com correção limitada conforme 
 
 ## Medições
 
-Máquina: i7-3770, 16 GB, GeForce GT 730, 1600 × 900, qualidade Alta.
+Máquina: i7-3770, 16 GB, GeForce GT 730, 1600 × 900, qualidade Alta com resolução automática. As duas versões foram medidas em sequência, com outros programas usando a placa.
+
+| Lugar | 2.0 | 2.1 |
+|---|---|---|
+| Mata | 17,6 ms | 18,1 ms |
+| Rua de Porto Tauá | 16,0 ms | 17,4 ms |
+| Sítio do Ipê | 21,7 ms | 21,9 ms |
+
+A 2.1 custa até 1,4 ms a mais por quadro. Nesta medição **nenhuma das duas manteve 60 FPS** (seriam 16,6 ms); com a máquina livre, a 2.0 havia chegado a 60 na maioria dos lugares. A 2.1 ainda precisa ser medida nessa condição.
 
 | Teste | Resultado |
 |---|---|
-| Base, pista, armazém, rua, vila, porto, mata, serra, posto, farol | 60 FPS (antes dos menus) |
-| Rua / vila, depois dos menus | 58,0 / 59,3 FPS; pior 1% dos quadros em 33 ms na vila |
-| Rota do prédio de tijolo | 51,7 a 59,6 FPS, causa em aberto |
-| Terceira pessoa, rua / vale | 58,3 / 58,7 FPS |
-| Ultra, na mata | 27 FPS |
-| Entradas verificadas | 304, nenhuma reprovada |
-| Objetos verificados | 4.144, nenhum reprovado |
+| Entradas verificadas | 307, nenhuma reprovada |
 | Casas em que o teste entrou de verdade | 12 de 12 modelos |
+| Saltos sobre cercas e barreiras | todos passaram |
 
 ---
 
 ## Problemas conhecidos
 
-- Animações do personagem abaixo do nível do resto. Correndo em terceira pessoa, a arma atravessa o corpo.
-- A tela treme ao se mover em primeira pessoa.
-- Personagem com textura fraca de perto.
-- Em pavilhões grandes, uma parede lateral pode sumir vista de fora e deixar passar.
-- Textura esticada em interiores; igreja e alguns casebres com aparência de massinha.
-- Carros abaixo do padrão das casas.
-- Postes e casas não acendem à noite.
-- O som da antena incomoda.
+- 60 FPS ainda não confirmados na 2.1.
+- Andando devagar de lado, o pé ainda escorrega.
+- Numa casa de Barra Funda o teste automático não conseguiu subir a escada da porta.
+- Igreja e casas de madeira ainda sem hera. Igreja e farol não abrem.
 - Bordas serrilhadas em folhas quando a resolução automática baixa.
-- Igreja e farol não abrem.
-
-Esses pontos formam a lista da 2.1.
+- Os animais têm textura simples de perto.
 
 ---
 
 ## Como rodar
 
 ```bash
-git clone --single-branch --branch v2.0 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
+git clone --single-branch --branch v2.1 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
 ```
 
 1. Instale o **Godot 4.7.1**.

@@ -11,6 +11,7 @@ import sys as _s; _s.path.insert(0,'tools'); from bl_porta_dados import CASA as 
 RD=[(nm,w,np.array(p,float)) for nm,w,p in W['roads'] if nm not in('pista','taxi','taxi2','patio')]; A=np.concatenate([p[:-1] for _,_,p in RD]); B=np.concatenate([p[1:] for _,_,p in RD]); LW=np.concatenate([np.full(len(p)-1,w/2+(3.2 if nm in W['walk'] else .5)) for nm,w,p in RD])
 def rua(x,z): # ponto mais perto na beira da rua/calçada
     e=B-A; k=np.array([x,z]); t=np.clip(((k-A)*e).sum(1)/np.maximum((e**2).sum(1),1e-6),0,1); c=A+e*t[:,None]; d=np.hypot(*(k-c).T); i=(d-LW).argmin(); s=d[i]-LW[i]; return max(s,0),c[i]+(k-c[i])/max(d[i],1e-6)*min(LW[i],d[i])
+W['props']=[p for p in W['props'] if p[0][:2]!='v_' and p[0]!='poca' and not p[0].startswith(('morto','corpo_'))] # sobreposição e corpo não têm colisão
 C=[p for p in W['props'] if p[0][:2]=='c_']; X=np.array([[p[1],p[3]] for p in C]); ruim=[]
 def dentro(x,z,c,m=0): p,(w,d)=c; dx,dz=x-p[1],z-p[3]; co,s=math.cos(p[4]),math.sin(p[4]); return abs(dx*co-dz*s)<w/2+m and abs(dx*s+dz*co)<d/2+m
 CD=[(p,(M[p[0]]['d'][0]*p[5],M[p[0]]['d'][2]*p[5])) for p in C]

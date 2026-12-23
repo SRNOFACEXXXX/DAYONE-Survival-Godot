@@ -34,6 +34,11 @@ func run():
 			"semz": for z in G.horde.pool: z.sleep(); 
 			"limpa": G.horde.all.clear(); for z in G.horde.pool: z.sleep()
 			"hora": m.hour=float(a[1])
+			"luz": G.cfg.luz=int(a[1])
+			"bicho": var fy:=p.yaw+deg_to_rad(float(a[3]) if a.size()>3 else 0.); var q:=p.global_position+Vector3(-sin(fy),0,-cos(fy))*float(a[2]); q.y=m.w.h(q.x,q.z) if not m.fauna.B[a[1]].has("alt") else p.global_position.y+(float(a[4]) if a.size()>4 else 5.); var bb:Dictionary=m.fauna.poe(a[1],q,p.yaw+PI*.5); if a.size()>5: bb.est=a[5]; bb.t=20.
+			"chama": print("CHEGA ",a[1]," ",m.fauna.chega(a[1],p))
+			"semfauna": m.fauna.ligado=false
+			"fauna": print(m.fauna.info())
 			"chuva": m.rain=float(a[1]); m.rain_to=float(a[1])
 			"deus": p.hp=1e6
 			"peca": m.parts=["gasolina","bateria","ferram"]; m.radio_ok=true; m.mission()
@@ -58,7 +63,9 @@ func run():
 			"filme": p.filme=Vector3(deg_to_rad(float(a[1])),float(a[2]),float(a[3]) if a.size()>3 else 1.1); p.third=float(a[2])>0.
 			"folha": await folha(a[1],int(a[2]),float(a[3]))
 			"pe": await pe(a[1],float(a[2]))
+			"treme": await treme(a[1],float(a[2]))
 			"aa": G.suaviza(a[1])
+			"qual": G.qualidade(int(a[1])); G.cfg.fov=80.; if a.size()>2: G.cfg.auto=false; G.escala(1.)
 			"gpu": # custo médio da placa em N segundos parado
 				var so:=0.; var qn:=0; var t1:=G.tm+float(a[1])
 				while G.tm<t1: await get_tree().process_frame; so+=G.gpu(); qn+=1
@@ -200,3 +207,13 @@ func custo(): # quantos triângulos cada família põe na tela agora (esconde um
 	for i in 3: await get_tree().process_frame
 	o.sort_custom(func(a,b): return a[0]>b[0]); var tx:=""; for x in o.slice(0,26): tx+="%s %.1fk  "%[x[1],x[0]/1000.]
 	print("CUSTO %dk: "%(t0/1000),tx)
+
+func treme(n:String,sec:float): # tremor da câmera e da arma, quadro a quadro, já descontado o movimento suave
+	var p:Player=G.player; var L:=[]; var t0:=Time.get_ticks_usec()
+	while Time.get_ticks_usec()-t0<sec*1e6:
+		await RenderingServer.frame_post_draw; var c:=p.cam.global_transform; var w:=c.affine_inverse()*p.corpo.alvo if p.corpo.arma else Transform3D(); L.append([Time.get_ticks_usec()/1e6,c.origin,c.basis.get_euler(),w.origin,p.get_global_transform_interpolated().origin,p.velocity])
+	var A:=[0.,0.,0.,0.]; var M:=[0.,0.,0.,0.]
+	for i in range(1,L.size()-1):
+		var dt:float=1./60.; var e:=[(L[i+1][1]-2.*L[i][1]+L[i-1][1]).length(),(L[i+1][2]-2.*L[i][2]+L[i-1][2]).length(),(L[i+1][3]-2.*L[i][3]+L[i-1][3]).length(),(L[i+1][4]-2.*L[i][4]+L[i-1][4]).length()]
+		for k in 4: A[k]+=e[k]/(L.size()-2.); M[k]=maxf(M[k],e[k])
+	print("TREME %s câmera %.2f/%.2f mm giro %.3f/%.3f° arma %.2f/%.2f mm corpo %.2f/%.2f mm (média/pior por quadro) n %d"%[n,A[0]*1000,M[0]*1000,rad_to_deg(A[1]),rad_to_deg(M[1]),A[2]*1000,M[2]*1000,A[3]*1000,M[3]*1000,L.size()])

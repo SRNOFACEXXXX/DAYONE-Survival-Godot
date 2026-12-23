@@ -30,7 +30,7 @@ J={
 'calca':lambda:faz('q_calca','Jeans/T_Jeans_Bege_BaseColor.png','Jeans/T_Jeans_OcclusionRoughnessMetallic.png','Jeans/T_Jeans_Normal.png',2048,barro=1.,enc=.95,alt=(.05,.75),escala=.8),
 'corpo':lambda:faz('q_corpo','Arms/T_Quantum_Basemesh_Arms_BaseColor.1003.png','Arms/T_Quantum_Basemesh_Arms_OcclusionRoughnessMetallic.1003.png','Arms/T_Quantum_Basemesh_Arms_Normal.1003.png',2048,barro=.2,enc=.45,alt=(.85,1.1),cor=(.84,.79,.76),escala=.86),
 'cabeca':lambda:faz('q_cabeca','Body/T_Head_BaseColor.png','Body/T_Head_OcclusionRoughnessMetallic.png','Body/T_Head_Normal.png',2048,cor=(.88,.84,.81),escala=.88),
-'olho':lambda:faz('q_olho','Body/T_Eyeball_BaseColor.png','Body/T_Eyeball_OcclusionRoughnessMetallic.png','Body/T_Eyeball_Normal.png',256),
+'olho':lambda:faz('q_olho','Body/T_Eyeball_BaseColor.png','Body/T_Eyeball_OcclusionRoughnessMetallic.png','Body/T_Eyeball_Normal.png',256,escala=.62),
 'cilio':lambda:faz('q_cilio','Body/T_Eyelashesh_BaseColor.png','Body/T_Eyelashesh_OcclusionRoughnessMetallic.png','Body/T_Eyelashesh_Normal.png',256,am=1),
 'bone_':lambda:faz('q_bone_','Cap/T_Cap_Bege_BaseColor.png','Cap/T_Cap_OcclusionRoughnessMetallic.png','Cap/T_Cap_Normal.png',1024,barro=.3,enc=.7,alt=(1.6,1.8),escala=.8)}
 for k in(sys.argv[1:] or J): J[k]()

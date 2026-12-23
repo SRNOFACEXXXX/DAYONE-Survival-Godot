@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bu8t8cmtdneby"
-path="res://.godot/imported/grilos_loop.wav-954f923ffd651561991f8ae8e9ede3ca.sample"
+uid="uid://w7smxo32mbe4"
+path="res://.godot/imported/passaros_loop.wav-c2dea1c5699deaae725b86f4379fe5b8.sample"
 
 [deps]
 
-source_file="res://a/som/grilos_loop.wav"
-dest_files=["res://.godot/imported/grilos_loop.wav-954f923ffd651561991f8ae8e9ede3ca.sample"]
+source_file="res://a/som/passaros_loop.wav"
+dest_files=["res://.godot/imported/passaros_loop.wav-c2dea1c5699deaae725b86f4379fe5b8.sample"]
 
 [params]
 

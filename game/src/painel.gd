@@ -3,7 +3,7 @@ class_name Painel extends RefCounted
 # linha: [tipo, chave, nome, explicação, ...]  tipos: s barra(min,max,formato,passo) t liga/desliga o lista(nomes) c botão curto h título b botão de linha
 var h:HUD; var aba:=0; var qual:="opc"; var L:=[]; var R:=[]; var sel:=-1; var hov:={}; var pega:=-1; var ult:={"opc":0,"adm":0}
 const X0:=72.; const BX:=400.; const BW:=230.; const LG:=690.
-const AB:={"opc":["Gráficos","Luz e clima","Controles e som"],"adm":["Armas","Voo e mapa","Personagem"]}
+const AB:={"opc":["Gráficos","Luz e clima","Personagem e controles"],"adm":["Armas","Voo e mapa","Personagem"]}
 func _init(o:HUD): h=o
 func monta(q:String): qual=q; aba=ult[q]; sel=-1; pega=-1; linhas()
 func linhas():
@@ -17,13 +17,13 @@ func linhas():
 				["s","dist","Distância dos objetos","Até onde cercas, carros e casas aparecem",.5,1.6,"%",.1],["s","det","Detalhe dos modelos","Distância em que o modelo completo troca pelo leve",.5,2.,"%",.1],["s","fov","Campo de visão","Abertura da câmera",60.,100.,"°",1.],
 				["o","fps","Limite de FPS","",["livre","30","60","75","120","144"]],["t","vsync","Sincronia vertical","Evita a imagem rasgada"],["t","tela","Tela cheia",""],["t","mfps","Mostrar FPS no jogo",""]]
 			1: L=[["h","","Tipo de luz"]]; for i in Luz.L.size(): L.append(["c","l:%d"%i,Luz.L[i].n,Luz.L[i].d])
-			2: L=[["s","sens","Sensibilidade do mouse","",.05,.8,"%",.05],["s","vol","Volume","",0.,1.,"%",.05],["h","","Teclas"]]+[["W A S D","andar"],["Shift","correr"],["Ctrl ou C","agachar"],["Espaço","pular, passar por cima"],["1  2  3","Mosin, AK, revólver"],["R","recarregar"],["H","guardar arma"],["F","lanterna"],["V","terceira pessoa"],["B","trocar roupa"],["M","mapa"],["F1  F2  F3","administrador, opções, voo livre"]].map(func(k): return ["i","",k[0],k[1]])
+			2: L=[["h","","Personagem"]]+Corpo.ORDEM.map(func(n): return ["c","g:"+n,Corpo.PERS[n].nome,Corpo.PERS[n].desc])+[["s","sens","Sensibilidade do mouse","",.05,.8,"%",.05],["s","vol","Volume geral","",0.,1.,"%",.05],["s","vamb","Ambiente","Vento, pássaros, grilos e chuva",0.,1.,"%",.05],["s","vpas","Passos e respiração","",0.,1.,"%",.05],["s","varm","Armas e impactos","",0.,1.,"%",.05],["h","","Teclas"]]+[["W A S D","andar"],["Shift","correr"],["Ctrl ou C","agachar"],["Z","deitar e rastejar"],["Espaço","pular, passar por cima"],["1 2 3","Mosin, AK, revólver"],["R","recarregar"],["H","guardar arma"],["F","lanterna"],["V","terceira pessoa"],["B","trocar equipamento"],["M","mapa"],["F1","administrador"],["F2","opções"],["F3","voo livre"]].map(func(k): return ["i","",k[0],k[1]])
 		if aba==1: L+=[["s","hora","Hora do dia","Vale para o Relógio do jogo; mexer aqui volta para ele",0.,23.9,"h",.5],["t","hora_para","Parar o relógio","A hora fica onde está"],["s","nevoa","Névoa","Multiplica a névoa da luz escolhida",0.,3.,"%",.1],["s","vento","Vento nas plantas","",0.,3.,"%",.1],["s","bri","Brilho","",.5,1.6,"%",.05],["s","cont","Contraste","",.7,1.4,"%",.05],["s","sat","Saturação","Zero é preto e branco",0.,1.6,"%",.05],["s","temp","Temperatura","Para a esquerda frio, para a direita quente",-1.,1.,"±",.1],["s","vin","Bordas escuras","",0.,.8,"%",.05],["s","grao","Grão de filme","",0.,1.,"%",.1],["b","zera","Voltar os ajustes de imagem ao normal","Mantém o tipo de luz escolhido"]]
 	else:
 		match aba:
 			0: L=[["h","","Pegar arma (vem carregada e já na mão)"]]; for n in Player.ORDEM: L.append(["c","w:"+n,Player.GUN[n].nome,"Tecla %d"%(Player.ORDEM.find(n)+1)])
 			1: L=[["t","voo","Voo livre","F3 liga e desliga em qualquer momento. Ao desligar, o personagem fica no chão embaixo da câmera"],["s","vel","Velocidade do voo","Shift multiplica por quatro; a roda do mouse também muda",2.,120.,"m/s",5.],["h","","Ir para"]]; for i in h.m.w.W.places.size(): L.append(["c","p:%d"%i,h.m.w.W.places[i][0],"Voando, leva a câmera; a pé, leva o personagem"])
-			2: L=[["t","vida","Não morrer","Sem dano, fome ou sede"],["t","folego","Fôlego sem fim","Corre sem cansar"],["b","cura","Curar tudo","Vida, fome, sede e fôlego cheios"],["h","","Itens (cada clique dá um)"]]; for k in ["faixa","kit","lata","racao","agua"]: L.append(["c","i:"+k,G.ITEMS[k][0],G.ITEMS[k][3]])
+			2: L=[["h","","Quem você é"]]+Corpo.ORDEM.map(func(n): return ["c","g:"+n,Corpo.PERS[n].nome,Corpo.PERS[n].desc])+[["t","vida","Não morrer","Sem dano, fome ou sede"],["t","folego","Fôlego sem fim","Corre sem cansar"],["b","cura","Curar tudo","Vida, fome, sede e fôlego cheios"],["h","","Itens (cada clique dá um)"]]; for k in ["faixa","kit","lata","racao","agua"]: L.append(["c","i:"+k,G.ITEMS[k][0],G.ITEMS[k][3]])
 		if aba==0: L+=[["c","enche","Munição cheia","Enche a arma e a reserva de todas"],["c","guarda","Guardar arma","Mãos livres (H)"],["t","mun","Munição de reserva sem fim","Ainda precisa recarregar, para testar a recarga"],["t","vida","Não morrer",""]]
 func alvo(k:String)->Dictionary: return G.adm if G.adm.has(k) else G.cfg
 func val(k:String): 
@@ -40,6 +40,7 @@ func mudou(k:String):
 func ligado(k:String)->bool: # botão curto que está valendo
 	if k.begins_with("q:"): return int(G.cfg.qual)==int(k.substr(2))
 	if k.begins_with("l:"): return int(G.cfg.luz)==int(k.substr(2))
+	if k.begins_with("g:"): return String(G.cfg.pers)==k.substr(2)
 	if k.begins_with("w:"): return G.player!=null and (G.player.quer if G.player.quer!="" else G.player.cur)==k.substr(2)
 	return false
 func aciona(i:int,dir:=1):
@@ -55,6 +56,7 @@ func aciona(i:int,dir:=1):
 			match a[0]:
 				"q": G.qualidade(int(a[1]))
 				"l": G.cfg.luz=int(a[1])
+				"g": G.cfg.pers=a[1]; mudou("pers"); h.toast(Corpo.PERS[a[1]].nome)
 				"zera": for q in ["nevoa","vento","bri","cont","sat","temp","vin","grao"]: G.cfg[q]=G.CFG0[q]
 				"w": pousa(); p.ganha(a[1])
 				"enche": for n in Player.ORDEM: p.guns[n]=Player.GUN[n].mag; p.inv[Player.GUN[n].ammo]=maxi(p.inv.get(Player.GUN[n].ammo,0),120)
@@ -117,7 +119,7 @@ func desenha(W:float,H:float):
 	for i in 3:
 		var r:=raba(i); h.tx(h.f2,Vector2(r.position.x,r.position.y+26),AB[qual][i],23,I if i==aba else D)
 		if i==aba: h.draw_rect(Rect2(r.position.x,r.end.y-2,h.f2.get_string_size(AB[qual][i],0,-1,23).x,2),I)
-	h.draw_rect(Rect2(X0,151,LG,1),Color(1,1,1,.12)); R=[]; var y:=166.; var cx:=0; var q:=4 if qual=="opc" and aba==0 else 3; var cw:=(LG-(q-1)*8.)/q
+	h.draw_rect(Rect2(X0,151,LG,1),Color(1,1,1,.12)); R=[]; var y:=166.; var cx:=0; var ic:=0; var q:=4 if qual=="opc" and aba==0 else 3; var cw:=(LG-(q-1)*8.)/q
 	for i in L.size():
 		var l:Array=L[i]; var s:=i==sel; var c:=I if s else Color(I,.78)
 		if l[0]=="c":
@@ -128,7 +130,10 @@ func desenha(W:float,H:float):
 		var r:=Rect2(X0-12,y,LG+24,34); R.append(r); if s: h.draw_rect(r,Color(1,1,1,.07))
 		match l[0]:
 			"h": h.tx(h.f1,Vector2(X0,y+24),l[2],19,D); y+=36.; continue
-			"i": h.tx(h.f2,Vector2(X0,y+24),l[2],20,c); h.tx(h.f1,Vector2(X0+230,y+24),l[3],20,D); y+=33.; continue
+			"i": # teclas em duas colunas
+				h.tx(h.f2,Vector2(X0+ic*350,y+24),l[2],20,c); h.tx(h.f1,Vector2(X0+ic*350+(104 if ic==0 else 96),y+24),l[3],19,D); ic=1-ic
+				if ic==0 or i+1>=L.size() or L[i+1][0]!="i": y+=33.; ic=0
+				continue
 		h.tx(h.f2,Vector2(X0,y+24),l[2],21,c)
 		match l[0]:
 			"s":

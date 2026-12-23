@@ -111,7 +111,7 @@ func town():
 		else: e.visibility_range_end=VIS
 		var s:=ConcavePolygonShape3D.new(); s.set_faces(fc); var c:=CollisionShape3D.new(); c.shape=s; var col:=StaticBody3D.new(); col.set_meta("sup","reboco"); add_child(col); col.add_child(c)
 const PAINT:=[Color(.72,.70,.66),Color(.60,.13,.09),Color(.20,.30,.42),Color(.78,.55,.18),Color(.16,.17,.18),Color(.36,.44,.34),Color(.74,.72,.62),Color(.45,.20,.12),Color(.52,.58,.60)]
-const NOCOL:=["cans","crowbar","cardboard","trashbag","fern","medbox","water","aircon","food_a"]
+const NOCOL:=["poca","corpo_coberto","corpo_saco","morto_a","morto_b","morto_c","morto_d","morto_senta","morto_senta_b","morto_senta_c","cans","crowbar","cardboard","trashbag","fern","medbox","water","aircon","food_a"]
 func alicerces(): # sapata de concreto debaixo das construções onde o terreno cai (tools/patamar.py)
 	for a in W.get("alicerce",[]):
 		var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var x:float=a[2]*.5; var z:float=a[3]*.5; var y:float=-a[6]; st.set_color(Color(.8,.8,.8)); var c:=[Vector3(-x,0,z),Vector3(x,0,z),Vector3(x,0,-z),Vector3(-x,0,-z)]
@@ -121,15 +121,26 @@ func alicerces(): # sapata de concreto debaixo das construções onde o terreno 
 		for q in [c[0],c[3],c[2],c[0],c[2],c[1]]: st.set_normal(Vector3.UP); st.set_uv(Vector2(q.x,q.z)/2.4); st.add_vertex(q)
 		st.generate_tangents(); var e:=MeshInstance3D.new(); e.mesh=st.commit(); e.material_override=G.mat("conc","prop"); e.cast_shadow=0; e.visibility_range_end=110.; e.position=Vector3(a[0],a[5],a[1]); e.rotation.y=a[4]; add_child(e)
 		var b:=StaticBody3D.new(); b.set_meta("sup","reboco"); var cs:=CollisionShape3D.new(); var s:=BoxShape3D.new(); s.size=Vector3(a[2],a[6],a[3]); cs.shape=s; cs.position.y=-a[6]*.5; b.add_child(cs); b.transform=e.transform; add_child(b)
+func noite(luz:Dictionary): # janelas acesas e claridade das lâmpadas; o mapa de luz (luz.pngb) é lido por todos os shaders
+	RenderingServer.global_shader_parameter_set("g_lz",G.raw("res://w/luz.pngb"))
+	var q:=QuadMesh.new(); var cel:={}
+	for a in luz.janelas: var k:=Vector2i(floori(a[0]/90.),floori(a[2]/90.)); if not cel.has(k): cel[k]=[]
+	for a in luz.janelas: cel[Vector2i(floori(a[0]/90.),floori(a[2]/90.))].append(Transform3D(Basis(Vector3.UP,a[3]).scaled_local(Vector3(a[4],a[5],1)),Vector3(a[0],a[1],a[2])))
+	var mj:=ShaderMaterial.new(); mj.shader=G.shader("janela"); mj.set_shader_parameter("nz",G.tex("noise_n")); var mh:=ShaderMaterial.new(); mh.shader=G.shader("halo")
+	for k in cel: var o:=mm(q,cel[k]); o.material_override=mj; o.visibility_range_end=420.
+	var X:=[]; var C_:=[]
+	for a in luz.halo: X.append(Transform3D(Basis(),Vector3(a[0],a[1],a[2]))); C_.append(Color(a[3],0,0))
+	var h_:=mm(q,X,C_); h_.material_override=mh; h_.extra_cull_margin=4.
 func props():
 	alicerces()
 	var G2:={}; var rng:=RandomNumberGenerator.new(); rng.seed=9; var L:Array=[]; for p in W.props: L.append([p,0])
 	for p in T.props: L.append([p,1])
 	var pi:Dictionary=W.pier
 	for k in int(pi.n): L.append([["pier_2",pi.x,pi.y-3.9,pi.z+4+k*pi.step,0.,1.,0.],2])
-	var bodies:={}; var tri:={}
+	var bodies:={}; var tri:={}; var luz:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://w/luz.json")); var ace:={}; for q in luz.acesas: ace[int(q)]=1
+	noite(luz); var li:=-1
 	for a in L:
-		var p:Array=a[0]; var n:String=p[0]
+		li+=1; var p:Array=a[0]; var n:String=p[0]
 		if not meta.has(n): continue
 		var b:=Basis(Vector3.UP,p[4])
 		if p.size()>6 and p[6]!=0.: b=b*Basis(Vector3.RIGHT,p[6])
@@ -140,8 +151,8 @@ func props():
 			py=minf(py,lo-.06*float(meta[n].d[1])*p[5])
 		var x:=Transform3D(b.scaled(Vector3.ONE*float(p[5])),Vector3(p[1],py,p[3])); var cc:=11. if a[1]==1 else (20. if ResourceLoader.exists("res://a/props/%s_l.glb"%n) else C); var k:=[n,floori(p[1]/cc),floori(p[3]/cc),a[1]]
 		if not G2.has(k): G2[k]=[[],[]]
-		G2[k][0].append(x); var c:Color=PAINT[rng.randi()%PAINT.size()]; G2[k][1].append(c.srgb_to_linear())
-		if n in NOCOL: continue
+		G2[k][0].append(x); var c:Color=PAINT[rng.randi()%PAINT.size()]; c.a=1. if ace.has(li) and a[1]==0 else 0.; G2[k][1].append(c.srgb_to_linear())
+		if n in NOCOL or n.begins_with("v_"): continue
 		var d:Array=meta[n].d; var bk:=Vector2i(k[1],k[2])
 		if not bodies.has(bk): var sb:=StaticBody3D.new(); sb.set_meta("sup","metal"); add_child(sb); bodies[bk]=sb
 		var s:=BoxShape3D.new(); s.size=Vector3(maxf(d[0]*.94,.08),d[1],maxf(d[2]*.94,.08))*float(p[5]); var cs:=CollisionShape3D.new(); 
@@ -152,16 +163,17 @@ func props():
 		if n=="tower" or n=="watertower": s.size=Vector3(2.6,d[1],2.6) if n=="tower" else Vector3(.5,d[1],.5)
 		if n.begins_with("pier"): s.size=Vector3(2.5,.25,3.4); cs.position=Vector3(p[1],pi.y,p[3])
 		else: cs.position=x.origin+x.basis.orthonormalized()*Vector3(0,d[1]*p[5]*.5,0)
-		if n in ["caminhao","sedan","pickup"]: # carroceria + cabine
+		if n in ["caminhao","sedan","pickup","hilux","carro_scan","policia","sucata2"]: # carroceria + cabine
 			s.size.y*=.62; cs.position=x.origin+Vector3(0,s.size.y*.5+.12,0); var s2:=BoxShape3D.new(); s2.size=Vector3(1.9,.4,1.3); var c2:=CollisionShape3D.new(); c2.shape=s2; c2.transform=Transform3D(x.basis,x.origin+x.basis*Vector3(.25 if n!="pickup" else -.3,.9,0)); bodies[bk].add_child(c2)
 		cs.shape=s; cs.basis=x.basis.orthonormalized(); bodies[bk].add_child(cs)
 	for k in G2:
 		var d:Array=meta[k[0]].d; var big:=maxf(maxf(d[0],d[1]),d[2]); var o:=mm(G.prop_mesh(k[0],meta[k[0]]),G2[k][0],G2[k][1]); o.set_meta("n",("mob_" if k[3]==1 else "")+k[0]); var r:=clampf(big*50.,26.,170.)+(0. if k[3]!=1 else -8.)
 		if k[3]==1: r=minf(r,17.)-C*.35
 		if big>5.: r=VIS if d[1]<9.5 else 620.
+		if k[0].begins_with("v_"): r=95.
 		o.visibility_range_end=r+C*.35; o.visibility_range_end_margin=0.; o.lod_bias=.5
 		if k[3]!=1 and ResourceLoader.exists("res://a/props/%s_l.glb"%k[0]): # malha leve de longe, mesma célula e mesma caixa = troca no mesmo metro
-			var cb:=o.get_aabb(); var f:=mm(G.prop_mesh(k[0]+"_l",meta[k[0]]),G2[k][0],G2[k][1]); o.custom_aabb=cb; f.custom_aabb=cb; f.set_meta("n",k[0]+"_l"); var m:=17.+big*.8 if k[0].begins_with("c_") else 24. if k[0]=="pole" else (20. if d[1]>4. and big<9. else 30.)
+			var cb:=o.get_aabb(); var f:=mm(G.prop_mesh(k[0]+"_l",meta[k[0]]),G2[k][0],G2[k][1]); o.custom_aabb=cb; f.custom_aabb=cb; f.set_meta("n",k[0]+"_l"); var m:=17.+big*.8 if k[0].begins_with("c_") else 24. if k[0]=="pole" else (20. if d[1]>4. and big<9. else clampf(big*9.,9.,26.))
 			f.visibility_range_begin=m; f.visibility_range_end=o.visibility_range_end; f.lod_bias=.5; o.visibility_range_end=m
 			if k[0].begins_with("c_") and ResourceLoader.exists("res://a/props/%s_l_l.glb"%k[0]): # terceira malha: casa no fundo da rua
 				var g:=mm(G.prop_mesh(k[0]+"_l_l",meta[k[0]]),G2[k][0],G2[k][1]); g.custom_aabb=cb; g.set_meta("n",k[0]+"_ll"); g.visibility_range_begin=84.+big; g.visibility_range_end=f.visibility_range_end; f.visibility_range_end=84.+big

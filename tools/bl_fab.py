@@ -6,6 +6,16 @@ from mathutils import Matrix,Vector
 F=R+'/src_assets/dl/fab/'; D=bpy.data; C=bpy.context
 # nome: arquivo, objetos usados, objetos fora, triângulos, atlas, comprimento em X (m), hera
 P={
+'ambulancia':dict(f='ambulancia/ambulance.glb',usa='.',fora_mat='^BASE',tri=6500,S=2048,L=5.7,ext=.03),
+'policia':dict(f='policia/police_car.glb',usa='.',fora_mat='headlightglass^',tri=8500,S=2048,L=5.2,ext=.04),
+'hilux':dict(f='hilux/hilux_like_pick_up_truck.glb',usa='.',tri=8000,S=2048,L=5.1,ext=.03),
+'m725':dict(f='m725/retextured_m725_military_ambulance.glb',usa='.',tri=9e9,S=2048,L=5.2,ext=.01),
+'sucata2':dict(f='sucata2/abandoned_junk_car.glb',usa='.',tri=8000,S=2048,L=4.6,ext=.04),
+'carro_scan':dict(f='carro_holandes/limpo.glb',usa='.',tri=9000,S=2048,L=4.35,ext=.05),
+'corpo_saco':dict(f='corpo_saco/corpo.glb',usa='.',tri=3000,S=1024,L=2.05,ext=.04),
+'corpo_coberto':dict(f='corpo_coberto/low_poly_dead_body_covered_game_ready.glb',usa='.',tri=9e9,S=1024,L=2.3,ext=.01),
+**{n:dict(f=f'mortos/{n}.glb',usa='.',tri=2600,S=1024,k=1.,ext=.03,z=0) for n in('morto_a','morto_b','morto_c','morto_d','morto_senta','morto_senta_b','morto_senta_c')},
+'c_postoq':dict(f='posto_partes/muro.glb',usa='.',tri=9e9,S=2048,L=29.,ext=.03,z=0),'portao_q':dict(f='posto_partes/folha.glb',usa='.',tri=3000,S=1024,L=5.,ext=.03,z=0),
 'c_igreja':dict(f='igreja/limpa.glb',usa='.',tri=9500,S=4096,L=10.2,ext=.12,z=0),
 'c_farol':dict(f='farol/limpa.glb',usa='.',tri=9000,S=2048,L=9.,ext=.08,z=0),
 'c_alojamento':dict(f='alojamento/small_building.glb',usa='.',tri=7000,L=14.6,mat={'Material.002':2048,'Material.003':1024},z=0),
@@ -115,7 +125,7 @@ def fazer(nome):
     T=Matrix.Translation(Vector((-(a[0]+b[0])/2,-(a[1]+b[1])/2,-a[2]))); d=b-a
     if d[1]>d[0] and 'z' not in c: T=Matrix.Rotation(math.pi/2,4,'Z')@T; d=d[[1,0,2]]
     if c.get('z'): T=Matrix.Rotation(math.radians(c['z']),4,'Z')@T; d=d[[1,0,2]] if c['z']%180 else d
-    k=c['L']/d[0]; T=Matrix.Scale(k,4)@T; [o.data.transform(T) for o in hi+he]; [D.objects.remove(o) for o in M if o not in hi+he]
+    k=c.get('k') or c['L']/d[0]; T=Matrix.Scale(k,4)@T; [o.data.transform(T) for o in hi+he]; [D.objects.remove(o) for o in M if o not in hi+he]
     L=[]
     for o in hi: q=o.copy(); q.data=o.data.copy(); C.scene.collection.objects.link(q); L.append(q)
     lo=join(L); lo.name='lo'; act(lo); lo.data.has_custom_normals and bpy.ops.mesh.customdata_custom_splitnormals_clear(); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.0008); bpy.ops.object.mode_set(mode='OBJECT'); n=tris(lo)

@@ -9,6 +9,13 @@ func _ready():
 		for n in L: var c:=Corpo.new(); add_child(c); c.montar(); c.position.x=x; c.rotation.y=PI-.5; x+=1.2; c.toca(n,0.); c.ap.seek(.35 if n!="levanta" else 3.2,true); c.passo(.01); c.pose()
 		cam.position=Vector3(0,1.1,14); cam.look_at(Vector3(0,.85,0)); cam.fov=22; await foto("pv_clipes")
 		cam.position=Vector3(-3.7,1.65,1.3); cam.look_at(Vector3(-4.2,1.62,0)); cam.fov=24; await foto("pv_rosto"); print("ESQ ",get_child(2).sk.get_bone_count()," ",get_child(2).pc.keys())
+	elif modo=="elenco": # todos os personagens de frente, de costas e o rosto
+		var x:=-2.2; var C_:=[]
+		for n in Corpo.ORDEM: var c:=Corpo.new(); add_child(c); c.montar(n); c.position.x=x; c.rotation.y=PI-.35; c.toca("parado",0.); c.passo(.1); c.pose(); C_.append(c); x+=1.1
+		cam.position=Vector3(0,1.15,6.4); cam.look_at(Vector3(0,.92,0)); cam.fov=22.; await foto("el_frente")
+		for c in C_: c.rotation.y=-.3
+		await foto("el_costas"); cam.fov=20.
+		for q in C_.size(): C_[q].rotation.y=PI-.35; var p:Vector3=C_[q].mundo("head").origin; cam.position=p+Vector3(0,.10,1.35); cam.look_at(p+Vector3(0,.02,0)); await foto("el_r%d"%q)
 	elif modo=="tempo": # tira de quadros de um clipe: clipe=levanta de=0 ate=6.9
 		var x:=-6.; var n:String=G.args.get("clipe","levanta"); var a:=float(G.args.get("de","0")); var b:=float(G.args.get("ate","6.9"))
 		for jj in 12: var c:=Corpo.new(); add_child(c); c.montar(); c.position.x=x; c.rotation.y=PI-.9; x+=1.1; c.toca(n,0.); c.ap.seek(lerpf(a,b,jj/11.),true); c.passo(.001); c.pose()
@@ -17,9 +24,9 @@ func _ready():
 		var x:=-1.6
 		for n in ["mosin","ak","revolver"]:
 			var c:=Corpo.new(); add_child(c); c.montar(); c.position.x=x; x+=1.6; c.toca("parado",0.); c.passo(.1); c.pega(n); c.ik=1.; var g:Dictionary=Player.GUN[n]; var O:=Transform3D(Basis(),c.position+Vector3(0,1.665,0)); var p:Vector3=-(g.mira as Vector3) if G.args.has("ads") else g.hip; c.alvo=O*Transform3D(Basis(),p); var nk:=c.mundo("neck_01").origin; var d:=O.origin+Vector3(0,-.175,.115)-nk; c.position+=Vector3(d.x,0,d.z); c.pose()
-			var u:=G.args.has("ads"); cam.fov=70.; for q in Corpo.CABECA: c.pc[q].visible=false
+			var u:=G.args.has("ads"); cam.fov=70.; for q in c.P_.some: c.pc[q].visible=false
 			cam.global_transform=O; await foto("pv_fp_"+n)
-			for q in Corpo.CABECA: c.pc[q].visible=true
+			for q in c.P_.some: c.pc[q].visible=true
 			cam.fov=32; cam.position=O.origin+Vector3(1.3,-.05,-1.5); cam.look_at(O.origin+Vector3(0,-.25,-.25)); await foto("pv_3p_"+n); cam.position=O.origin+Vector3(-1.4,.1,-1.3); cam.look_at(O.origin+Vector3(0,-.25,-.25)); await foto("pv_3e_"+n)
 	get_tree().quit()
 func foto(n:String):

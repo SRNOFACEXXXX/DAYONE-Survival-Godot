@@ -4,6 +4,7 @@ var w:World; var hud:HUD; var mcam:Camera3D; var mt:=0.; var hour:=9.2; var rain
 var parts:=[]; var radio_ok:=false; var fixed:=false; var ran:=false; var taken:={}; var playing:=false; var boat:Node3D; var amb:={}; var asave:=0.; var lseed:=1
 const PN:={"gasolina":"gasolina","bateria":"bateria","ferram":"vela de ignição"}
 const START:=Vector2(-250,560)
+var fauna:Fauna
 const FOCO:=true # fase atual: só mundo, personagem e movimento (sem saque, infectados e missão)
 var place:=""; var seen:={}; var place_t:=2.
 func _ready():
@@ -14,8 +15,11 @@ func _ready():
 	w=World.new(); w.process_mode=PROCESS_MODE_PAUSABLE; add_child(w); w.progress.connect(func(f,s): hud.load_p=f; hud.load_s=s); hud.load_s="LENDO O MAPA"; await get_tree().process_frame; await get_tree().process_frame
 	await w.build(); if not FOCO: w.nav_load()
 	hud.load_p=.92; hud.load_s="INFECTADOS"; await get_tree().process_frame
-	add_child(FX.new()); add_child(Horde.new()); G.horde.process_mode=PROCESS_MODE_PAUSABLE; G.fx.process_mode=PROCESS_MODE_PAUSABLE; mk_boat(); mk_rain()
-	for n in ["vento_loop","grilos_loop","chuva_loop"]: var a:=AudioStreamPlayer.new(); a.stream=G.snd(n); a.volume_db=-60; add_child(a); a.play(); amb[n]=a
+	add_child(FX.new()); add_child(Horde.new()); G.horde.process_mode=PROCESS_MODE_PAUSABLE; G.fx.process_mode=PROCESS_MODE_PAUSABLE; mk_boat(); mk_rain(); fauna=Fauna.new(); fauna.process_mode=PROCESS_MODE_PAUSABLE; add_child(fauna)
+	for n in ["vento_loop","noite_loop","chuva_loop","passaros_loop"]:
+		var a:=AudioStreamPlayer.new(); a.stream=G.snd(n); a.bus=&"Ambiente"
+		if a.stream is AudioStreamWAV: a.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD; a.stream.loop_end=int(a.stream.get_length()*a.stream.mix_rate)
+		a.volume_db=-60; add_child(a); a.play(); amb[n]=a
 	await thumbs(); hud.load_p=1.
 	if G.args.has("auto"): start(false) # teste entra direto na partida
 	else: to_menu()
@@ -160,10 +164,11 @@ func _process(dt:float):
 	G.clima(e,dt); chu=move_toward(chu,rain if G.cfg.luz==0 else G.chuva_luz(),dt*(2. if G.cfg.luz>0 or rain==0. else .5))
 	var c:=get_viewport().get_camera_3d(); rainm.visible=chu>.05 and playing
 	if rainm.visible: rainm.material_override=null; (rainm.multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("k",chu*(.25 if w.indoor(c.global_position) else 1.))
-	amb["vento_loop"].volume_db=lerpf(-24.,-15.,chu); amb["grilos_loop"].volume_db=linear_to_db(maxf(G.night*(1.-chu)*.22,.0001)); amb["chuva_loop"].volume_db=linear_to_db(maxf(chu*(.18 if c and w.indoor(c.global_position) else .42),.0001))
+	dentro=move_toward(dentro,1. if c and w.indoor(c.global_position) else 0.,dt*2.5); var raj:=.5+.5*sin(G.tm*.13)*sin(G.tm*.071+1.3); var fora:=1.-dentro*.7; var mv:=smoothstep(0.,1.,G.night) # vento em rajadas lentas, pássaros só de dia sem chuva, grilos à noite; tudo abafado dentro de casa
+	for q in [["vento_loop",lerpf(.10,.30,raj)*lerpf(1.,1.9,chu)*fora],["passaros_loop",.20*(1.-mv)*(1.-chu)*fora*lerpf(1.,.6,raj)],["noite_loop",.13*mv*(1.-chu)*fora],["chuva_loop",chu*lerpf(.55,.22,dentro)]]: amb[q[0]].volume_db=linear_to_db(maxf(q[1],.0001))
 	boat.position.y=-.12+sin(G.tm*.9)*.05; boat.rotation=Vector3(sin(G.tm*.7)*.02,0,sin(G.tm*1.1)*.03)
 const VIT:=[[Vector3(-296,2.1,550),Vector3(-3,66,0),Vector3(.35,0,-.1),"tarde"],[Vector3(-250,1.6,-500),Vector3(1,82,0),Vector3(0,.05,-.5),"dia"],[Vector3(-400,2.2,204),Vector3(-7,-150,0),Vector3(.4,0,0),"dia"],[Vector3(500,1.8,510),Vector3(6,-118,0),Vector3(.2,0,-.2),"chuva"]]
-var vi:=-1; var chu:=0. # chuva que se vê e se ouve: a do relógio ou a da luz escolhida no menu
+var dentro:=0.; var vi:=-1; var chu:=0. # chuva que se vê e se ouve: a do relógio ou a da luz escolhida no menu
 func vitrine(dt:float):
 	mt-=dt
 	if mt<=0.: vi=0; mt=1e9; mcam.position=Vector3(VIT[vi][0].x,w.h(VIT[vi][0].x,VIT[vi][0].z)+VIT[vi][0].y,VIT[vi][0].z); mcam.rotation_degrees=VIT[vi][1]

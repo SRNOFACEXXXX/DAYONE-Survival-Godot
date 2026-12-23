@@ -36,6 +36,6 @@ void fragment(){
 	if(gv>0.01){ float n2=texture(nz,q*0.012+0.3).g; float ty=g.g+(n2-0.5)*0.9; c=mix(c,mix(vec3(0.095,0.090,0.026),vec3(0.225,0.195,0.072),smoothstep(0.35,0.85,ty+(z2.g-0.5)*0.5))*mix(vec3(0.72,0.86,0.58),vec3(1.0,0.80,0.58),clamp(ty,0.0,1.0))*(0.62+0.55*z2.r),gv*0.92); m*=1.0-gv; }
 	float pd=0.0; if(cov>0.1) pd=smoothstep(0.68,0.76,texture(nz,q*0.033+0.37).r+0.10*(1.0-h)+g_misc.y*0.12)*max(dw*(1.0-sw),k.a)*smoothstep(0.985,0.998,ng.y);
 	m*=1.0-pd; vec3 n=normalize(ng+vec3(m.x,0.0,-m.y)); float sea=smoothstep(1.1,0.15,wp.y); c*=1.0-0.45*sea; c*=1.0-0.58*smoothstep(0.0,0.6,pd);
-	vec3 L=lmdec(texture(lt,u).rgb); L.g=max(L.g,0.48); vec3 v=(CAMERA_POSITION_WORLD-wp)/d; float sd=L.r*clamp(max(dot(n,g_sun_dir),0.0)/max(dot(ng,g_sun_dir),0.22),0.0,1.7); vec3 o=c*(g_sun*(sd+L.b*vec3(0.85,0.72,0.56))+amb(n)*L.g); if(g_fl_pos.w+g_mz.w>0.0) o+=c*extra(wp,n);
+	vec3 L=lmdec(texture(lt,u).rgb); L.g=max(L.g,0.48); vec3 v=(CAMERA_POSITION_WORLD-wp)/d; float sd=L.r*clamp(max(dot(n,g_sun_dir),0.0)/max(dot(ng,g_sun_dir),0.22),0.0,1.7); vec3 o=c*(g_sun*(sd+L.b*vec3(0.85,0.72,0.56))+amb(n)*L.g); if(g_fl_pos.w+g_mz.w+g_misc.z>0.03) o+=c*extra(wp,n);
 	float wet=max(max(pd,sea*0.6),max(aw*0.12,g_misc.y*0.35)); if(wet>0.01){ float f=0.02+0.60*pow(1.0-max(v.y,0.0),5.0)*max(pd,sea); vec3 r=reflect(-v,mix(n,vec3(0.0,1.0,0.0),pd)); o=mix(o,mix(g_sky,g_fog.rgb*1.15,clamp(1.0-r.y*1.5,0.0,1.0))*(0.35+0.65*L.g),f*wet)+g_sun*L.r*pow(max(dot(r,g_sun_dir),0.0),mix(40.0,220.0,pd))*4.0*f*wet; }
 	ALBEDO=tone(mix(o,fg.rgb,fg.a)); }

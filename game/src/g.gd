@@ -4,7 +4,7 @@ var args:={}
 var tx:={}; var mats:={}; var sh:={}; var meshes:={}
 var lt:Texture2D; var lm:Texture2D; var hm:Texture2D; var ct:Texture2D; var gm:Texture2D; var nm:Texture2D
 var world:World; var player:Player; var hud:HUD
-const CFG0:={"sens":0.22,"vol":0.8,"escala":1.0,"fov":80.0,"tela":true,"vsync":true,"fps":0,"mfps":false,"qual":2,"auto":true,"aa":1,"nit":0.0,"arvores":40.0,"capim":45.0,"capd":1.0,"dist":1.0,"det":1.0,
+const CFG0:={"pers":"davi","sens":0.22,"vol":0.8,"vamb":0.8,"vpas":0.8,"varm":0.8,"escala":1.0,"fov":80.0,"tela":true,"vsync":true,"fps":0,"mfps":false,"qual":2,"auto":true,"aa":1,"nit":0.0,"arvores":40.0,"capim":45.0,"capd":1.0,"dist":1.0,"det":1.0,
 "luz":0,"hora_para":false,"nevoa":1.0,"vento":1.0,"bri":1.0,"cont":1.0,"sat":1.0,"temp":0.0,"vin":0.0,"grao":0.0}
 var cfg:=CFG0.duplicate()
 var adm:={"vida":false,"mun":false,"folego":false,"vel":20.}
@@ -52,16 +52,23 @@ func _ready():
 	var f:=ConfigFile.new()
 	if f.load("user://cfg.ini")==OK:
 		for k in cfg: cfg[k]=f.get_value("c",k,cfg[k])
-	monta_tela(); dyn=2 if cfg.auto else 0; rgpu=0.; apply_cfg()
+	canais(); monta_tela(); dyn=2 if cfg.auto else 0; rgpu=0.; apply_cfg()
+const CANAL:={"vamb":"Ambiente","vpas":"Corpo","varm":"Armas"}
+func canais(): # um canal por tipo de som, com limitador no fim para o tiro não estourar
+	for k in CANAL: var i:=AudioServer.bus_count; AudioServer.add_bus(i); AudioServer.set_bus_name(i,CANAL[k]); AudioServer.set_bus_send(i,"Master")
+	var l:=AudioEffectHardLimiter.new(); l.ceiling_db=-1.; AudioServer.add_bus_effect(0,l)
+func canal(n:String)->StringName: return &"Corpo" if n.begins_with("passo") or n.begins_with("resp") or n in ["queda","pulo","coracao"] else (&"Armas" if n.begins_with("tiro") or n.begins_with("impacto") or n.begins_with("capsula") or n.begins_with("recarga") or n in ["ferrolho","seco","saca"] else (&"Ambiente" if n.ends_with("_loop") or n.begins_with("corvo") or n.begins_with("bicho") or n=="revoada" else &"Master"))
 func save_cfg():
 	var f:=ConfigFile.new()
 	for k in cfg: f.set_value("c",k,cfg[k])
 	f.save("user://cfg_teste.ini" if args.has("auto") else "user://cfg.ini") # os testes não mexem na configuração do jogador
 func apply_cfg():
-	for k in ["vol","vsync","tela","fps","aa","escala","nit"]: aplica(k)
+	for k in ["vol","vamb","vpas","varm","vsync","tela","fps","aa","escala","nit"]: aplica(k)
 func aplica(k:String): # muda só o que a opção pede, na hora
 	match k:
+		"pers": if player and player.corpo and player.corpo.quem!=cfg.pers: player.muda_corpo()
 		"vol": AudioServer.set_bus_volume_db(0,linear_to_db(maxf(cfg.vol,.0001)))
+		"vamb","vpas","varm": AudioServer.set_bus_volume_db(AudioServer.get_bus_index(CANAL[k]),linear_to_db(maxf(cfg[k]/.8,.0001)))
 		"vsync": if not args.has("bench") and not args.has("semvsync"): DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ADAPTIVE if cfg.vsync else DisplayServer.VSYNC_DISABLED)
 		"tela": if not args.has("janela"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if cfg.tela else DisplayServer.WINDOW_MODE_WINDOWED)
 		"fps": Engine.max_fps=LIM[clampi(int(cfg.fps),0,LIM.size()-1)]
@@ -87,7 +94,7 @@ func monta_tela():
 func espelha(): # copia a câmera do jogo no último instante antes do desenho
 	var c:=get_viewport().get_camera_3d()
 	if not c: return
-	vcam.global_transform=c.get_camera_transform(); vcam.fov=c.fov; vcam.near=c.near; vcam.far=c.far; vcam.keep_aspect=c.keep_aspect; vcam.cull_mask=c.cull_mask
+	vcam.global_transform=c.get_camera_transform(); vcam.fov=c.fov; vcam.near=c.near; vcam.far=c.far; vcam.keep_aspect=c.keep_aspect; vcam.cull_mask=c.cull_mask; vcam.force_update_transform(); RenderingServer.camera_set_transform(vcam.get_camera_rid(),vcam.global_transform) # sem isto a imagem saía com a câmera do quadro anterior: o corpo pulava para a frente dela
 func dims():
 	for i in vps.size():
 		var t:=Vector2(get_window().size)*clampf(base*DYN[i],.3,1.); var n:=Vector2i(maxi(int(t.x),64),maxi(int(t.y),36))
@@ -150,24 +157,31 @@ func shader(n:String)->Shader:
 	if not sh.has(n): sh[n]=load("res://s/%s.gdshader"%n)
 	return sh[n]
 const SOLID:={"rubber":[Color(.13,.13,.13),.9],"trim":[Color(.15,.15,.155),.7],"lens":[Color(.86,.86,.82),.15],"tail":[Color(.5,.06,.05),.2],"plate":[Color(.8,.8,.78),.5],"tw_r":[Color(.62,.17,.12),.7],"tw_w":[Color(.8,.79,.76),.7],"dish":[Color(.78,.78,.76),.6]}
+const VELHO:={"f_portao_q":.3,"f_c_postoq":.25,"f_hilux":1.,"f_ambulancia":.9,"f_policia":.85,"f_m725":.55,"f_carro_scan":.45,"f_sucata2":.35,"f_onibus":.45,"f_heli":.4} # carros parados há anos
 const TOM:=["f_pescador","f_casebre_0","f_c_tenda","f_verde_3","f_fazenda_0","f_fazenda_1","f_vila_0","f_van","f_esquina_0","f_sorvete_1","f_fabrica_0"] # fachadas que variam de tom por casa
 const CLARO:={"f_cont_a":1.7,"f_cont_b":1.35,"f_tanque":1.45,"f_heli":1.35,"f_mil_bombas":1.6,"f_mil_obus":1.2,"f_caminhao":1.8,"f_sacos":1.5,"f_lapide":1.6,"f_c_tenda":.55,"f_cabana_2":.95,"f_sedan":2.2,"f_van":1.9,"f_hatch":1.8,"f_pickup":1.9,"f_onibus":1.7,"f_pescador":.84,"f_vila_0":.86,"f_hera":2.6,"f_hangar_0":.62,"f_hangar_1":.62,"f_tijolo_1":1.25,"f_tijolo_2":1.25,"f_verde_3":1.2,"f_fazenda_1":.82,"f_vila_3":.8,"f_esquina_0":1.35} # iguala o brilho dos modelos ao resto do mundo
 func mat(n:String,kind:String,cut:=false)->ShaderMaterial:
 	var k:=kind+n
 	if mats.has(k): return mats[k]
-	var m:=ShaderMaterial.new(); m.shader=shader(kind+"cut" if cut else kind); m.set_shader_parameter("nz",tex("noise_n")); m.set_shader_parameter("lt",lts if lts else lt); m.set_shader_parameter("lm",lm)
+	var m:=ShaderMaterial.new(); m.shader=shader("propmix" if n=="marcas" else kind+"cut" if cut else kind); m.set_shader_parameter("nz",tex("noise_n")); m.set_shader_parameter("lt",lts if lts else lt); m.set_shader_parameter("lm",lm)
 	if n.begins_with("int_"): # interior das casas: luz assada por vértice (tools/bl_porta.py)
-		m.set_shader_parameter("interno",1.); n=n.trim_prefix("int_")
+		m.set_shader_parameter("interno",1.); n=n.trim_prefix("int_"); m.set_shader_parameter("tinta",1. if n in ["plaster_in","plaster_old"] else 0.)
 		if n=="vidro": m.set_shader_parameter("interno",2.); m.set_shader_parameter("solid",1.); m.set_shader_parameter("col",Color(.8,.85,.88)); mats[k]=m; return m
 	if n=="glass": m.set_shader_parameter("glass",1.)
 	elif SOLID.has(n): m.set_shader_parameter("solid",1.); m.set_shader_parameter("col",SOLID[n][0]); m.set_shader_parameter("gloss",SOLID[n][1])
 	else: m.set_shader_parameter("ta",tex(n+"_a")); m.set_shader_parameter("tn",tex(n+"_n"))
-	if n in ["sv_pele","q_corpo","q_cabeca"]: m.set_shader_parameter("sss",1.)
+	if n in ["sv_pele","q_corpo","q_cabeca","jaq_cabeca","moca_pele","moca_cabeca","faz_pele"]: m.set_shader_parameter("sss",1.)
 	if n.begins_with("plaster") and kind=="tile": m.set_shader_parameter("reboco",1.)
+	if n in ["lamp_1","lamp_2"]: m.set_shader_parameter("lume",6. if n=="lamp_1" else .35)
+	if VELHO.has(n): m.set_shader_parameter("velho",VELHO[n])
+	if n=="hera_p": m.set_shader_parameter("boost",.62)
+	if n=="marcas": m.set_shader_parameter("boost",.5)
+	if n=="tabua": m.set_shader_parameter("ta",tex("wood_a")); m.set_shader_parameter("tn",tex("wood_n")); m.set_shader_parameter("boost",1.5)
 	if n=="carpaint": m.set_shader_parameter("paint",1.)
 	elif n=="f_pickup": m.set_shader_parameter("paint",2.)
 	if CLARO.has(n): m.set_shader_parameter("boost",CLARO[n])
 	if n.begins_with("f_") and n.count("_")==2 or n in ["f_garagem","f_pescador"]: m.set_shader_parameter("casa",1.)
+	if n in ["marcas","hera_p"]: m.set_shader_parameter("casa",2.)
 	if kind=="prop" and n in TOM: m.set_shader_parameter("paint",3.)
 	if n.ends_with("_lod"): m.set_shader_parameter("paint",4.) # atlas de longe (tools/bl_junta.py): alfa = onde a fachada varia de tom
 	mats[k]=m; return m
@@ -181,9 +195,12 @@ func mesh(p:String)->Mesh:
 		for i in r.get_surface_count(): q.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,r.surface_get_arrays(i)); q.surface_set_material(i,r.surface_get_material(i))
 		r=q
 	meshes[p]=r; return r
+const PISO:={"c_vila":.4,"c_verde":.56,"c_fazenda":1.05,"c_pescador":1.27,"c_alojamento":.37,"c_tijolo":.37,"c_esquina":.1,"c_fabrica":.12,"c_armazem":.05} # altura do piso, para o barrado pintado
 func prop_mesh(n:String,meta:={})->Mesh:
 	var m:=mesh("res://a/props/%s.glb"%n)
 	if not m.has_meta("ok"):
-		for i in m.get_surface_count(): var q:String=m.surface_get_material(i).resource_name; m.surface_set_material(i,mat(q,"prop",q in meta.get("cut",[]) ))
+		for i in m.get_surface_count():
+			var q:String=m.surface_get_material(i).resource_name; var mt:=mat(q,"prop",q in meta.get("cut",[])); if q.begins_with("int_plaster"): mt=mt.duplicate(); mt.set_shader_parameter("piso",PISO.get(n.trim_suffix("_l").trim_suffix("_l"),.4))
+			m.surface_set_material(i,mt)
 		m.set_meta("ok",1)
 	return m

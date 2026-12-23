@@ -1,9 +1,17 @@
 class_name Corpo extends Node3D
 # Corpo do sobrevivente: animação capturada + coluna que acompanha o olhar + braços por IK na arma. Serve ao jogador.
-const PARTES:={"corpo":"q_corpo","cabeca":"q_cabeca","camisa":"q_camisa","calca":"q_calca","olho":"q_olho","cilio":"q_cilio","bone_":"q_bone_","mochila":"q_mochila","alca":"q_alca","colete":"q_colete"}
-const CABECA:=["cabeca","olho","cilio","bone_","mochila","colete","alca"] # some em primeira pessoa
+# Cada personagem: malha + capturas próprias (tools/bl_pers.py, bl_q_anim.py), peças->textura, o que some em primeira pessoa e o que é recortado perto da câmera
+const PERS:={
+"quantum":{"nome":"Davi, só de camisa","desc":"A mesma pessoa sem a jaqueta: camisa jeans, boné e mochila de lona","partes":{"corpo":"q_corpo","cabeca":"q_cabeca","camisa":"q_camisa","calca":"q_calca","olho":"q_olho","cilio":"q_cilio","bone_":"q_bone_","mochila":"q_mochila","alca":"q_alca","colete":"q_colete"},"some":["cabeca","olho","cilio","bone_","mochila","colete","alca"],"corta":["camisa","calca"],"folha":["cilio"]},
+"davi":{"glb":"jaqueta","nome":"Davi","desc":"Mecânico de Porto Tauá: jaqueta de couro gasta, jeans e coturno","partes":{"dv_cabeca":"q_cabeca","dv_olho":"q_olho","dv_cilio":"q_cilio","dv_bone_":"q_bone_","jaq_jaqueta":"jaq_jaqueta","jaq_camisa":"jaq_camisa","jaq_calca":"jaq_calca","jaq_cinto":"jaq_cinto","jaq_bota":"jaq_bota","jaq_luva":"q_luva"},"some":["dv_cabeca","dv_olho","dv_cilio","dv_bone_"],"corta":["jaq_jaqueta","jaq_camisa"],"folha":["dv_cilio"]},
+"jaqueta":{"nome":"Tomé","desc":"Caminhoneiro parado na estrada: jaqueta de couro gasta, jeans e coturno","partes":{"jaq_cabeca":"jaq_cabeca","jaq_jaqueta":"jaq_jaqueta","jaq_camisa":"jaq_camisa","jaq_calca":"jaq_calca","jaq_cinto":"jaq_cinto","jaq_bota":"jaq_bota","jaq_luva":"q_luva"},"some":["jaq_cabeca"],"corta":["jaq_jaqueta","jaq_camisa"],"folha":[]},
+"moca":{"nome":"Lia","desc":"Socorrista: regata, jeans escuro e botas","partes":{"moca_roupa":"moca_roupa","moca_pele":"moca_pele","moca_cabeca":"moca_cabeca","moca_cabelo":"moca_cabelo","moca_cilio":"moca_cilio"},"some":["moca_cabeca","moca_cabelo","moca_cilio"],"corta":["moca_roupa","moca_pele"],"folha":["moca_cabelo","moca_cilio"]},
+"fazendeiro":{"nome":"Seu Abel","desc":"Fazendeiro do vale: chapéu de palha, camisa azul e calça remendada","partes":{"faz_pele":"faz_pele","faz_cabeca":"faz_pele","faz_olho":"faz_olho","faz_bigode":"faz_bigode","faz_chapeu":"faz_chapeu","faz_sapato":"faz_sapato","faz_camisa":"faz_camisa","faz_calca":"faz_calca"},"some":["faz_cabeca","faz_olho","faz_bigode","faz_chapeu"],"corta":["faz_camisa","faz_pele"],"folha":["faz_bigode"]}}
+const ORDEM:=["davi","quantum","jaqueta","moca","fazendeiro"]
+const EXTRA:=["mochila","alca","colete"]
+var quem:="quantum"; var P_:Dictionary; var raiz:Node3D
 var J:Dictionary # duração/velocidade de cada captura (tools/bl_q_anim.py)
-var tr:AnimationTree; var viva:=false; var fz:=0.; var pisou:=0; var pw:={"w":0.,"m1":0.,"lr":0.,"m2":0.,"c1":0.,"clr":0.,"c2":0.,"agi":0.,"agl":0.,"esp":0.}; var vsu:=0.; var chao:=0.; var no_chao:=1.; var pe_o:={"l":0.,"r":0.}; var quad:=0.; var esp_n:=""
+var tr:AnimationTree; var viva:=false; var fz:=0.; var pisou:=0; var pw:={"w":0.,"m1":0.,"lr":0.,"m2":0.,"c1":0.,"clr":0.,"c2":0.,"agi":0.,"agl":0.,"pi":0.,"pr":0.,"esp":0.}; var vsu:=0.; var chao:=0.; var no_chao:=1.; var pe_o:={"l":0.,"r":0.}; var quad:=0.; var esp_n:=""; var bru:=0. # bru: 1 deitado de bruços
 var sk:Skeleton3D; var ap:AnimationPlayer; var pc:={}; var ix:={}; var rest:={}; var len_:={}; var quadro:={}; var curl:={}; var clipe:=""
 var arma:Node3D; var pecas:={}; var base:={}; var arma_n:=""
 var pitch:=0.; var tronco:=0. # tronco: giro lateral da coluna
@@ -15,18 +23,21 @@ const PEG:={
 "mosin":{"d":[Vector3(.016,.008,.088),Vector3(-.12,-.42,-.90),Vector3(-.30,.86,-.36)],"e":[Vector3(-.004,.008,-.270),Vector3(.72,.18,-.66),Vector3(-.62,.10,-.78)]},
 "ak":{"d":[Vector3(.018,-.052,.058),Vector3(-.10,-.22,-.97),Vector3(-.25,.94,-.18)],"e":[Vector3(-.004,-.002,-.292),Vector3(.72,.20,-.66),Vector3(-.62,.10,-.78)]},
 "revolver":{"d":[Vector3(.014,-.030,.056),Vector3(-.10,-.16,-.98),Vector3(-.20,.96,-.14)],"e":[Vector3(-.026,-.040,.030),Vector3(.52,-.34,-.78),Vector3(.10,.93,-.34)]}}
-var OMB:=float(G.args.get('omb','.26')); var OMB2:=float(G.args.get('omb2','.10'))
+var OMB:=float(G.args.get('omb','0')); var OMB2:=float(G.args.get('omb2','0'))
 func _init(): name="Corpo"
-func montar():
-	var r:Node3D=load("res://a/char/quantum.glb").instantiate(); add_child(r); r.rotation.y=PI # o modelo olha para +Z
+func montar(n_:=""):
+	if n_=="": n_=String(G.args.get("pers",G.cfg.get("pers","davi")))
+	quem=n_ if PERS.has(n_) and ResourceLoader.exists("res://a/char/%s.glb"%PERS[n_].get("glb",n_)) else "quantum"; P_=PERS[quem]
+	if raiz: remove_child(raiz); raiz.queue_free(); pc={}; ix={}; rest={}; len_={}; quadro={}; curl={}; clipe=""; viva=false; esp_n=""; visto=true
+	var r:Node3D=load("res://a/char/%s.glb"%P_.get("glb",quem)).instantiate(); add_child(r); raiz=r; r.rotation.y=PI # o modelo olha para +Z
 	sk=r.find_children("*","Skeleton3D",true,false)[0]; ap=r.find_children("*","AnimationPlayer",true,false)[0]
 	for m:MeshInstance3D in r.find_children("*","MeshInstance3D",true,false):
-		var n:=String(m.name); if not PARTES.has(n): continue
-		pc[n]=m; var t:String=PARTES[n]; m.set_surface_override_material(0,G.mat(t,"pele",n=="cilio")); m.cast_shadow=0; m.extra_cull_margin=4.
+		var n:=String(m.name); if not P_.partes.has(n): m.queue_free(); continue
+		pc[n]=m; m.set_surface_override_material(0,G.mat(P_.partes[n],"pele",n in P_.folha)); m.cast_shadow=0; m.extra_cull_margin=4.
 	for n in ap.get_animation_list(): if n!="levanta": ap.get_animation(n).loop_mode=Animation.LOOP_LINEAR
-	for n in ["levanta","pulo","pulo_corre","salta"]: if ap.has_animation(n): ap.get_animation(n).loop_mode=Animation.LOOP_NONE
-	pecas_extra(); veste(int(G.args.get("traje","0")))
-	ap.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; J=JSON.parse_string(FileAccess.get_file_as_string("res://w/anim.json")); arvore()
+	for n in ["levanta","deita","pulo","pulo_corre","salta"]: if ap.has_animation(n): ap.get_animation(n).loop_mode=Animation.LOOP_NONE
+	if quem=="quantum": pecas_extra(); veste(int(G.args.get("traje",str(traje))))
+	ap.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; J=JSON.parse_string(FileAccess.get_file_as_string("res://w/anim_%s.json"%P_.get("glb",quem))); arvore()
 	for i in sk.get_bone_count(): ix[sk.get_bone_name(i)]=i; rest[sk.get_bone_name(i)]=sk.get_bone_global_rest(i)
 	for s in ["l","r"]:
 		len_[s]=Vector2(rest["upperarm_"+s].origin.distance_to(rest["lowerarm_"+s].origin),rest["lowerarm_"+s].origin.distance_to(rest["hand_"+s].origin))
@@ -38,13 +49,16 @@ func pecas_extra(): # mochila, alça e colete em arquivo próprio: entram no mes
 	if not ResourceLoader.exists("res://a/char/pecas.glb"): return
 	var r:Node3D=load("res://a/char/pecas.glb").instantiate()
 	for m:MeshInstance3D in r.find_children("*","MeshInstance3D",true,false):
-		var n:=String(m.name); if not PARTES.has(n): continue
-		m.get_parent().remove_child(m); m.owner=null; sk.add_child(m); m.transform=Transform3D(); m.skeleton=NodePath(".."); pc[n]=m; m.set_surface_override_material(0,G.mat(PARTES[n],"pele",false)); m.cast_shadow=0; m.extra_cull_margin=4.
+		var n:=String(m.name); if not P_.partes.has(n): continue
+		m.get_parent().remove_child(m); m.owner=null; sk.add_child(m); m.transform=Transform3D(); m.skeleton=NodePath(".."); pc[n]=m; m.set_surface_override_material(0,G.mat(P_.partes[n],"pele",false)); m.cast_shadow=0; m.extra_cull_margin=4.
 	r.free()
-func veste(i:int): # troca o conjunto de peças; "luva" é outro material na mesma mão
+func veste(i:int): # só o Davi tem peças avulsas; troca o conjunto de peças; "luva" é outro material na mesma mão
+	if quem!="quantum": return
 	traje=posmod(i,TRAJES.size()); usa=TRAJES[traje]; pc["corpo"].set_surface_override_material(0,G.mat("q_luva" if "luva" in usa else "q_corpo","pele",false))
+var visto:=true
 func mostra(sim:bool): # sim = visto de fora
-	for n in CABECA: if pc.has(n): pc[n].visible=sim and (n in usa or not n in ["mochila","alca","colete"])
+	for n in P_.some: if pc.has(n): pc[n].visible=sim and (n in usa or not n in EXTRA)
+	if visto!=sim: visto=sim; for n in P_.corta: if pc.has(n): pc[n].get_surface_override_material(0).set_shader_parameter("corta",0. if sim else (2. if n=="jaq_jaqueta" else 1.)) # gola não pisca na frente da câmera
 func toca(n:String,mist:=.25,vel:=1.):
 	if viva: viva=false; tr.active=false
 	if clipe!=n: clipe=n; ap.play(n,mist)
@@ -56,8 +70,8 @@ func arvore(): # mistura contínua: frente/trás/lados em pé e agachado, todos 
 	var f:=AnimationNodeBlendSpace1D.new(); f.min_space=0.; f.max_space=6.; f.sync=true
 	for n in ["devagar","andar","trote","correr"]: f.add_blend_point(A.call(n),J[n].vel,-1,n)
 	t.add_node("fr",f); M.call("m1","fr","a_tras"); M.call("lr","a_lado_e","a_lado_d"); M.call("m2","m1","lr"); M.call("c1","a_ag_frente","a_ag_tras"); M.call("clr","a_ag_lado_e","a_ag_lado_d"); M.call("c2","c1","clr"); M.call("agl","m2","c2")
-	t.add_node("ts",AnimationNodeTimeScale.new()); t.connect_node("ts",0,"agl"); M.call("agi","a_parado","a_agachado"); M.call("w","agi","ts")
-	t.add_node("a_esp",A.call("pulo")); t.add_node("seek",AnimationNodeTimeSeek.new()); t.connect_node("seek",0,"a_esp"); M.call("esp","w","seek",false); t.connect_node("output",0,"esp")
+	t.add_node("ts",AnimationNodeTimeScale.new()); t.connect_node("ts",0,"agl"); M.call("agi","a_parado","a_agachado"); M.call("w","agi","ts"); t.add_node("a_prono",A.call("prono")); t.add_node("a_rasteja",A.call("rasteja")); t.add_node("tr_",AnimationNodeTimeScale.new()); t.connect_node("tr_",0,"a_rasteja"); M.call("pi","a_prono","tr_",false); M.call("pr","w","pi",false)
+	t.add_node("a_esp",A.call("pulo")); t.add_node("seek",AnimationNodeTimeSeek.new()); t.connect_node("seek",0,"a_esp"); M.call("esp","pr","seek",false); t.connect_node("output",0,"esp")
 	tr=AnimationTree.new(); ap.get_parent().add_child(tr); tr.tree_root=t; tr.anim_player=tr.get_path_to(ap); tr.root_node=NodePath(".."); tr.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; tr.active=false
 func passada(v:float)->float: # metros por ciclo da captura que corresponde à velocidade
 	var a:=["devagar","andar","trote","correr"]; var x0:float=J[a[0]].vel; if v<=x0: return x0*J[a[0]].dur*lerpf(.72,1.,clampf(v/x0,0.,1.))
@@ -68,14 +82,15 @@ func passada(v:float)->float: # metros por ciclo da captura que corresponde à v
 func anda(vb:Vector3,agac:float,giro:float,dt:float): # vb: velocidade no espaço do corpo (-Z frente); giro: rad/s girando parado
 	if not viva: viva=true; tr.active=true; clipe=""
 	var v:=Vector2(vb.x,vb.z).length(); vsu=lerpf(vsu,v,1.-exp(-14.*dt)); var k:=1.-exp(-9.*dt); var ax:=absf(vb.x); var az:=absf(vb.z); var tot:=maxf(ax+az,.001); var par:=smoothstep(.12,.65,v); var vira:=clampf(absf(giro)/2.4,0.,1.)*(1.-par)
-	var pf:float=lerpf(lerpf(passada(vsu),J.tras.vel*J.tras.dur,pw.m1),lerpf(J.ag_frente.vel*J.ag_frente.dur,J.ag_tras.vel*J.ag_tras.dur,pw.m1),agac); var pl:float=lerpf(J.lado_d.vel*J.lado_d.dur,J.ag_lado_d.vel*J.ag_lado_d.dur*.8,agac)
+	var pf:float=lerpf(lerpf(passada(vsu),J.tras.vel*J.tras.dur,pw.m1),lerpf(J.ag_frente.vel*J.ag_frente.dur,J.ag_tras.vel*J.ag_tras.dur,pw.m1),agac); var pl:float=lerpf(J.lado_d.vel*J.lado_d.dur,J.ag_lado_d.vel*J.ag_lado_d.dur,agac)
 	var lado:float=smoothstep(.03,.97,ax/pl/maxf(ax/pl+az/pf,.001)); lado=lerpf(lado,ax/pl/maxf(ax/pl+az/pf,.001),.8); lado=lerpf(lado,smoothstep(.12,.88,ax/tot),smoothstep(1.7,2.4,vsu)); if v>.15: # mistura na proporção do passo de cada captura: o pé anda na direção em que o corpo vai
 		pw.m1=lerpf(pw.m1,float(vb.z>.05),k); pw.c1=pw.m1; pw.lr=lerpf(pw.lr,float(vb.x>0.),k); pw.clr=pw.lr; pw.m2=lerpf(pw.m2,lado,k); pw.c2=pw.m2
 	pw.w=lerpf(pw.w,maxf(par,vira*.55),1.-exp(-11.*dt)); pw.agi=agac; pw.agl=agac
-	var st:=lerpf(lerpf(passada(vsu),J.tras.vel*J.tras.dur*clampf(.45+vsu*.42,.5,1.),pw.m1),J.lado_d.vel*J.lado_d.dur*clampf(.45+vsu*.42,.5,1.15),pw.m2); var sc:=lerpf(lerpf(J.ag_frente.vel*J.ag_frente.dur,J.ag_tras.vel*J.ag_tras.dur,pw.m1),J.ag_lado_d.vel*J.ag_lado_d.dur*.8,pw.m2)
+	var st:=lerpf(lerpf(passada(vsu),J.tras.vel*J.tras.dur,pw.m1),J.lado_d.vel*J.lado_d.dur,pw.m2); var sc:=lerpf(lerpf(J.ag_frente.vel*J.ag_frente.dur,J.ag_tras.vel*J.ag_tras.dur,pw.m1),J.ag_lado_d.vel*J.ag_lado_d.dur,pw.m2)
 	var junta:=sqrt(pw.m2*pw.m2+(1.-pw.m2)*(1.-pw.m2)); var cad:=clampf(vsu/maxf(lerpf(st,sc,agac)*junta,.3),0.,2.3); # frente e lado são perpendiculares: o passo misturado é mais curto
 	cad=maxf(cad,vira*.95); var f0:=fz; fz=fposmod(fz+cad*dt,1.)
 	if cad>.05 and (floorf(f0*2.-.46)!=floorf(fz*2.-.46)): pisou+=1
+	pw.pr=bru; pw.pi=lerpf(pw.pi,clampf(v/.3,0.,1.),1.-exp(-7.*dt)); tr.set("parameters/tr_/scale",vsu/J.rasteja.vel*(-1. if vb.z>.1 else 1.)*bru)
 	tr.set("parameters/fr/blend_position",clampf(vsu,J.devagar.vel,J.correr.vel)); tr.set("parameters/ts/scale",cad)
 	for n in pw: tr.set("parameters/%s/blend_amount"%n,pw[n])
 func especial(n:String,t:float,peso:float): # quadro exato de uma captura por cima do andar
@@ -147,7 +162,7 @@ func pose(): # depois de passo(): ajusta coluna, cabeça e braços
 	var fr:=up.cross(dir).normalized()
 	for s in ["l","r"]: var k:=-1. if s=="l" else 1.; gira("clavicle_"+s,Quaternion(fr,OMB*k)); gira("upperarm_"+s,Quaternion(fr,(OMB2-OMB)*k))
 	if absf(pitch)>.001 or absf(tronco)>.001:
-		for b in [["spine_01",.18],["spine_02",.22],["spine_03",.22]]: gira(b[0],Quaternion(up,tronco*b[1]*1.6)*Quaternion(dir,pitch*b[1]))
+		for b in [["spine_01",.18],["spine_02",.22],["spine_03",.22]]: gira(b[0],Quaternion(up,tronco*b[1]*1.6*(1.-bru))*Quaternion(dir,pitch*b[1]*(1.-bru*.6)))
 		gira("neck_01",Quaternion(dir,pitch*.18)); gira("head",Quaternion(dir,pitch*.2))
 	if olhar!=Vector2.ZERO:
 		gira("neck_01",Quaternion(up,olhar.x*.45)*Quaternion(dir,olhar.y*.4)); gira("head",Quaternion(up,olhar.x*.55)*Quaternion(dir,olhar.y*.6))

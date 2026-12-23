@@ -1,6 +1,7 @@
 # Créditos e licenças
 | Item | Autor | Licença | Origem |
 |---|---|---|---|
+| River Went Dry (música do teaser) | Josh Woodward | CC BY 4.0 | https://archive.org/details/vaibhav-archive-music-josh-woodward |
 | Photorealistic Binoculars | fafafas | CC BY | https://www.fab.com/listings/45605f0c-8741-49fc-bedd-787bd38a1303 |
 | Mosin Nagant M91 | Max3d | Fab Standard (Personal) | https://www.fab.com/listings/4aeb2e44-19e6-47a7-ab20-5a6a26221544 |
 | Soviet Assault Rifle | SpatialNeglect | Fab Standard (Personal) | https://www.fab.com/listings/d14e05e8-553a-409a-8df0-7c9a8d2c69f4 |
@@ -9,7 +10,7 @@
 | Worn-out shoes (39 MB) | Antoine Dresen | Fab Standard (Personal) | https://www.fab.com/listings/e4620cf3-a382-461d-95a5-929b57f0af99 |
 | Quantum Modular Character (Free Sample) (convertido, reduzido e recolorido) | Quantum Assets | Fab Standard | https://www.fab.com/listings/8e200050-3158-4762-b297-f785b5b1533d |
 | Old Abandoned Rusty Cars (convertido, reduzido e recolorido) | OlegVerenko | CC BY | https://www.fab.com/listings/ed740921-9f30-4444-8c8e-c55db80c7304 |
-| Abandoned & junk Car (convertido, reduzido e recolorido) | PLEXUS GAME AS | CC BY | https://www.fab.com/listings/ee5cffe5-c01f-4129-b56b-70871730b5de |
+| Abandoned & junk Car (convertido, reduzido e recolorido) | PLEXUS GAME AS (nome cortado, conferir na página) | CC BY | https://www.fab.com/listings/ee5cffe5-c01f-4129-b56b-70871730b5de |
 | Pick-up Truck Improvised Fighting Vehicle (convertido, reduzido e recolorido) | SpatialNeglect | CC BY | https://www.fab.com/listings/64db8518-cc0b-4bbd-a0ca-eb8a88c77d35 |
 | PAZ-652 (convertido, reduzido e recolorido) | Romunql | CC BY | https://www.fab.com/listings/aef21118-043a-4221-a954-06c598337d4e |
 | Farm House (convertido, reduzido e recolorido) | Max3d | Fab Standard | https://www.fab.com/listings/26102c62-91fe-4384-8bc1-85e8920a2cfa |
@@ -48,6 +49,7 @@
 
 Itens Fab Standard: não publicar os arquivos originais (nada de repositório público com eles).
 
+NÃO USADO: Survival Character (Arberry). A página marca "Allows usage with AI: No". Baixado, mas fora do jogo. Antes de baixar qualquer item, conferir esse campo.
 
 ## Sons de passo e respiração (gravações, tratadas em tools/som_passos.py)
 - Fantozzi's Footsteps (Grass/Sand & Stone), OpenGameArt, original de Fantozzi no Freesound: CC0
@@ -60,3 +62,13 @@ Itens Fab Standard: não publicar os arquivos originais (nada de repositório p�
 - Military Supplies (30+), Vicevoxel: CC-BY
 - Warehouse 11, PieEntertainment: Fab Standard
 - Industrial Sawmill Fuel Tank Metal Rusty 01, Quixel Megascans: Fab Standard
+
+## Versão 2.1 (2026-12-23)
+Reduzidos, reassados ou recortados para o jogo.
+- Ambulance, RCC Design; Police car, SpatialNeglect; Hilux-like pick-up truck, matisosanimation; Retextured M725 Military Ambulance, Hoover (https://www.fab.com/listings/c46413a5…); Abandoned & junk Car, PLEXUS GAME ASSETS; Vintage Abandoned Car – Dutch License Plate, Cygnos (placas apagadas): CC-BY, Fab
+- Corpo, Naira Arakelyan; Low Poly Dead Body Covered, .Arthur; três infectados e Dirt Farmer – Rigged, Tony Flanagan; Zombie Checkpoint, a9908244 (muro, guaritas e portões): CC-BY, Fab
+- Modular Character Male Integrated to UE4 ALS, MBM Studios: CC-BY, Fab
+- Modern Female Character, Alpen wolf; English Ivy, Quixel Megascans; Quantum Modular Character: Fab Standard, arquivos fora do repositório público
+- Corço, raposa, coelho, corvo e gavião (malhas, texturas e animações adaptadas): 0 A.D., Wildfire Games, CC BY-SA 3.0, https://play0ad.com. Os arquivos em game/a/fauna e game/a/tex/f_fauna_* seguem a mesma licença
+- Animações: Universal Animation Library, Quaternius, CC0; 100STYLE, Ian Mason e outros, CC BY 4.0, https://zenodo.org/records/8127870; CMU Mocap
+- Ambiente: pássaros, kvgarlic, CC0; vento, felix.blume, CC0; noite, Lisa Redfern, domínio público; chuva, alex36917, CC BY; ondas, Luftrum, CC BY (Freesound)

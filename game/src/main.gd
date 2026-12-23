@@ -4,7 +4,7 @@ var w:World; var hud:HUD; var mcam:Camera3D; var mt:=0.; var hour:=9.2; var rain
 var parts:=[]; var radio_ok:=false; var fixed:=false; var ran:=false; var taken:={}; var playing:=false; var boat:Node3D; var amb:={}; var asave:=0.; var lseed:=1
 const PN:={"gasolina":"gasolina","bateria":"bateria","ferram":"vela de ignição"}
 const START:=Vector2(-250,560)
-var fauna:Fauna
+var fauna:Fauna; var ar:Ar
 const FOCO:=true # fase atual: só mundo, personagem e movimento (sem saque, infectados e missão)
 var place:=""; var seen:={}; var place_t:=2.
 func _ready():
@@ -15,7 +15,7 @@ func _ready():
 	w=World.new(); w.process_mode=PROCESS_MODE_PAUSABLE; add_child(w); w.progress.connect(func(f,s): hud.load_p=f; hud.load_s=s); hud.load_s="LENDO O MAPA"; await get_tree().process_frame; await get_tree().process_frame
 	await w.build(); if not FOCO: w.nav_load()
 	hud.load_p=.92; hud.load_s="INFECTADOS"; await get_tree().process_frame
-	add_child(FX.new()); add_child(Horde.new()); G.horde.process_mode=PROCESS_MODE_PAUSABLE; G.fx.process_mode=PROCESS_MODE_PAUSABLE; mk_boat(); mk_rain(); fauna=Fauna.new(); fauna.process_mode=PROCESS_MODE_PAUSABLE; add_child(fauna)
+	add_child(FX.new()); add_child(Horde.new()); G.horde.process_mode=PROCESS_MODE_PAUSABLE; G.fx.process_mode=PROCESS_MODE_PAUSABLE; mk_boat(); mk_rain(); fauna=Fauna.new(); fauna.process_mode=PROCESS_MODE_PAUSABLE; add_child(fauna); ar=Ar.new(); ar.process_mode=PROCESS_MODE_PAUSABLE; add_child(ar)
 	for n in ["vento_loop","noite_loop","chuva_loop","passaros_loop"]:
 		var a:=AudioStreamPlayer.new(); a.stream=G.snd(n); a.bus=&"Ambiente"
 		if a.stream is AudioStreamWAV: a.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD; a.stream.loop_end=int(a.stream.get_length()*a.stream.mix_rate)
@@ -141,7 +141,7 @@ func mk_rain():
 	var q:=QuadMesh.new(); q.size=Vector2(.012,.62); var x:=[]; var r:=RandomNumberGenerator.new(); for i in 420: x.append(Transform3D(Basis(),Vector3(r.randf(),r.randf(),r.randf())))
 	var m:=ShaderMaterial.new(); m.shader=G.shader("rain"); m.render_priority=110; q.material=m; rainm=w.mm(q,x,[],self); rainm.custom_aabb=AABB(Vector3(-900,-900,-900),Vector3(1800,1800,1800)); rainm.visible=false
 func env_at(hr:float)->Array:
-	var K:=[[0.,"noite"],[5.2,"noite"],[7.2,"dia"],[15.5,"dia"],[17.6,"tarde"],[19.8,"noite"],[24.,"noite"]]
+	var K:=[[0.,"noite"],[5.2,"noite"],[6.6,"manha"],[9.2,"dia"],[15.5,"dia"],[17.6,"tarde"],[19.8,"noite"],[24.,"noite"]]
 	for i in K.size()-1: if hr<K[i+1][0]: return G.mix_env(G.P[K[i][1]],G.P[K[i+1][1]],smoothstep(0.,1.,(hr-K[i][0])/(K[i+1][0]-K[i][0])))
 	return G.P.noite
 func _process(dt:float):

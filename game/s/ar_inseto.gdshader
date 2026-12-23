@@ -1,0 +1,13 @@
+shader_type spatial; render_mode unshaded,fog_disabled,cull_disabled,depth_draw_never,blend_mix; // mosca em volta do corpo (tipo 0) e mariposa miúda no poste aceso (tipo 1)
+#include "res://s/ar.gdshaderinc"
+varying flat vec4 c; varying flat float asa;
+vec3 rota(float t,vec4 s){ // vai de ponto em ponto; às vezes o ponto é o próprio corpo e ela fica pousada
+	float w=t*(s.y<0.5?0.9+0.8*s.x:1.3+1.1*s.x)+s.w*63.0; float i=floor(w); float m=smoothstep(0.0,s.y<0.5?0.75:1.0,w-i); vec3 a=h3(i+s.w*131.0),b=h3(i+1.0+s.w*131.0); vec3 A,B;
+	if(s.y<0.5){ A=a.z<0.42?vec3((a.x-0.5)*1.0,0.16,(a.y-0.5)*0.6):vec3((a.x-0.5)*1.5,0.22+a.z*0.65,(a.y-0.5)*1.5); B=b.z<0.42?vec3((b.x-0.5)*1.0,0.16,(b.y-0.5)*0.6):vec3((b.x-0.5)*1.5,0.22+b.z*0.65,(b.y-0.5)*1.5); vec3 p=mix(A,B,m); float vo=max(step(0.42,a.z)*(1.0-m),step(0.42,b.z)*m); vo=max(vo,sin(m*3.1416)); return p+vec3(sin(t*9.1+s.x*30.0),sin(t*11.3+s.w*40.0),cos(t*8.3+s.w*50.0))*0.055*vo+vec3(0.0,sin(m*3.1416)*0.14,0.0); }
+	A=(a-0.5)*vec3(1.3,0.95,1.3); B=(b-0.5)*vec3(1.3,0.95,1.3); return mix(A,B,m)+vec3(sin(t*6.7+s.x*30.0),sin(t*8.9+s.w*40.0),cos(t*7.3+s.w*50.0))*0.12; }
+void vertex(){
+	vec3 o=MODEL_MATRIX[3].xyz; vec4 s=INSTANCE_CUSTOM; vec3 p=o+rota(TIME,s); vec3 p0=o+rota(TIME-0.016,s); vec3 r=p-CAMERA_POSITION_WORLD; float d=length(r); vec3 v=r/max(d,0.001); float mo=step(0.5,s.y); float al=mix(11.0,34.0,mo); float a=(1.0-smoothstep(al*0.65,al,d))*smoothstep(0.25,0.5,d)*s.z*step(s.w,k)*(1.0-0.9*g_misc.y); a*=mix(1.0-0.75*g_misc.z,smoothstep(0.35,0.8,g_misc.z),mo);
+	vec3 L; if(mo<0.5){ vec3 l=luzch(p.xz); L=vec3(0.006,0.0065,0.007)*(g_sun*clamp(l.r/0.45,0.0,1.0)+amb(vec3(0.0,1.0,0.0))+extra(p,-v)); } else{ vec3 q=p-o; L=vec3(1.0,0.74,0.46)*g_misc.z*0.95/(0.35+dot(q,q)*2.2); }
+	float R0=mix(0.0085,0.0066,mo); float px=d*2.0/(abs(PROJECTION_MATRIX[1][1])*alt); float R=max(R0,px*mix(2.0,1.65,mo)); a*=pow(R0/R,0.45)*mix(0.95,0.85,mo); vec4 w=VIEW_MATRIX*vec4(p,1.0); vec2 dv=w.xy-(VIEW_MATRIX*vec4(p0,1.0)).xy; float cl=length(dv); vec2 e=cl>0.0004?dv/cl:vec2(0.8,0.6); float co=R*1.35+min(cl*0.8,0.02); a*=R*1.35/co*0.4+0.6; // risca de leve quando voa rápido
+	asa=mix(0.5+0.5*sin(TIME*71.0+s.w*90.0),0.6+0.4*sin(TIME*47.0+s.w*90.0),mo); c=vec4(tone(L),a); if(prova>0.5) c=vec4(1.0,0.0,1.0,a>0.01?1.0:0.3); if(a<0.01&&prova<0.5) POSITION=vec4(2.0,2.0,2.0,1.0); else{ w.xy+=e*VERTEX.x*2.0*co+vec2(-e.y,e.x)*VERTEX.y*2.0*R; POSITION=PROJECTION_MATRIX*w; } }
+void fragment(){ vec2 u=UV*2.0-1.0; float co=1.0-smoothstep(0.75,1.0,length(u*vec2(1.0,1.4))); float as=(1.0-smoothstep(0.4,1.0,length((u+vec2(0.15,0.0))*vec2(1.7,1.0))))*0.30*asa; ALBEDO=c.rgb; ALPHA=c.a*max(co,as); }

@@ -1,0 +1,7 @@
+shader_type spatial; render_mode unshaded,fog_disabled,cull_disabled,depth_draw_never,blend_mix; // coluna de fumaça distante: uma fita só, que olha para a câmera e rola para cima
+#include "res://s/ar.gdshaderinc"
+uniform sampler2D nz:filter_linear_mipmap,repeat_enable; varying vec4 c; varying vec2 u2; varying vec2 mt; varying flat float se;
+void vertex(){
+	vec3 o=MODEL_MATRIX[3].xyz; vec4 s=INSTANCE_CUSTOM; se=s.x; float t=UV.y; float H=s.y; vec2 r=o.xz-CAMERA_POSITION_WORLD.xz; float d=length(r); vec2 lado=vec2(-r.y,r.x)/max(d,0.1); float lg=(2.0+H*0.34*pow(t,0.85)); vec3 p=o+vec3(0.0,t*H,0.0); p.xz+=VDIR*pow(t,1.7)*H*0.75+lado*sin(t*5.0-TIME*0.10+s.x*9.0)*H*0.035*t; p.xz+=lado*VERTEX.x*lg;
+	vec4 f=fogv(p,CAMERA_POSITION_WORLD); vec3 L=vec3(0.21,0.205,0.20)*(g_sun*0.24+amb(vec3(0.0,1.0,0.0))*0.95); c.rgb=tone(mix(L,f.rgb,f.a*0.72)); c.a=s.z*smoothstep(0.0,0.05,t)*pow(1.0-t,1.15)*smoothstep(60.0,140.0,d)*(1.0-0.55*f.a)*(1.0-0.7*g_misc.y)*(1.0-0.6*g_misc.z); u2=vec2(UV.x,t); mt=vec2(VERTEX.x*lg,t*H); if(prova>0.5) c=vec4(1.0,0.0,0.0,1.0); POSITION=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(p,1.0)); }
+void fragment(){ float x=abs(u2.x*2.0-1.0); vec2 q=vec2(mt.x,mt.y-TIME*1.5); float a=texture(nz,q/85.0+se).g; float b=texture(nz,vec2(q.x,q.y-TIME*0.9)/31.0-se).r; float d=texture(nz,vec2(q.x,q.y-TIME*1.4)/12.0).g; float n=a*0.50+b*0.32+d*0.18; float e=(1.0-x*x); e*=e; float m=smoothstep(0.30,0.72,n*0.85+e*0.34); ALBEDO=c.rgb*(0.80+0.40*n); ALPHA=min(c.a*e*m*1.5,0.88); }

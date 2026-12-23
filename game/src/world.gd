@@ -111,7 +111,7 @@ func town():
 		else: e.visibility_range_end=VIS
 		var s:=ConcavePolygonShape3D.new(); s.set_faces(fc); var c:=CollisionShape3D.new(); c.shape=s; var col:=StaticBody3D.new(); col.set_meta("sup","reboco"); add_child(col); col.add_child(c)
 const PAINT:=[Color(.72,.70,.66),Color(.60,.13,.09),Color(.20,.30,.42),Color(.78,.55,.18),Color(.16,.17,.18),Color(.36,.44,.34),Color(.74,.72,.62),Color(.45,.20,.12),Color(.52,.58,.60)]
-const NOCOL:=["poca","corpo_coberto","corpo_saco","morto_a","morto_b","morto_c","morto_d","morto_senta","morto_senta_b","morto_senta_c","cans","crowbar","cardboard","trashbag","fern","medbox","water","aircon","food_a"]
+const NOCOL:=["poca","corpo_coberto","corpo_saco","morto_a","morto_b","morto_c","morto_d","morto_senta","morto_senta_b","morto_senta_c","cans","crowbar","cardboard","trashbag","fern","medbox","water","aircon","food_a","lona_a","lona_b","varal_a","varal_b","cova_a","cova_b","cova_c","fogueira","letra_s","letra_o","cartaz_a","cartaz_b","soro","freada","rastro","cinza","papeis","mala_a","mala_b","mala_c","roupas","leito"]
 func alicerces(): # sapata de concreto debaixo das construções onde o terreno cai (tools/patamar.py)
 	for a in W.get("alicerce",[]):
 		var st:=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var x:float=a[2]*.5; var z:float=a[3]*.5; var y:float=-a[6]; st.set_color(Color(.8,.8,.8)); var c:=[Vector3(-x,0,z),Vector3(x,0,z),Vector3(x,0,-z),Vector3(-x,0,-z)]

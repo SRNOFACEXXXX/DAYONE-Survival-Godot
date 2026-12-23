@@ -3,7 +3,7 @@
 uniform sampler2D ta:source_color,filter_linear_mipmap_anisotropic; uniform sampler2D tn:filter_linear_mipmap; uniform sampler2D lt:filter_linear,repeat_disable; uniform sampler2D nz:filter_linear_mipmap; uniform float glass=0.0; uniform float solid=0.0; uniform vec3 col:source_color=vec3(1.0); uniform float gloss=0.6; uniform float paint=0.0; uniform float sss=0.0; uniform float corta=0.0;
 varying vec3 wp; varying vec3 wn; varying vec3 wt; varying vec3 wb; varying vec3 vl; varying vec4 fg;
 void vertex(){ wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; mat3 m=mat3(MODEL_MATRIX); wn=normalize(m*NORMAL); wt=normalize(m*TANGENT); wb=normalize(m*BINORMAL); vec3 l=lmdec(textureLod(lt,MODEL_MATRIX[3].xz/WS+0.5,1.0).rgb); vl=vec3(clamp(l.r/0.46,0.0,1.0),max(l.g*1.75,0.34),l.b*1.4+0.05); fg=fogv(wp,CAMERA_POSITION_WORLD); }
-void fragment(){ if(corta>0.5){ float dc=distance(wp,CAMERA_POSITION_WORLD); if(dc<0.26||(dc<0.50&&wp.y>CAMERA_POSITION_WORLD.y-(corta>1.5?0.42:0.25)&&distance(wp.xz,CAMERA_POSITION_WORLD.xz)<0.25)) discard; } vec3 v=normalize(CAMERA_POSITION_WORLD-wp); vec3 ng=normalize(wn); vec4 a=texture(ta,UV); vec4 t=texture(tn,UV);
+void fragment(){ if(corta>0.5){ float dc=distance(wp,CAMERA_POSITION_WORLD); if(UV2.x>0.4?dc<0.10:(dc<0.26||(dc<0.50&&wp.y>CAMERA_POSITION_WORLD.y-(corta>1.5?0.42:0.25)&&distance(wp.xz,CAMERA_POSITION_WORLD.xz)<0.25))) discard; } vec3 v=normalize(CAMERA_POSITION_WORLD-wp); vec3 ng=normalize(wn); vec4 a=texture(ta,UV); vec4 t=texture(tn,UV);
 #ifdef CUT
 	if(a.a<0.42) discard;
 	if(!FRONT_FACING) ng=-ng;

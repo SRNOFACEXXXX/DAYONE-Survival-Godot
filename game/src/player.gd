@@ -324,7 +324,7 @@ func _process(dt:float):
 static func pulso(t:float,a:float,b:float,c:float,d:float)->float: return smoothstep(a,b,t)*(1.-smoothstep(c,d,t))
 func apoio()->Array: # deslocamento da arma durante as ações
 	if acao=="troca": var k:=at/adur; var m:=.5 if adur>.7 else (0. if feito==0 and cur=="" else 1.); var v:=(smoothstep(0.,m,k) if k<m else 1.-smoothstep(m,1.,k)) if m>0. and m<1. else (1.-smoothstep(0.,1.,k) if m==0. or feito==1 and prox!="" else smoothstep(0.,1.,k)); return [Vector3(.03,-.42,.10)*v,Vector3(-.75,.35,.2)*v]
-	if acao=="recarga": var v:=pulso(at,0.,.35,adur-.4,adur); return [Vector3(-.03,-.015,.045)*v,Vector3(.20,.12,.34 if cur!="revolver" else -.25)*v]
+	if acao=="recarga": var v:=pulso(at,0.,.35,adur-.4,adur); return [(Vector3(-.03,-.015,.045) if cur!="mosin" else Vector3(-.05,-.075,-.035))*v,Vector3(.20,.12,.34 if cur!="revolver" else -.25)*v]
 	if acao=="ferrolho": var v:=pulso(at,.05,.3,.85,1.2); return [Vector3(0,-.012,.012)*v*(1.-ads*.5),Vector3(-.018,-.02,.10*(1.-ads*.6))*v]
 	return [Vector3.ZERO,Vector3.ZERO]
 const POSE:={ # arma vista de fora, a partir da base do pescoço: [posição, giro] — pronta (baixa, coronha perto do ombro) e corrida (cruzada no peito)
@@ -353,7 +353,7 @@ func anima(dt:float):
 		"recarga":
 			var g:Dictionary=GUN[cur]
 			if cur=="mosin": # um cartucho por vez
-				var a:=smoothstep(.1,.5,at); var f:=smoothstep(adur-.55,adur-.1,at); ferro(.50*a+.5*f); corpo.mix_d=pulso(at,0.,.15,.5,.65)+pulso(at,adur-.6,adur-.48,adur-.15,adur); if at>.6 and at<adur-.6: var c:=fmod(at-.6,.62)/.62; var k:=sin(c*PI); corpo.mao_d=Corpo.palma([Vector3(.03,.115-k*.03,-.02+(1.-k)*.13),Vector3(-.3,-.75,-.6),Vector3(-.9,.2,.2)]); corpo.mix_d=1.
+				var a:=smoothstep(.1,.5,at); var f:=smoothstep(adur-.55,adur-.1,at); ferro(.50*a+.5*f); corpo.mix_d=pulso(at,0.,.15,adur-.15,adur); if at>.6 and at<adur-.6: var c:=fmod(at-.6,.62)/.62; var k:=sin(c*PI); corpo.mao_d=Corpo.palma([Vector3(.03,.115-k*.03,-.02+(1.-k)*.13),Vector3(-.3,-.75,-.6),Vector3(-.9,.2,.2)])
 				if at>.6 and feito<int((at-.6)/.62+.35) and guns[cur]<g.mag and inv.get(g.ammo,0)>0 and at<adur-.3: feito+=1; guns[cur]+=1; add(g.ammo,-1); say("pega",-10,1.25)
 				cartucho=false
 			elif cur=="ak":

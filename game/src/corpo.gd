@@ -7,7 +7,7 @@ const PERS:={
 "jaqueta":{"nome":"Tomé","desc":"Caminhoneiro parado na estrada: jaqueta de couro gasta, jeans e coturno","partes":{"jaq_cabeca":"jaq_cabeca","jaq_jaqueta":"jaq_jaqueta","jaq_camisa":"jaq_camisa","jaq_calca":"jaq_calca","jaq_cinto":"jaq_cinto","jaq_bota":"jaq_bota","jaq_luva":"q_luva"},"some":["jaq_cabeca"],"corta":["jaq_jaqueta","jaq_camisa"],"folha":[]},
 "moca":{"nome":"Lia","desc":"Socorrista: regata, jeans escuro e botas","partes":{"moca_roupa":"moca_roupa","moca_pele":"moca_pele","moca_cabeca":"moca_cabeca","moca_cabelo":"moca_cabelo","moca_cilio":"moca_cilio"},"some":["moca_cabeca","moca_cabelo","moca_cilio"],"corta":["moca_roupa","moca_pele"],"folha":["moca_cabelo","moca_cilio"]},
 "fazendeiro":{"nome":"Seu Abel","desc":"Fazendeiro do vale: chapéu de palha, camisa azul e calça remendada","partes":{"faz_pele":"faz_pele","faz_cabeca":"faz_pele","faz_olho":"faz_olho","faz_bigode":"faz_bigode","faz_chapeu":"faz_chapeu","faz_sapato":"faz_sapato","faz_camisa":"faz_camisa","faz_calca":"faz_calca"},"some":["faz_cabeca","faz_olho","faz_bigode","faz_chapeu"],"corta":["faz_camisa","faz_pele"],"folha":["faz_bigode"]}}
-const ORDEM:=["davi","quantum","jaqueta","moca","fazendeiro"]
+const ORDEM:=["quantum","davi","jaqueta","moca","fazendeiro"]
 const EXTRA:=["mochila","alca","colete"]
 var quem:="quantum"; var P_:Dictionary; var raiz:Node3D
 var J:Dictionary # duração/velocidade de cada captura (tools/bl_q_anim.py)
@@ -26,7 +26,7 @@ const PEG:={
 var OMB:=float(G.args.get('omb','0')); var OMB2:=float(G.args.get('omb2','0'))
 func _init(): name="Corpo"
 func montar(n_:=""):
-	if n_=="": n_=String(G.args.get("pers",G.cfg.get("pers","davi")))
+	if n_=="": n_=String(G.args.get("pers",G.cfg.get("pers","quantum")))
 	quem=n_ if PERS.has(n_) and ResourceLoader.exists("res://a/char/%s.glb"%PERS[n_].get("glb",n_)) else "quantum"; P_=PERS[quem]
 	if raiz: remove_child(raiz); raiz.queue_free(); pc={}; ix={}; rest={}; len_={}; quadro={}; curl={}; clipe=""; viva=false; esp_n=""; visto=true
 	var r:Node3D=load("res://a/char/%s.glb"%P_.get("glb",quem)).instantiate(); add_child(r); raiz=r; r.rotation.y=PI # o modelo olha para +Z
@@ -34,6 +34,7 @@ func montar(n_:=""):
 	for m:MeshInstance3D in r.find_children("*","MeshInstance3D",true,false):
 		var n:=String(m.name); if not P_.partes.has(n): m.queue_free(); continue
 		pc[n]=m; m.set_surface_override_material(0,G.mat(P_.partes[n],"pele",n in P_.folha)); m.cast_shadow=0; m.extra_cull_margin=4.
+		if n in P_.corta: marca_manga(m)
 	for n in ap.get_animation_list(): if n!="levanta": ap.get_animation(n).loop_mode=Animation.LOOP_LINEAR
 	for n in ["levanta","deita","pulo","pulo_corre","salta"]: if ap.has_animation(n): ap.get_animation(n).loop_mode=Animation.LOOP_NONE
 	if quem=="quantum": pecas_extra(); veste(int(G.args.get("traje",str(traje))))
@@ -43,6 +44,20 @@ func montar(n_:=""):
 		len_[s]=Vector2(rest["upperarm_"+s].origin.distance_to(rest["lowerarm_"+s].origin),rest["lowerarm_"+s].origin.distance_to(rest["hand_"+s].origin))
 		var h:Vector3=rest["hand_"+s].origin; var f:Vector3=(rest["middle_01_"+s].origin-h).normalized(); var a:Vector3=rest["index_01_"+s].origin-rest["pinky_01_"+s].origin; a=(a-f*a.dot(f)).normalized(); var n:Vector3=a.cross(f) if s=="r" else f.cross(a); quadro[s]=Basis(f,a,n); curl[s]=f.cross(n)
 	toca("parado",0.)
+static var MANGA:={} # malha original -> malha com o peso do braço em UV2
+func marca_manga(m:MeshInstance3D): # o corte de roupa perto da câmera vale para gola e peito; manga cortada mostrava o braço oco
+	if not MANGA.has(m.mesh):
+		var A:=m.mesh.surface_get_arrays(0); var B:PackedInt32Array=A[Mesh.ARRAY_BONES]; var W:PackedFloat32Array=A[Mesh.ARRAY_WEIGHTS]; var nv:int=(A[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(); var nb:int=B.size()/maxi(nv,1); var br:={}
+		for i in m.skin.get_bind_count():
+			var nm:=String(m.skin.get_bind_name(i)); if nm=="": nm=sk.get_bone_name(m.skin.get_bind_bone(i))
+			if nm.begins_with("lowerarm") or nm.begins_with("hand") or nm.begins_with("upperarm"): br[i]=1.
+		var U:=PackedVector2Array(); U.resize(nv)
+		for v in nv:
+			var w:=0.
+			for k in nb: if br.has(B[v*nb+k]): w+=W[v*nb+k]
+			U[v]=Vector2(w,0.)
+		A[Mesh.ARRAY_TEX_UV2]=U; var am:=ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,A,[],{},Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if nb==8 else 0); MANGA[m.mesh]=am
+	var mt:=m.get_surface_override_material(0); m.mesh=MANGA[m.mesh]; m.set_surface_override_material(0,mt)
 const TRAJES:=[[],["luva"],["luva","mochila","alca"],["luva","mochila","alca","colete"]]
 var traje:=0; var usa:Array=[]
 func pecas_extra(): # mochila, alça e colete em arquivo próprio: entram no mesmo esqueleto
@@ -174,21 +189,36 @@ func pose(): # depois de passo(): ajusta coluna, cabeça e braços
 	else: fecha("r",.32,false); fecha("l",.32,false)
 	if apoio_k>.001: var ld:=rumo.cross(Vector3.UP); for s in (["l"] if arma else ["l","r"]): apoia(s,Vector3(face.x,topo+.07,face.z)+rumo*.03+ld*(.24 if s=="r" else -.24),apoio_k)
 static func palma(a:Array)->Transform3D: var f:Vector3=a[1].normalized(); var t:Vector3=a[2]; t=(t-f*t.dot(f)).normalized(); return Transform3D(Basis(f,t,f.cross(t)),a[0])
+var f_ant:={}; var q_ant:={}; var q_arma:={}; var giro_c:={"l":0.,"r":0.} # giro do cotovelo em volta da linha ombro-mão
+func custo_b(dn:Vector3,x:float,hh:float,pole:Vector3,w:float,d:Vector3,F0:Basis,hq:Basis,f0:Vector3,s:String)->float: # desconforto: torção do antebraço + dobra do punho + cotovelo fora do natural
+	var e:=dn*x+pole.rotated(dn,w)*hh; var u1:=e.normalized(); var f1:=(d-e).normalized(); var ax:=u1.cross(f1).normalized(); var q:=(hq*(Basis(f1,ax,f1.cross(ax))*F0).inverse()).get_rotation_quaternion(); var ta:float=torc[s]; var tw:float=wrapf(2.*atan2(Vector3(q.x,q.y,q.z).dot(f1),q.w)-ta,-PI,PI)+ta; var db:=(hq*f0).angle_to(f1)
+	return tw*tw/1.7+db*db/1.0+w*w/1.1
+var torc:={"l":0.,"r":0.} # torção do punho pedida à mão (rad), para os testes
 func braco(s:String,pal:Transform3D,alt,mx:float,k:float,inv:Transform3D):
 	var q:=pal
 	if alt!=null and mx>0.: q=Transform3D(Basis(pal.basis.get_rotation_quaternion().slerp(alt.basis.get_rotation_quaternion(),mx)),pal.origin.lerp(alt.origin,mx))
+	var dt:=minf(get_process_delta_time(),.05); var qa:Transform3D=q_ant.get(s,q) if q_arma.get(s,"")==arma_n else q # a mão desliza até o novo ponto da arma, nunca salta
+	if qa!=q: var an:=qa.basis.get_rotation_quaternion().angle_to(q.basis.get_rotation_quaternion()); var ds:=qa.origin.distance_to(q.origin); var kp:=minf(minf(1.,2.6*dt/maxf(ds,.0001)),12.*dt/maxf(an,.0001)); q=Transform3D(Basis(qa.basis.get_rotation_quaternion().slerp(q.basis.get_rotation_quaternion(),kp)),qa.origin.lerp(q.origin,kp))
+	q_ant[s]=q; q_arma[s]=arma_n
 	var g:=inv*alvo*q; var gb_:=g.basis.orthonormalized(); var qs:Basis=quadro[s]; var tgt:=Basis(gb_.x,gb_.y,gb_.z if s=="l" else -gb_.z) # normal da palma
 	var hr:Transform3D=rest["hand_"+s]; var R:=tgt*qs.inverse(); var hb:=R*hr.basis; var hp:=g.origin-R*(qs.x*.078+qs.z*.022)
+	var fa:Vector3=f_ant.get(s,Vector3.ZERO)
+	if fa!=Vector3.ZERO:
+		var fm:=(R*(hr.origin-(rest["lowerarm_"+s] as Transform3D).origin).normalized()).normalized(); var exc:=minf(fm.angle_to(fa)-1.08,.62); var ei:=fm.cross(fa)
+		if exc>0. and ei.length()>.05: R=Basis(ei.normalized(),exc*.7)*R; hb=R*hr.basis; hp=g.origin-R*(qs.x*.078+qs.z*.022)
 	var cur_h:=gb("hand_"+s); if k<.999: hp=cur_h.origin.lerp(hp,k); hb=Basis(cur_h.basis.get_rotation_quaternion().slerp(hb.get_rotation_quaternion(),k))
 	var a:=gb("upperarm_"+s).origin; var L:Vector2=len_[s]; var d:=hp-a; var l:=d.length(); var alc:=(L.x+L.y)*.995
 	if l>alc: # estica a clavícula quando falta braço
 		var falta:=d.normalized()*minf(l-alc,.09); var c:=gb("clavicle_"+s); c.origin+=falta; sb("clavicle_"+s,c); a+=falta; d=hp-a; l=minf(d.length(),alc)
 	var dn:=d.normalized(); var x:=(L.x*L.x-L.y*L.y+l*l)/(2.*l); var hh:=sqrt(maxf(L.x*L.x-x*x,.0004)); var cb:=inv.basis.orthonormalized(); var lado:=1. if s=="r" else -1.
-	var pole:Vector3=cb*(global_basis.orthonormalized()*Vector3(.62*lado,-1.,.30)); pole=(pole-dn*pole.dot(dn)).normalized(); var e:=a+dn*x+pole*hh
-	var u0:Vector3=(rest["lowerarm_"+s].origin-rest["upperarm_"+s].origin).normalized(); var f0:Vector3=(hr.origin-rest["lowerarm_"+s].origin).normalized(); var ax0:=u0.cross(f0).normalized(); var u1:=(e-a).normalized(); var f1:=(hp-e).normalized(); var ax1:=u1.cross(f1).normalized()
+	var pole:Vector3=cb*(global_basis.orthonormalized()*Vector3(.62*lado,-1.,.30)); pole=(pole-dn*pole.dot(dn)).normalized()
+	var u0:Vector3=(rest["lowerarm_"+s].origin-rest["upperarm_"+s].origin).normalized(); var f0:Vector3=(hr.origin-rest["lowerarm_"+s].origin).normalized(); var ax0:=u0.cross(f0).normalized(); var F0:=Basis(f0,ax0,f0.cross(ax0)).inverse(); var hq:=Basis(hb*hr.basis.inverse())
+	var w:float=giro_c[s]; var h_:=.14; var c0:=custo_b(dn,x,hh,pole,w-h_,hp-a,F0,hq,f0,s); var c1:=custo_b(dn,x,hh,pole,w,hp-a,F0,hq,f0,s); var c2:=custo_b(dn,x,hh,pole,w+h_,hp-a,F0,hq,f0,s)
+	var g1:=(c2-c0)/(2.*h_); var g2:=maxf(absf((c2-2.*c1+c0)/(h_*h_)),.6); w=clampf(w-clampf(g1/g2,-3.5*dt,3.5*dt),-1.15,1.15); giro_c[s]=w
+	pole=pole.rotated(dn,w); var e:=a+dn*x+pole*hh; var u1:=(e-a).normalized(); var f1:=(hp-e).normalized(); var ax1:=u1.cross(f1).normalized(); f_ant[s]=f1
 	var Fu:=Basis(u1,ax1,u1.cross(ax1))*Basis(u0,ax0,u0.cross(ax0)).inverse(); sb("upperarm_"+s,Transform3D(Fu*rest["upperarm_"+s].basis,a))
 	var Fl:=Basis(f1,ax1,f1.cross(ax1))*Basis(f0,ax0,f0.cross(ax0)).inverse()
-	var dq:=(Basis(hb*hr.basis.inverse())*Fl.inverse()).get_rotation_quaternion(); var tw:=2.*atan2(Vector3(dq.x,dq.y,dq.z).dot(f1),dq.w); tw=wrapf(tw,-PI,PI) # metade da torção do punho vai para o antebraço
+	var dq:=(Basis(hb*hr.basis.inverse())*Fl.inverse()).get_rotation_quaternion(); var tw:=2.*atan2(Vector3(dq.x,dq.y,dq.z).dot(f1),dq.w); tw=wrapf(tw-torc[s],-PI,PI)+torc[s]; tw=tw if absf(tw)<3.6 else wrapf(tw,-PI,PI); torc[s]=tw # metade da torção do punho vai para o antebraço
 	var Fb:=Fl; Fl=Basis(f1,tw*(.12 if ix.has("lowerarm_twist_01_"+s) else .55))*Fl; sb("lowerarm_"+s,Transform3D(Fl*rest["lowerarm_"+s].basis,e)); sb("hand_"+s,Transform3D(hb,hp))
 	for z in [["lowerarm_twist_02_",.42],["lowerarm_twist_01_",.78]]:
 		var nn:String=z[0]+s; if ix.has(nn): var r0:Transform3D=rest[nn]; sb(nn,Transform3D(Basis(f1,tw*z[1])*Fb*r0.basis,e+Fb*(r0.origin-rest["lowerarm_"+s].origin)))

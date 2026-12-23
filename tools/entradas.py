@@ -38,6 +38,7 @@ for p,(w,d) in CD:
 # objetos
 PEND={'fence_wire','wire','c_tenda'}; OBJ=[]
 for r in W['props']:
+    if len(r)>7 and r[7]==2: continue # posto de propósito no piso ou na parede da casa (tools/enfeite.py)
     if r[0] not in M or r[0][:2]=='c_' or r[0].startswith(('pier','rock','buoy')) or len(r)>6 and abs(r[6])>.05: continue
     w,a,d=[x*r[5] for x in M[r[0]]['d']]; c,s=math.cos(r[4]),math.sin(r[4]); P=np.array([(r[1]+u*w*.42*c+v*d*.42*s,r[3]-u*w*.42*s+v*d*.42*c) for u,v in((0,0),(1,1),(1,-1),(-1,1),(-1,-1))]); y=h(*P.T); sr,_=rua(r[1],r[3])
     y=y+(.128 if sr<=0 else 0); e=r[2]-y

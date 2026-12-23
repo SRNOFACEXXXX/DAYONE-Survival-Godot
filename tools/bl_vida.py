@@ -8,26 +8,31 @@ from mathutils.bvhtree import BVHTree
 HE={'massa':(.375,.0,.81,.425),'canto':(.055,.525,.575,.90),'base':(.61,.44,.99,.675),'base2':(0,.0,.345,.215),'tufo':(.02,.55,.265,.76),'tufo2':(.02,.235,.22,.445),'alto':(.61,.69,.995,.95),'fio':(.855,.0,.91,.42),'faixa':(.0,.43,.55,.53)}
 cel=lambda i:(i%4/4+.006,1-(i//4+1)/4+.006,i%4/4+.244,1-(i//4)/4-.006)
 MADEIRA=('c_cabana','c_casebre','c_celeiro','c_galpao','c_torre','c_serraria','c_igreja')
+TORTA=('c_igreja','c_cabana') # assentam rente ao chão; a parede da igreja é torta uns 8 graus em relação ao eixo
 def faz(nome,var):
     reset(); bpy.ops.import_scene.gltf(filepath=O+nome+'.glb'); V=[];F=[]
     for o in [o for o in bpy.data.objects if o.type=='MESH']:
         b=len(V); V+=[o.matrix_world@v.co for v in o.data.vertices]; F+=[[b+i for i in p.vertices] for p in o.data.polygons if not o.data.materials[p.material_index].name.startswith('int_')]
-    T=BVHTree.FromPolygons(V,F); P=np.array(V); lo=P.min(0); hi=P.max(0); r=np.random.default_rng(hash_(nome)+var*77); Q=[]; d=DD.CASA.get(nome,{}); e=1 # medidas já em metros do modelo
-    portas=[]
+    T=BVHTree.FromPolygons(V,F); P=np.array(V); lo=P.min(0); hi=P.max(0); r=np.random.default_rng(hash_(nome)+var*77); Q=[]; d=dict(DD.CASA.get(nome,{})); e=d.get('esc',1.)
+    if e!=1: d['vaos']=[(v[0],*[q*e for q in v[1:7]],*v[7:]) for v in d.get('vaos',[])]; d['jan']=[(v[0],*[q*e for q in v[1:]]) for v in d.get('jan',[])]; d['salas']=[(*[q*e for q in v[:6]],*v[6:]) for v in d['salas']] # medidas da casa -> metros do modelo pronto
+    portas=[]; chao=max(0.,float(np.percentile(P[:,2],1)))
     for v in d.get('vaos',[]): portas.append((v[0],(v[1]+v[2])/2,v[3]-.35,v[4]+.35,v[6]))
     def livre(p,w=0): return not any((abs((p.x if ax=='x' else p.y)-k)<1.1 and a-w<(p.y if ax=='x' else p.x)<b+w and p.z<t+.5) for ax,k,a,b,t in portas)
     LADO=((Vector((0,1,0)),Vector((1,0,0)),0,1),(Vector((0,-1,0)),Vector((-1,0,0)),0,1),(Vector((1,0,0)),Vector((0,-1,0)),1,0),(Vector((-1,0,0)),Vector((0,1,0)),1,0)) # direção do raio, tangente u
     C=Vector((lo+hi)/2)
     def raio(l,u,z):
-        D,U,iu,idr=LADO[l]; o=C+U*u; o.z=z; o=o-D*60; h=T.ray_cast(o,D,120)
+        D,U,iu,idr=LADO[l]; o=C+U*u; o.z=max(z,chao+.32) if nome in TORTA else z; o=o-D*60; h=T.ray_cast(o,D,120)
         return (h[0],h[1],h[3]) if h[0] is not None else None
     meia=[(hi[i]-lo[i])/2 for i in(0,0,1,1)]
     def quad(l,u,z,w,h,uv,mat,off,flip=False,tol=.14,curva=False):
         D,U,_,_=LADO[l]; H=[[raio(l,u+a*w/2*.92,z+b*h/2*.92) for a in(-1,0,1)] for b in(-1,0,1)]; L=[x for q in H for x in q]
         if any(x is None for x in L): return False
-        z_=[x[2] for x in L]
-        if max(z_)-min(z_)>tol or any(abs(x[1].dot(D))<.6 for x in L) or not all(livre(x[0]) for x in L): return False
-        n=-D; k=min(z_); base=C+U*u; base.z=z; base=base-D*60+D*(k-off); c=[base+U*(a*w/2)+Vector((0,0,b*h/2)) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]; 
+        z_=[x[2] for x in L]; inc=0.
+        if nome=='c_igreja': # acompanha a parede: tira a inclinação medida nos nove raios
+            inc=float(np.mean([q[2][2]-q[0][2] for q in H]))/(w*.92); inc=0. if abs(inc)>.3 else inc; z_=[q[i][2]-inc*(i-1)*w*.46 for q in H for i in range(3)]
+        solto=nome in TORTA and mat=='hera_p' # tora redonda e tábua fora do prumo
+        if max(z_)-min(z_)>(max(tol,.5) if solto else .16 if nome in TORTA else tol) or any(abs(x[1].dot(D))<(.12 if solto else .6) for x in L) or not all(livre(x[0]) for x in L): return False
+        n=-D; k=min(z_); base=C+U*u; base.z=z; base=base-D*60+D*(k-off); c=[base+U*(a*w/2)+D*(inc*a*w/2)+Vector((0,0,b*h/2)) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]; 
         if curva: c[2]=c[2]+n*r.uniform(.03,.12); c[3]=c[3]+n*r.uniform(.03,.12)
         x0,y0,x1,y1=uv; u4=[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]; u4=[(x1-(a-x0),b) for a,b in u4] if flip else u4
         Q.append((c,u4,mat,n)); return True
@@ -64,6 +69,20 @@ def faz(nome,var):
             if any(q[4:]==(l,) and 0 for q in Q): continue
             if i==14 and any(abs((u if (ax=='y')==(l==0 or l==3) else -u)+((lo[0]+hi[0])/2 if ax=='y' else (lo[1]+hi[1])/2)-(a+b)/2)<(b-a)/2+w*.5 and z<t1+w*.5 and z>t0-w*.5 for ax,_,_,a,b,t0,t1 in d.get('jan',[])): continue
             if quad(l,u,z,w,w,cel(i),'marcas',.022+.004*n,tol=.05): n+=1; break
+    # cartazes colados perto das portas e da frente (sorteio separado: não muda o resto da casa)
+    r2=np.random.default_rng(hash_(nome)+var*31+9); feitos=[]; quer=int(r2.integers(2,5))
+    for _ in range(160):
+        if len(feitos)>=quer: break
+        if feitos and r2.random()<.6: l,u,z=feitos[-1]; u+=r2.choice([-1,1])*r2.uniform(.44,.56); z+=r2.normal()*.07 # em grupo
+        else:
+            v=[v for v in d.get('vaos',[]) if abs(v[1]-(hi[0 if v[0]=='x' else 1]+lo[0 if v[0]=='x' else 1])/2)>1.5]; l=0; u=r2.uniform(-1,1)*meia[0]*.9
+            if v and r2.random()<.7: v=v[r2.integers(len(v))]; m=(v[3]+v[4])/2+r2.choice([-1,1])*((v[4]-v[3])/2+r2.uniform(.62,.95)); l=(0 if v[1]<v[2] else 1) if v[0]=='y' else (2 if v[1]<v[2] else 3); ux=LADO[l][1]; u=(m-C[0 if v[0]=='y' else 1])*(ux.x+ux.y)
+            z=(d['salas'][0][4] if 'salas' in d else chao)+r2.uniform(1.42,1.62)
+        w=r2.uniform(.36,.42)
+        if any(a==l and abs(b-u)<.42 for a,b,_ in feitos): continue
+        x=C[0 if l<2 else 1]+u*(LADO[l][1].x+LADO[l][1].y)
+        if any(ax==('y' if l<2 else 'x') and a-w*.6<x<b+w*.6 for ax,_,_,a,b,t0,t1 in d.get('jan',[])): continue
+        if quad(l,u,z,w,w*1.42,cel(int(r2.integers(4))),'avisos',.03+.004*len(feitos),tol=.045): feitos.append((l,u,z))
     # tábuas pregadas nas janelas (medidas de bl_porta_dados)
     B=[]
     for j in d.get('jan',[]):
@@ -72,7 +91,7 @@ def faz(nome,var):
         for k in range(nt):
             if r.random()<.2: continue
             zc=z0+(z1-z0)*(k+.5)/nt+r.normal()*.04; g=r.normal()*.09; L=(u1-u0)/2+r.uniform(.10,.22); B.append((ax,fo+sg*r.uniform(.035,.05),(u0+u1)/2+r.normal()*.03,zc,L,.075,g,sg))
-    me=bpy.data.meshes.new(nome); vv=[]; ff=[]; uu=[]; mm=[]; mats=['hera_p','marcas','tabua']
+    me=bpy.data.meshes.new(nome); vv=[]; ff=[]; uu=[]; mm=[]; mats=['hera_p','marcas','tabua','avisos']
     for c,u,mt,n in Q:
         b=len(vv); vv+=[tuple(p) for p in c]; q=[0,1,2,3]; nn=(c[1]-c[0]).cross(c[3]-c[0]); q=q if nn.dot(n)>0 else q[::-1]; ff.append([b+i for i in q]); uu+=[u[i] for i in q]; mm.append(mats.index(mt))
     for ax,k,uc,zc,L,h,g,sg in B:
@@ -89,6 +108,6 @@ def faz(nome,var):
     for m in us: x=bpy.data.materials.new(m); me.materials.append(x); x.name=m
     me.polygons.foreach_set('material_index',[us.index(mats[i]) for i in mm]); ul=me.uv_layers.new(name='UVMap'); ul.data.foreach_set('uv',np.array(uu,np.float32).ravel()); ca=me.color_attributes.new('Color','BYTE_COLOR','CORNER'); ca.data.foreach_set('color',np.ones(len(uu)*4,np.float32)); me.update()
     [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; o=bpy.data.objects.new(f'v_{nome}_{var}',me); bpy.context.scene.collection.objects.link(o); export(o,f'{O}v_{nome}_{var}.glb'); D=hi-lo
-    json.dump({f'v_{nome}_{var}':{'d':[round(float(D[0]),2),round(float(D[2]),2),round(float(D[1]),2)],'cut':['hera_p','marcas']}},open(f'{R}/src_assets/meta_m_v_{nome}_{var}.json','w')); print('OK',nome,var,'hera',sum(q[2]=='hera_p' for q in Q),'marcas',sum(q[2]=='marcas' for q in Q),'tabuas',len(B))
+    json.dump({f'v_{nome}_{var}':{'d':[round(float(D[0]),2),round(float(D[2]),2),round(float(D[1]),2)],'cut':['hera_p','marcas','avisos']}},open(f'{R}/src_assets/meta_m_v_{nome}_{var}.json','w')); print('OK',nome,var,'hera',sum(q[2]=='hera_p' for q in Q),'marcas',sum(q[2]=='marcas' for q in Q),'tabuas',len(B),'cartazes',len(feitos))
 def hash_(s): return sum((i+3)*ord(c) for i,c in enumerate(s))
 for n in sys.argv[sys.argv.index('--')+1:]: faz(n,0); faz(n,1)

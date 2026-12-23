@@ -1,0 +1,12 @@
+shader_type spatial; render_mode unshaded,fog_disabled,cull_disabled,depth_draw_never,blend_mix; // fumaça fina, brasa e claridade da brasa saindo de tambor e destroço
+#include "res://s/ar.gdshaderinc"
+uniform sampler2D ta:filter_linear_mipmap; varying vec4 c; varying vec2 u2; varying flat float tp;
+void vertex(){
+	vec3 o=MODEL_MATRIX[3].xyz; vec4 s=INSTANCE_CUSTOM; tp=floor(s.y+0.5); float T=tp>0.5?1.5+1.3*s.x:7.0+2.0*fract(s.x*3.0); float w=TIME/T+s.x*1.0; float f=fract(w); vec3 a=h3(floor(w)+s.x*77.0); vec3 p=o; float R; float al; float vv=0.35+g_misc.w*0.8; float dc=distance(o,CAMERA_POSITION_WORLD); float lg=1.0-smoothstep(46.0,60.0,dc);
+	if(tp<0.5){ float y=5.2*pow(f,0.85); p+=vec3((a.x-0.5)*0.22,y,(a.y-0.5)*0.22); p.xz+=VDIR*vv*y*(0.12+0.10*y)+vec2(sin(f*7.0+a.x*6.0),cos(f*6.0+a.y*6.0))*0.13*y*0.5; R=mix(0.13,1.15,pow(f,0.8)); al=smoothstep(0.0,0.10,f)*pow(1.0-f,1.25)*0.95*s.z; vec3 r=p-CAMERA_POSITION_WORLD; float d=length(r); al*=smoothstep(0.6,2.2,d); vec3 l=luzch(o.xz);
+		vec3 L=vec3(0.58,0.57,0.56)*(g_sun*clamp(l.r/0.45,0.0,1.0)*(0.28+0.5*fase(r/d))+amb(vec3(0.0,0.4,0.0))*0.95+extra(p,-r/d)); L+=vec3(1.0,0.34,0.08)*mix(0.30,0.55,g_misc.z)*s.w*exp(-y*1.8); vec4 fo=fogv(p,CAMERA_POSITION_WORLD); c=vec4(tone(mix(L,fo.rgb,fo.a)),al*lg); }
+	else if(tp<1.5){ float y=1.9*f; p+=vec3((a.x-0.5)*0.28,y,(a.y-0.5)*0.28); p.xz+=VDIR*vv*y*0.35+vec2(sin(TIME*2.7+a.x*20.0),cos(TIME*3.1+a.y*20.0))*0.07*y; float d=distance(p,CAMERA_POSITION_WORLD); float px=d*2.0/(abs(PROJECTION_MATRIX[1][1])*alt); R=max(0.0060,px*1.25); al=smoothstep(0.0,0.08,f)*(1.0-smoothstep(0.45,1.0,f))*step(a.z,0.75)*(0.0060/R)*s.z*(1.0-smoothstep(14.0,24.0,d))*(1.0-0.9*g_misc.y); c=vec4(mix(vec3(1.0,0.62,0.22),vec3(0.80,0.20,0.04),f),al); }
+	else{ R=0.55; p+=normalize(CAMERA_POSITION_WORLD-p)*0.2; al=mix(0.06,0.60,g_misc.z)*s.z*lg*(0.82+0.12*sin(TIME*7.3)+0.08*sin(TIME*12.7+1.0)); c=vec4(1.0,0.42,0.12,al); }
+	float g=tp<0.5?a.z*6.283+f*0.8:0.0; vec2 e=vec2(cos(g),sin(g)); vec2 q=VERTEX.xy*2.0*R; q=vec2(q.x*e.x-q.y*e.y,q.x*e.y+q.y*e.x); u2=(UV+vec2(floor(a.x*1.99),floor(a.y*1.99)))*0.5; if(tp>0.5) u2=UV;
+	if(c.a<0.004) POSITION=vec4(2.0,2.0,2.0,1.0); else{ vec4 v=VIEW_MATRIX*vec4(p,1.0); v.xy+=q; POSITION=PROJECTION_MATRIX*v; } }
+void fragment(){ if(tp<0.5){ vec4 t=texture(ta,u2); ALBEDO=c.rgb*(0.72+0.42*t.r); ALPHA=c.a*t.a; } else{ float r=max(1.0-length(UV-0.5)*2.0,0.0); ALBEDO=c.rgb; ALPHA=c.a*(tp<1.5?smoothstep(0.0,0.6,r):r*r*r); } }

@@ -1,22 +1,22 @@
 <div align="center">
 
-<img src="docs/img/barreira.jpg" alt="Barreira militar na entrada da Base Aérea 14" width="100%">
+<img src="docs/img/volte.jpg" alt="Ônibus fechando a entrada de Porto Tauá, com uma placa que manda voltar" width="100%">
 
-# DAYONE 2.1
+# DAYONE 2.2
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.1-478CBF?logo=godotengine&logoColor=white)
 ![Renderer](https://img.shields.io/badge/renderer-Compatibility%20(OpenGL%203.3)-lightgrey)
-![Meta](https://img.shields.io/badge/meta-60%20FPS%20em%20GT%20730-brightgreen)
-![Status](https://img.shields.io/badge/status-2.1.0--beta-orange)
+![Meta](https://img.shields.io/badge/alvo-30%20FPS%20em%20GT%20730-brightgreen)
+![Status](https://img.shields.io/badge/status-2.2.0--beta-orange)
 
 **Sobrevivência em mundo aberto, refeita do zero.**<br>
 Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para rodar em PC fraco.
 
-[O jogo](#o-jogo) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
+[O jogo](#o-jogo) · [Novidades da 2.2](#novidades-da-22) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
 
 </div>
 
-> **TL;DR (EN)** — DAYONE 2.0 is a ground-up rebuild of the open-world survival game in **Godot 4.7.1**. Photoscanned and CC-BY models, lighting baked in Blender Cycles, custom one-pass shaders and a 1.5 km map, targeting **60 FPS at 1600×900 on a GeForce GT 730**. This branch holds the source and every asset whose licence allows redistribution; [ASSETS_FALTANTES.md](docs/ASSETS_FALTANTES.md) lists the rest.
+> **TL;DR (EN)** — DAYONE 2.0 is a ground-up rebuild of the open-world survival game in **Godot 4.7.1**. Photoscanned and CC-BY models, lighting baked in Blender Cycles, custom one-pass shaders and a 1.5 km map, averaging about **30 FPS at 1600×900 on a GeForce GT 730** (High preset). This branch holds the source and every asset whose licence allows redistribution; [ASSETS_FALTANTES.md](docs/ASSETS_FALTANTES.md) lists the rest.
 
 ## Linha do tempo
 
@@ -24,9 +24,27 @@ Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para r
 |---|---|---|
 | 1.0 (pré-alfa 0.1.1) | ramo [`main`](https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/main) | Ilha low poly, zumbis, craft, veículos |
 | 2.0.0-beta (23/12/2026) | ramo `v2.0` | Mundo, luz, personagem e movimento refeitos |
-| **2.1.0-beta** (23/12/2026) | este ramo, `v2.1` | Personagens e animações novos, visual pós-apocalíptico, luz noturna, fauna |
+| 2.1.0-beta (23/12/2026) | ramo `v2.1` | Personagens e animações novos, visual pós-apocalíptico, luz noturna, fauna |
+| **2.2.0-beta** (23/12/2026) | este ramo, `v2.2` | Acabamento: mãos, luz e atmosfera, partículas e 33 cenas do colapso |
 
 A 1.0 e a 2.x têm históricos separados. Nada da 1.0 foi alterado.
+
+---
+
+## Novidades da 2.2
+
+| Área | O que mudou |
+|---|---|
+| **Personagem** | Davi só de camisa é o principal. A manga não some mais perto da câmera, punho e cotovelo torcem menos e a recarga da Mosin não dá saltos. Pele com poros, dobras e sujeira. |
+| **Luz e atmosfera** | Céu, névoa e cor refeitos nas 12 luzes. Bruma baixa nas baixadas, lua à noite, céu fechado de verdade em neblina e tempestade. Na base em quarentena o ar muda aos poucos. |
+| **Partículas** | Folhas secas, papéis, cinza, poeira, moscas, mariposas nos postes, fumaça e brasa em tambores, colunas de fumaça no horizonte. Há um ajuste em Gráficos. |
+| **Cenário** | 33 cenas e 526 objetos novos: barricadas, posto médico, mural de desaparecidos, casas seladas, acampamentos, covas, carros batidos e cartazes de aviso. |
+| **Correções** | Escada da casa de pescador, hera na igreja e nas cabanas, pintura gritante das picapes. |
+
+<table>
+<tr><td width="50%"><img src="docs/img/davi_22.jpg" alt="Davi de camisa jeans e boné, com a Mosin"></td><td width="50%"><img src="docs/img/batida.jpg" alt="Picape enferrujada batida num poste"></td></tr>
+<tr><td><img src="docs/img/rastro.jpg" alt="Rastro de sangue até a porta de uma cabana"></td><td><img src="docs/img/fogueira.jpg" alt="Fogueira e malas em frente à igreja, à noite"></td></tr>
+</table>
 
 ---
 
@@ -144,39 +162,39 @@ O pé de apoio fica preso ao ponto onde pisou, com correção limitada conforme 
 
 ## Medições
 
-Máquina: i7-3770, 16 GB, GeForce GT 730, 1600 × 900, qualidade Alta com resolução automática. As duas versões foram medidas em sequência, com outros programas usando a placa.
+Máquina: i7-3770, 16 GB, GeForce GT 730. Doze pontos do mapa, luz de dia, sem redução automática de resolução. A tabela mostra o pior e o melhor ponto.
 
-| Lugar | 2.0 | 2.1 |
+| Qualidade | 1600 × 900 | 1024 × 576 |
 |---|---|---|
-| Mata | 17,6 ms | 18,1 ms |
-| Rua de Porto Tauá | 16,0 ms | 17,4 ms |
-| Sítio do Ipê | 21,7 ms | 21,9 ms |
+| Ultra | 21 a 27 FPS | 34 a 41 FPS |
+| Alta | 26 a 37 FPS | 47 a 58 FPS |
+| Baixa | 31 a 43 FPS | não medido |
 
-A 2.1 custa até 1,4 ms a mais por quadro. Nesta medição **nenhuma das duas manteve 60 FPS** (seriam 16,6 ms); com a máquina livre, a 2.0 havia chegado a 60 na maioria dos lugares. A 2.1 ainda precisa ser medida nessa condição.
+A partir da 2.2 a prioridade é a imagem, com média de 30 FPS neste computador. O pior ponto é a mata fechada.
 
 | Teste | Resultado |
 |---|---|
 | Entradas verificadas | 307, nenhuma reprovada |
 | Casas em que o teste entrou de verdade | 12 de 12 modelos |
-| Saltos sobre cercas e barreiras | todos passaram |
+| Mãos em primeira pessoa | três armas e mãos vazias, sem mão do avesso nas fotos |
+| Saltos sobre cercas e barreiras | um salto falhou uma vez e passou na repetição; os outros passaram |
 
 ---
 
 ## Problemas conhecidos
 
-- 60 FPS ainda não confirmados na 2.1.
+- Em Ultra, a 2.2 pesa mais que a 2.1. A mata fechada fica perto de 21 FPS em 1600 × 900.
 - Andando devagar de lado, o pé ainda escorrega.
-- Numa casa de Barra Funda o teste automático não conseguiu subir a escada da porta.
-- Igreja e casas de madeira ainda sem hera. Igreja e farol não abrem.
-- Bordas serrilhadas em folhas quando a resolução automática baixa.
-- Os animais têm textura simples de perto.
+- Moscas e poeira dentro das casas quase não se notam; estrelas fracas.
+- A terra dos montes estica a textura de perto.
+- Igreja e farol não abrem. Os animais têm textura simples de perto.
 
 ---
 
 ## Como rodar
 
 ```bash
-git clone --single-branch --branch v2.1 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
+git clone --single-branch --branch v2.2 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
 ```
 
 1. Instale o **Godot 4.7.1**.

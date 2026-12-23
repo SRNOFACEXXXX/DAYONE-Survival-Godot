@@ -72,3 +72,7 @@ Reduzidos, reassados ou recortados para o jogo.
 - Corço, raposa, coelho, corvo e gavião (malhas, texturas e animações adaptadas): 0 A.D., Wildfire Games, CC BY-SA 3.0, https://play0ad.com. Os arquivos em game/a/fauna e game/a/tex/f_fauna_* seguem a mesma licença
 - Animações: Universal Animation Library, Quaternius, CC0; 100STYLE, Ian Mason e outros, CC BY 4.0, https://zenodo.org/records/8127870; CMU Mocap
 - Ambiente: pássaros, kvgarlic, CC0; vento, felix.blume, CC0; noite, Lisa Redfern, domínio público; chuva, alex36917, CC BY; ondas, Luftrum, CC BY (Freesound)
+
+## Versão 2.2 (2026-12-23)
+- Objetos do cenário novo (barricadas, placas, cartazes, malas, covas, varais, lonas, macas, fogueiras), partículas, fumaça, bruma e zumbido das moscas: gerados por script neste projeto (`tools/bl_enfeite.py`, `tools/enfeite_tex.py`, `tools/ar_tex.py`).
+- Nenhum asset de terceiros novo.

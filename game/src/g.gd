@@ -4,22 +4,23 @@ var args:={}
 var tx:={}; var mats:={}; var sh:={}; var meshes:={}
 var lt:Texture2D; var lm:Texture2D; var hm:Texture2D; var ct:Texture2D; var gm:Texture2D; var nm:Texture2D
 var world:World; var player:Player; var hud:HUD
-const CFG0:={"pers":"davi","sens":0.22,"vol":0.8,"vamb":0.8,"vpas":0.8,"varm":0.8,"escala":1.0,"fov":80.0,"tela":true,"vsync":true,"fps":0,"mfps":false,"qual":2,"auto":true,"aa":1,"nit":0.0,"arvores":40.0,"capim":45.0,"capd":1.0,"dist":1.0,"det":1.0,
+const CFG0:={"pers":"quantum","sens":0.22,"vol":0.8,"vamb":0.8,"vpas":0.8,"varm":0.8,"escala":1.0,"fov":80.0,"tela":true,"vsync":true,"fps":0,"mfps":false,"qual":2,"auto":true,"aa":1,"nit":0.0,"arvores":40.0,"capim":45.0,"capd":1.0,"dist":1.0,"det":1.0,"part":1.0,
 "luz":0,"hora_para":false,"nevoa":1.0,"vento":1.0,"bri":1.0,"cont":1.0,"sat":1.0,"temp":0.0,"vin":0.0,"grao":0.0}
 var cfg:=CFG0.duplicate()
 var adm:={"vida":false,"mun":false,"folego":false,"vel":20.}
 const AA:=["off","fxaa","msaa2","msaa2+fxaa","msaa4+fxaa"]; const LIM:=[0,30,60,75,120,144]
-const QUAL:=[{"escala":.7,"aa":1,"arvores":20.,"capim":25.,"capd":.8,"dist":.7,"det":.7,"auto":true},{"escala":.85,"aa":1,"arvores":30.,"capim":35.,"capd":1.,"dist":.85,"det":.85,"auto":true},{"escala":1.,"aa":1,"arvores":40.,"capim":45.,"capd":1.,"dist":1.,"det":1.,"auto":true},{"escala":1.,"aa":4,"arvores":60.,"capim":45.,"capd":1.35,"dist":1.4,"det":1.8,"auto":false}]
+const QUAL:=[{"escala":.7,"aa":1,"arvores":20.,"capim":25.,"capd":.8,"dist":.7,"det":.7,"part":.35,"auto":true},{"escala":.85,"aa":1,"arvores":30.,"capim":35.,"capd":1.,"dist":.85,"det":.85,"part":.7,"auto":true},{"escala":1.,"aa":1,"arvores":40.,"capim":45.,"capd":1.,"dist":1.,"det":1.,"part":1.,"auto":true},{"escala":1.,"aa":4,"arvores":60.,"capim":45.,"capd":1.35,"dist":1.4,"det":1.8,"part":1.6,"auto":false}]
 func qualidade(i:int):
 	for k in QUAL[i]: cfg[k]=QUAL[i][k]
 	cfg.qual=i; dyn=mini(dyn,2); dt_t=0.
 	for k in QUAL[i]: aplica(k)
 # presets: sol, céu, chão, névoa(rgb,dens), névoa no sol, exposição, molhado, noite, vento
 const P:={
-"dia":[Vector3(3.75,3.10,2.35),Vector3(.66,.80,1.02),Vector3(.33,.31,.25),Color(.60,.71,.90,.0050),Vector3(1.70,1.55,1.32),.54,.0,.0,.8],
-"tarde":[Vector3(3.9,2.55,1.35),Vector3(.50,.58,.80),Vector3(.33,.26,.19),Color(.62,.62,.68,.0034),Vector3(1.7,1.12,.62),.62,.0,.05,.7],
-"chuva":[Vector3(.35,.42,.5),Vector3(.44,.56,.72),Vector3(.18,.21,.23),Color(.34,.45,.58,.0085),Vector3(.40,.50,.62),.72,1.,.35,1.6],
-"noite":[Vector3(.10,.15,.24),Vector3(.055,.085,.14),Vector3(.02,.028,.04),Color(.028,.045,.075,.006),Vector3(.05,.075,.12),1.05,.15,1.,.7]}
+"dia":[Vector3(3.55,3.02,2.40),Vector3(.66,.78,.97),Vector3(.33,.31,.25),Color(.61,.685,.79,.0054),Vector3(1.42,1.33,1.18),.54,.0,.0,.8,Vector4(.0014,.10,7,0)],
+"manha":[Vector3(2.7,2.25,1.75),Vector3(.60,.72,.92),Vector3(.27,.27,.26),Color(.66,.70,.78,.0070),Vector3(1.50,1.28,1.02),.74,.08,.03,.4,Vector4(.0065,.22,6,0)],
+"tarde":[Vector3(3.8,2.5,1.4),Vector3(.50,.57,.74),Vector3(.33,.26,.19),Color(.63,.60,.62,.0042),Vector3(1.55,1.05,.62),.62,.0,.05,.7,Vector4(.0020,.10,7,0)],
+"chuva":[Vector3(.35,.42,.5),Vector3(.44,.56,.72),Vector3(.18,.21,.23),Color(.34,.45,.58,.0085),Vector3(.40,.50,.62),.98,1.,.35,1.6,Vector4(.0030,1.,10,0)],
+"noite":[Vector3(.10,.15,.24),Vector3(.055,.085,.14),Vector3(.02,.028,.04),Color(.028,.045,.075,.006),Vector3(.05,.075,.12),2.0,.15,1.,.7,Vector4(.0040,.18,6,0)]}
 var env_now:=[]
 var marks:Array=[]; var items:Array=[]; var horde:Horde; var fx:FX; var tm:=0.; var night:=0.
 const ITEMS:={ # nome, modelo, escala, descrição
@@ -52,6 +53,7 @@ func _ready():
 	var f:=ConfigFile.new()
 	if f.load("user://cfg.ini")==OK:
 		for k in cfg: cfg[k]=f.get_value("c",k,cfg[k])
+	if args.has("neutro"): for k in ["nevoa","vento","bri","cont","sat","temp","vin","grao","nit"]: cfg[k]=CFG0[k] # testes de luz com os ajustes de fábrica
 	canais(); monta_tela(); dyn=2 if cfg.auto else 0; rgpu=0.; apply_cfg()
 const CANAL:={"vamb":"Ambiente","vpas":"Corpo","varm":"Armas"}
 func canais(): # um canal por tipo de som, com limitador no fim para o tiro não estourar
@@ -125,14 +127,43 @@ func _process(dt:float):
 	elif rgpu<11.3 and dt_t>9.: n=maxi(dyn-1,0)
 	if n!=dyn: dyn=n; dt_t=0.; escala(cfg.escala*DYN[dyn])
 var env_s:=[]; var gr_s:=Vector4(1,1,0,0); var ceu_s:=Vector3.ONE
+var qua:=0.; var mata:=0.; var nivel:=0.; var niv_i:=0; var niv_a:=PackedFloat32Array(); var bv:Array[SubViewport]=[]; var bm:Array[ShaderMaterial]=[]
+func local_ar(dt:float): # o ar do lugar: quarentena da Base Aérea 14 (oval, uns 80 m para entrar), mata fechada e nível da baixada em volta
+	if not world or not is_instance_valid(player): qua=0.; mata=0.; nivel=3. if niv_a.is_empty() else nivel; return
+	var p:=player.global_position; var d:=Vector2((p.x+340.)/215.,(p.z+470.)/115.).length(); qua=lerpf(qua,smoothstep(1.55,.85,d),1.-exp(-dt*.8)); mata=lerpf(mata,smoothstep(1.25,2.3,adapt),1.-exp(-dt*.7))
+	if niv_a.is_empty():
+		for i in 12: niv_a.append(world.h(p.x+cos(i*TAU/12.)*(25.+i%3*22.),p.z+sin(i*TAU/12.)*(25.+i%3*22.)))
+		nivel=niv()
+	niv_i=(niv_i+1)%12; var r:=25.+niv_i%3*22.; niv_a[niv_i]=world.h(p.x+cos(niv_i*TAU/12.)*r,p.z+sin(niv_i*TAU/12.)*r); nivel=lerpf(nivel,niv(),1. if absf(nivel-p.y)>60. else 1.-exp(-dt*.6))
+func niv()->float: var a:=niv_a.duplicate(); a.sort(); return maxf(a[2],0.) # terceiro ponto mais baixo: um buraco sozinho não puxa a bruma
+func monta_brilho(): # brilho em volta de fonte forte: duas telinhas de 200x112, custo quase nulo
+	for i in 2:
+		var v:=SubViewport.new(); v.size=Vector2i(200,112); v.disable_3d=true; v.render_target_update_mode=SubViewport.UPDATE_ALWAYS; add_child(v)
+		var r:=ColorRect.new(); r.size=Vector2(200,112); var m:=ShaderMaterial.new(); m.shader=load("res://s/brilho.gdshader"); m.set_shader_parameter("passo",i); r.material=m; v.add_child(r); bv.append(v); bm.append(m)
+	bm[1].set_shader_parameter("src",bv[0].get_texture()); var s:ShaderMaterial=suave.material; s.set_shader_parameter("b1",bv[0].get_texture()); s.set_shader_parameter("b2",bv[1].get_texture())
+func brilho(): # Baixa desliga; Média só o brilho; Alta e Ultra com fachos de sol
+	if bv.is_empty(): monta_brilho()
+	var on:bool=cfg.det>.75; var m:ShaderMaterial=suave.material
+	for v in bv: v.render_target_update_mode=SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	if not on: m.set_shader_parameter("br",Vector2.ZERO); return
+	bm[0].set_shader_parameter("src",vp.get_texture()); var n:=smoothstep(.3,.9,night); bm[0].set_shader_parameter("corte",lerpf(.80,.52,n)); m.set_shader_parameter("br",Vector2(lerpf(.10,.42,n),lerpf(.22,.40,n)))
+	var fo:=0.; var uv:=Vector2(.5,.5); var asp:=float(vp.size.x)/vp.size.y
+	if cfg.det>=1. and env_now.size()>9:
+		var dl:Vector3=vcam.global_basis.inverse()*Vector3(-.78,.455,.43).normalized()
+		if dl.z<-.05: var t:=tan(deg_to_rad(vcam.fov)*.5); uv=Vector2(.5+.5*dl.x/(-dl.z*t*asp),.5-.5*dl.y/(-dl.z*t)); fo=smoothstep(1.5,.6,(uv-Vector2(.5,.5)).length())*(1.-float(env_now[9].y))*(1.-n)*1.6
+	bm[1].set_shader_parameter("sol",Vector3(uv.x,uv.y,fo)); bm[1].set_shader_parameter("asp",asp)
 func clima(base:Array,dt:float): # luz escolhida no menu + ajustes do jogador, com passagem suave
 	var l:Dictionary=Luz.L[clampi(int(cfg.luz),0,Luz.L.size()-1)]; var a:Array=l.get("e",base); var k:=1.-exp(-5.*dt)
 	env_s=mix_env(env_s,a,k) if env_s.size() else a.duplicate()
-	gr_s=gr_s.lerp(l.g,k); ceu_s=ceu_s.lerp(l.ceu,k); var e:=env_s.duplicate(); var n:Color=e[3]; n.a*=float(cfg.nevoa); e[3]=n; e[8]*=float(cfg.vento); set_env(e); night=e[7]
-	RenderingServer.global_shader_parameter_set("g_ceu",ceu_s); var m:ShaderMaterial=suave.material; m.set_shader_parameter("gr",Vector4(gr_s.x*float(cfg.cont),gr_s.y*float(cfg.sat),gr_s.z+float(cfg.temp),gr_s.w+float(cfg.vin))); m.set_shader_parameter("bri",cfg.bri); m.set_shader_parameter("grao",cfg.grao)
+	gr_s=gr_s.lerp(l.g,k); ceu_s=ceu_s.lerp(l.ceu,k); var e:=env_s.duplicate(); var n:Color=e[3]; n.a*=float(cfg.nevoa); e[3]=n; e[8]*=float(cfg.vento)
+	local_ar(dt); var es:=pow(maxf(adapt,1.),-.62) # na mata o olho abre, mas a névoa de lá também é escura: não vira leite
+	var dia:=1.-float(e[7]); var q:=qua; var fc:=Vector3(n.r,n.g,n.b)*lerpf(1.,es,mata); var lz:=(fc.x*.3+fc.y*.6+fc.z*.1); fc=fc.lerp(Vector3(lz*1.03,lz*1.02,lz*.86),.55*q).lerp(Vector3(fc.x*.90,fc.y,fc.z*.96),mata*.6) # ar da quarentena: amarelo-acinzentado, parado
+	e[3]=Color(fc.x,fc.y,fc.z,n.a*(1.+.30*q+.35*mata)); e[4]=(e[4] as Vector3)*lerpf(1.,es,mata)*Vector3(1.,1.-.02*q,1.-.12*q); e[0]=(e[0] as Vector3)*Vector3(1.-.10*q,1.-.09*q,1.-.13*q); e[8]=float(e[8])*(1.-.35*q)
+	var ar:Vector4=e[9]; ar.x=(ar.x*(1.+.8*mata)+.0022*q*(.5+.5*dia))*float(cfg.nevoa); ar.y=clampf(ar.y+.10*q,0.,1.); ar.w=nivel; e[9]=ar; set_env(e); night=e[7]
+	RenderingServer.global_shader_parameter_set("g_ceu",ceu_s); var m:ShaderMaterial=suave.material; m.set_shader_parameter("gr",Vector4(gr_s.x*float(cfg.cont),gr_s.y*float(cfg.sat)*(1.-.14*qua),gr_s.z+float(cfg.temp),gr_s.w+float(cfg.vin))); m.set_shader_parameter("bri",cfg.bri); m.set_shader_parameter("grao",cfg.grao); m.set_shader_parameter("som",1.-.6*night); brilho()
 func chuva_luz()->float: return float(Luz.L[clampi(int(cfg.luz),0,Luz.L.size()-1)].chuva)
 func set_env(a:Array):
-	env_now=a; var R:=RenderingServer; R.global_shader_parameter_set("g_sun",a[0]); R.global_shader_parameter_set("g_sky",a[1]); R.global_shader_parameter_set("g_gnd",a[2]); R.global_shader_parameter_set("g_fog",Vector4(a[3].r,a[3].g,a[3].b,a[3].a)); R.global_shader_parameter_set("g_fog_sun",a[4]); R.global_shader_parameter_set("g_misc",Vector4(a[5]*lerpf(adapt,1.,a[7]*.6),a[6],a[7],a[8])); R.global_shader_parameter_set("g_sun_dir",Vector3(-.78,.455,.43).normalized())
+	env_now=a; var R:=RenderingServer; R.global_shader_parameter_set("g_sun",a[0]); R.global_shader_parameter_set("g_sky",a[1]); R.global_shader_parameter_set("g_gnd",a[2]); R.global_shader_parameter_set("g_fog",Vector4(a[3].r,a[3].g,a[3].b,a[3].a)); R.global_shader_parameter_set("g_fog_sun",a[4]); R.global_shader_parameter_set("g_misc",Vector4(a[5]*lerpf(adapt,1.,a[7]*.6),a[6],a[7],a[8])); R.global_shader_parameter_set("g_sun_dir",Vector3(-.78,.455,.43).normalized()); R.global_shader_parameter_set("g_ar",a[9])
 func mix_env(a:Array,b:Array,t:float)->Array:
 	var o:=[]
 	for i in a.size(): o.append(lerp(a[i],b[i],t))
@@ -163,7 +194,7 @@ const CLARO:={"f_cont_a":1.7,"f_cont_b":1.35,"f_tanque":1.45,"f_heli":1.35,"f_mi
 func mat(n:String,kind:String,cut:=false)->ShaderMaterial:
 	var k:=kind+n
 	if mats.has(k): return mats[k]
-	var m:=ShaderMaterial.new(); m.shader=shader("propmix" if n=="marcas" else kind+"cut" if cut else kind); m.set_shader_parameter("nz",tex("noise_n")); m.set_shader_parameter("lt",lts if lts else lt); m.set_shader_parameter("lm",lm)
+	var m:=ShaderMaterial.new(); m.shader=shader("propmix" if n in ["marcas","avisos"] else kind+"cut" if cut else kind); m.set_shader_parameter("nz",tex("noise_n")); m.set_shader_parameter("lt",lts if lts else lt); m.set_shader_parameter("lm",lm)
 	if n.begins_with("int_"): # interior das casas: luz assada por vértice (tools/bl_porta.py)
 		m.set_shader_parameter("interno",1.); n=n.trim_prefix("int_"); m.set_shader_parameter("tinta",1. if n in ["plaster_in","plaster_old"] else 0.)
 		if n=="vidro": m.set_shader_parameter("interno",2.); m.set_shader_parameter("solid",1.); m.set_shader_parameter("col",Color(.8,.85,.88)); mats[k]=m; return m
@@ -176,12 +207,13 @@ func mat(n:String,kind:String,cut:=false)->ShaderMaterial:
 	if VELHO.has(n): m.set_shader_parameter("velho",VELHO[n])
 	if n=="hera_p": m.set_shader_parameter("boost",.62)
 	if n=="marcas": m.set_shader_parameter("boost",.5)
+	if n=="avisos": m.set_shader_parameter("boost",.62)
 	if n=="tabua": m.set_shader_parameter("ta",tex("wood_a")); m.set_shader_parameter("tn",tex("wood_n")); m.set_shader_parameter("boost",1.5)
 	if n=="carpaint": m.set_shader_parameter("paint",1.)
 	elif n=="f_pickup": m.set_shader_parameter("paint",2.)
 	if CLARO.has(n): m.set_shader_parameter("boost",CLARO[n])
 	if n.begins_with("f_") and n.count("_")==2 or n in ["f_garagem","f_pescador"]: m.set_shader_parameter("casa",1.)
-	if n in ["marcas","hera_p"]: m.set_shader_parameter("casa",2.)
+	if n in ["marcas","hera_p","avisos"]: m.set_shader_parameter("casa",2.)
 	if kind=="prop" and n in TOM: m.set_shader_parameter("paint",3.)
 	if n.ends_with("_lod"): m.set_shader_parameter("paint",4.) # atlas de longe (tools/bl_junta.py): alfa = onde a fachada varia de tom
 	mats[k]=m; return m

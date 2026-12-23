@@ -50,6 +50,7 @@ for p in r.sample(car,len(car)):
         a=r.uniform(0,6.28); L=r.uniform(2.2,4.6); x,z=p[1]+math.cos(a)*L,p[3]+math.sin(a)*L
         if vago(x,z,.35) and all(math.hypot(x-a_,z-b_)>1.8 for a_,b_ in ult) and max(abs(h(x+k,z)-h(x-k,z)) for k in(.8,))<.12 and abs(h(x,z+.8)-h(x,z-.8))<.12: poe(r.choice(('morto_a','morto_c','morto_a','corpo_coberto','morto_b' if 'Base' in lugar(x,z) else 'morto_c')),x,z,r.uniform(0,6.28),h(x,z)+.015); add.append(['poca',round(x+.15,2),round(h(x,z)+.03,3),round(z,2),r.uniform(0,6.28),r.uniform(.8,1.3),0.]); ult.append((x,z)); break
 if os.path.exists(R+'/tools/quarentena.py'): exec(open(R+'/tools/quarentena.py',encoding='utf8').read())
+if os.path.exists(R+'/tools/enfeite.py'): exec(open(R+'/tools/enfeite.py',encoding='utf8').read())
 W['props']=[p for p in W['props'] if not(p[0]=='sofa_b' and abs(p[1]-503.8)<.3 and abs(p[3]-174.5)<.3)] # sofá na porta
 W['props']+=add; P.update({k:v for k,v in M.items() if any(k==q[0] for q in W['props'])}); P['poca']={'d':[1.6,.02,1.6],'cut':['marcas']}
 json.dump(P,open(R+'/game/a/props.json','w'),separators=(',',':')); json.dump(W,open(R+'/game/w/world.json','w'),separators=(',',':')); print('OK',ct,'objetos',len(W['props']))

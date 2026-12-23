@@ -166,3 +166,12 @@ Falta: colete/luvas/chapéu do Fab (colete CC-BY: 7f8dfc3f-4915-462b-90d6-d28d75
 - Fauna: `bl_fauna.py` → `game/src/fauna.gd`. Teste: `bichos.sh`, comando `chama corvo`.
 - Medição lado a lado no mesmo minuto, PC com Chrome ocupando 7 a 13 % da placa, Alta com resolução .58 (ms de placa 2.0 / 2.1): mata 17,6/18,1 · rua 16,0/17,4 · Sítio 21,7/21,9. Tela vazia estava em 5 a 6 ms (era 2,6): refazer com o PC livre. A meta de 60 FPS NÃO foi confirmada nesta medição.
 - Testes: entradas 307/0, casas 12 modelos, saltos todos, giros ok. Falta: passo de lado devagar (p80 2,9 a 3,2 m/s), c_pescador (502,166) o robô não sobe a escada, igreja e casas de madeira ainda sem hera.
+
+## 2.2 (2026-12-23)
+- Davi só de camisa é o padrão. Mãos: manga poupada do corte perto da câmera (peso do braço em UV2, `corpo.gd/marca_manga`), cotovelo escolhe o plano que menos torce punho e antebraço (`custo_b`), ponto da mão com velocidade limitada. Teste: `maos.sh ak|mosin|revolver|nada`. Pele: `pele_viva.py` (parte de src_assets/pele_21) e depois `luva.py`.
+- Luz, névoa, céu e passe final refeitos (`dl.gdshaderinc`, `sky`, `mount`, `suave`, `brilho`); `g_ar` = bruma baixa, céu fechado, altura, nível da baixada; quarentena muda o ar aos poucos.
+- Partículas: `ar.gd` + `ar_*.gdshader`; opção "Partículas"; comando `ar`.
+- Cenário: `enfeite.py` (chamado por `apocalipse.py`), `bl_enfeite.py`, `enfeite_tex.py`: 33 cenas, 526 props.
+- `trava.sh`: fila para um Godot por vez. Texturas de antes das correções de cor em src_assets/tex_21.
+- Meta de FPS mudou (usuário): média de 30 em 1600x900 está boa, prioridade gráfico. Medido em 12 pontos, resolução cheia, ms de placa: Ultra 34 a 47 (21 a 27 FPS), Alta 24 a 35 (26 a 37 FPS), Baixa 21 a 31; em 1024x576: Ultra 34 a 41 FPS, Alta 47 a 58 FPS.
+- Testes: entradas 307/0, objetos 4755/2 (de propósito), casas 12 modelos, mãos com as três armas. Um salto andando na cerca de madeira falhou uma vez e passou na outra. Falta: passo de lado, moscas e poeira de interior quase invisíveis, estrelas fracas, terra dos montes estica de perto.

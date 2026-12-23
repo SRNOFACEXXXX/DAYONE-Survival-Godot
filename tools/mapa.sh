@@ -1,5 +1,6 @@
 #!/bin/bash
 # refaz o mapa na ordem certa e SÓ termina bem se as entradas passarem. depois: tools/luz_terreno.sh se o terreno mudou
+source "$(dirname "$0")/trava.sh"
 cd "$(dirname "$0")/.."; [ "$1" = ruas ] && python tools/ruas.py
 python -c "
 import json,glob

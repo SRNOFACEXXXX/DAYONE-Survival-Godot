@@ -1,5 +1,6 @@
 #!/bin/bash
 # prova dos personagens (sem carregar o mapa) -> shots/el.jpg
+source "$(dirname "$0")/trava.sh"
 cd "$(dirname "$0")/../game"; timeout 60 "../.tools/godot/Godot_v4.7.1-stable_win64_console.exe" --path . --resolution 1600x900 res://prova.tscn -- janela=1 prova=elenco semvsync=1 "$@" 2>&1 | grep -iE "error|at:" | head; cd ..
 python - <<'P'
 from PIL import Image

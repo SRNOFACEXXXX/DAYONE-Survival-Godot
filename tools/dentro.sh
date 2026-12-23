@@ -1,5 +1,6 @@
 #!/bin/bash
 # foto rápida do cômodo de 9 modelos de casa (sem andar): dentro.sh [luz] [semente] -> shots/d.jpg
+source "$(dirname "$0")/trava.sh"
 cd "$(dirname "$0")/.."; R=$(python - ${2:-1} <<'P'
 import json,math,sys; sys.path.insert(0,'tools'); import bl_porta_dados as D; import random
 random.seed(int(sys.argv[1])); W=json.load(open('game/w/world.json'))

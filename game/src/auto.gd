@@ -37,8 +37,15 @@ func run():
 			"luz": G.cfg.luz=int(a[1])
 			"bicho": var fy:=p.yaw+deg_to_rad(float(a[3]) if a.size()>3 else 0.); var q:=p.global_position+Vector3(-sin(fy),0,-cos(fy))*float(a[2]); q.y=m.w.h(q.x,q.z) if not m.fauna.B[a[1]].has("alt") else p.global_position.y+(float(a[4]) if a.size()>4 else 5.); var bb:Dictionary=m.fauna.poe(a[1],q,p.yaw+PI*.5); if a.size()>5: bb.est=a[5]; bb.t=20.
 			"chama": print("CHEGA ",a[1]," ",m.fauna.chega(a[1],p))
+			"guarda": p.equip(""); await wait(1.2)
+			"maos": await maos(a[1],float(a[2]))
 			"semfauna": m.fauna.ligado=false
 			"fauna": print(m.fauna.info())
+			"ar": # ar = contagens; ar prova 1 = pinta de vermelho; ar 0 / ar 1 = desliga / liga; ar 1.6 = quantidade; ar so po = só essa família
+				if a.size()>2 and a[1]=="prova": for q in m.ar.f: m.ar.f[q].material_override.set_shader_parameter("prova",float(a[2]))
+				elif a.size()>2: for q in m.ar.f: m.ar.f[q].transparency=0.; m.ar.f[q].layers=1 if q==a[2] else 0
+				elif a.size()>1: G.cfg.part=float(a[1])
+				await wait(.1); print(m.ar.info())
 			"chuva": m.rain=float(a[1]); m.rain_to=float(a[1])
 			"deus": p.hp=1e6
 			"peca": m.parts=["gasolina","bateria","ferram"]; m.radio_ok=true; m.mission()
@@ -217,3 +224,17 @@ func treme(n:String,sec:float): # tremor da câmera e da arma, quadro a quadro, 
 		var dt:float=1./60.; var e:=[(L[i+1][1]-2.*L[i][1]+L[i-1][1]).length(),(L[i+1][2]-2.*L[i][2]+L[i-1][2]).length(),(L[i+1][3]-2.*L[i][3]+L[i-1][3]).length(),(L[i+1][4]-2.*L[i][4]+L[i-1][4]).length()]
 		for k in 4: A[k]+=e[k]/(L.size()-2.); M[k]=maxf(M[k],e[k])
 	print("TREME %s câmera %.2f/%.2f mm giro %.3f/%.3f° arma %.2f/%.2f mm corpo %.2f/%.2f mm (média/pior por quadro) n %d"%[n,A[0]*1000,M[0]*1000,rad_to_deg(A[1]),rad_to_deg(M[1]),A[2]*1000,M[2]*1000,A[3]*1000,M[3]*1000,L.size()])
+
+var mf:=0
+func maos(n:String,sec:float): # vigia as mãos quadro a quadro: giro brusco, torção do antebraço, punho dobrado demais, mão colada na câmera; guarda foto do pior quadro
+	var p:Player=G.player; var c:Corpo=p.corpo; var t0:=Time.get_ticks_usec(); var ant:={}; var R:={"l":[0.,0.,0.,9.],"r":[0.,0.,0.,9.]}; var pior:=0.; var im:Image; var q:=""
+	while Time.get_ticks_usec()-t0<sec*1e6:
+		await RenderingServer.frame_post_draw; var v:=p.cam.global_transform.affine_inverse(); var nota:=0.
+		for s in ["l","r"]:
+			var h:=(v*c.mundo("hand_"+s)).orthonormalized(); var a:=(v*c.mundo("lowerarm_"+s)).orthonormalized(); var g:=0.
+			if ant.has(s): g=maxf(rad_to_deg((ant[s][0] as Basis).get_rotation_quaternion().angle_to(h.basis.get_rotation_quaternion())),rad_to_deg((ant[s][1] as Basis).get_rotation_quaternion().angle_to(a.basis.get_rotation_quaternion())))
+			ant[s]=[h.basis,a.basis]; var tw:=absf(rad_to_deg(c.torc[s])); var fr:=(c.mundo("middle_01_"+s).origin-c.mundo("hand_"+s).origin).normalized(); var an:=(c.mundo("hand_"+s).origin-c.mundo("lowerarm_"+s).origin).normalized(); var db:=rad_to_deg(fr.angle_to(an)); var pr:=minf(h.origin.length(),(v*c.mundo("middle_01_"+s).origin).length())
+			var E:Array=R[s]; E[0]=maxf(E[0],g); E[1]=maxf(E[1],tw); E[2]=maxf(E[2],db); E[3]=minf(E[3],pr); nota=maxf(nota,maxf(g/25.,maxf(tw/110.,maxf(db/75.,.17/pr if p.third==false else 0.))))
+		if nota>pior: pior=nota; im=get_viewport().get_texture().get_image(); q="%.2fs"%((Time.get_ticks_usec()-t0)/1e6)
+	print("MAOS %-16s nota %.2f em %s | esq giro %.0f torção %.0f punho %.0f câmera %.2f | dir giro %.0f torção %.0f punho %.0f câmera %.2f  [mao%d]"%[n,pior,q,R.l[0],R.l[1],R.l[2],R.l[3],R.r[0],R.r[1],R.r[2],R.r[3],mf])
+	if im: im.resize(640,360); im.save_png(ProjectSettings.globalize_path("res://").path_join("../shots/mao%02d.png"%mf)); mf+=1

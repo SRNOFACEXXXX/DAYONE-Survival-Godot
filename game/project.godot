@@ -1,0 +1,48 @@
+config_version=5
+[application]
+config/name="DAYONE 2.0"
+config/version="2.0.0-beta"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.02, 0.022, 0.024, 1)
+[autoload]
+G="*res://src/g.gd"
+[display]
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/mode=0
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+[importer_defaults]
+texture={"compress/high_quality":false,"compress/lossy_quality":0.7,"compress/mode":2,"detect_3d/compress_to":0,"mipmaps/generate":true,"mipmaps/limit":-1,"process/fix_alpha_border":false}
+scene={"meshes/light_baking":0,"meshes/generate_lods":true,"meshes/create_shadow_meshes":false,"meshes/ensure_tangents":true,"gltf/embedded_image_handling":0}
+[layer_names]
+3d_physics/layer_1="mundo"
+3d_physics/layer_2="jogador"
+3d_physics/layer_3="infectado"
+3d_physics/layer_4="item"
+[physics]
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=60
+common/physics_interpolation=true
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/anisotropic_filtering_level=2
+textures/vram_compression/import_s3tc_bptc=true
+lights_and_shadows/directional_shadow/size=1024
+mesh_lod/lod_change/threshold_pixels=1.5
+[shader_globals]
+g_ceu={"type":"vec3","value":Vector3(1, 1, 1)}
+g_sun_dir={"type":"vec3","value":Vector3(-0.78, 0.455, 0.43)}
+g_sun={"type":"vec3","value":Vector3(3, 2.7, 2.2)}
+g_sky={"type":"vec3","value":Vector3(0.5, 0.6, 0.75)}
+g_gnd={"type":"vec3","value":Vector3(0.3, 0.27, 0.22)}
+g_fog={"type":"vec4","value":Vector4(0.5, 0.6, 0.7, 0.003)}
+g_fog_sun={"type":"vec3","value":Vector3(1, 0.9, 0.7)}
+g_misc={"type":"vec4","value":Vector4(1, 0, 0, 0)}
+g_fl_pos={"type":"vec4","value":Vector4(0, 0, 0, 0)}
+g_fl_dir={"type":"vec3","value":Vector3(0, 0, -1)}
+g_mz={"type":"vec4","value":Vector4(0, 0, 0, 0)}

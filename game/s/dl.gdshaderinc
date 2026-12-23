@@ -1,0 +1,26 @@
+// DAYONE light: um passe, luz assada + lanterna/clarão analíticos + névoa + tonemap
+global uniform vec3 g_sun_dir; global uniform vec3 g_sun; global uniform vec3 g_sky; global uniform vec3 g_gnd;
+global uniform vec4 g_fog; global uniform vec3 g_fog_sun; global uniform vec4 g_misc; // x exposição, y molhado, z noite, w vento
+global uniform vec4 g_fl_pos; global uniform vec3 g_fl_dir; global uniform vec4 g_mz;
+const float WS=1536.0;
+vec3 lmdec(vec3 c){ vec3 r=c*c*1.3; r.g=r.g*0.72+c.g*0.27; return r; } // sombra respira: a luz do céu não morre dentro da mata
+vec3 amb(vec3 n){ return mix(g_gnd,g_sky,n.y*0.5+0.5); }
+vec3 extra(vec3 p,vec3 n){ // lanterna e clarão do tiro
+	vec3 o=vec3(0.0);
+	if(g_fl_pos.w>0.0){ vec3 d=p-g_fl_pos.xyz; float l=length(d); d/=l; float c=dot(d,g_fl_dir); float s=smoothstep(0.80,0.96,c)*0.8+smoothstep(0.955,0.995,c)*1.6; o+=vec3(1.0,0.95,0.84)*g_fl_pos.w*s*max(dot(n,-d)*0.8+0.2,0.0)/(1.0+l*l*0.022); }
+	if(g_mz.w>0.0){ vec3 d=g_mz.xyz-p; float l=dot(d,d); o+=vec3(1.0,0.72,0.4)*g_mz.w*max(dot(n,normalize(d))*0.7+0.3,0.0)/(1.0+l*0.35); }
+	return o; }
+vec3 lit(vec3 alb,vec3 n,vec3 ng,vec3 v,float rough,float metal,vec3 lm,vec3 p){
+	float a=max(dot(n,g_sun_dir),0.0); float b=max(dot(ng,g_sun_dir),0.22); float sd=lm.r*clamp(a/b,0.0,1.7);
+	vec3 dif=g_sun*(sd+lm.b*vec3(0.95,0.8,0.62)*0.9)+amb(n)*lm.g+extra(p,n);
+	float nv=1.0-max(dot(n,v),0.0); float fr=nv*nv; fr*=fr*nv; vec3 f0=mix(vec3(0.04),alb,metal); float gl=(1.0-rough)*(1.0-rough*0.4); float ry=2.0*dot(n,v)*n.y-v.y;
+	vec3 env=mix(g_gnd,mix(g_sky,g_fog.rgb,clamp(1.0-ry*2.0,0.0,1.0)),smoothstep(-0.2,0.2,ry))*lm.g; vec3 o=alb*(1.0-metal)*dif+env*((f0+fr*0.5)*gl+f0*metal*0.8);
+	if(rough<0.75&&lm.r>0.01){ vec3 h=normalize(g_sun_dir+v); float r2=rough*rough+0.02; float e=2.0/(r2*r2)-1.0; o+=f0*min((e+8.0)*0.04*pow(max(dot(n,h),0.0),min(e,900.0)),40.0)*g_sun*lm.r; }
+	return o; }
+vec3 fogit(vec3 c,vec3 p,vec3 cam){
+	vec3 d=p-cam; float l=length(d); d/=max(l,0.001); float hf=exp(-max(p.y+cam.y,0.0)*0.011); float f=1.0-exp(-pow(max(l-4.0,0.0)*g_fog.w,1.5)*hf);
+	float s=pow(max(dot(d,g_sun_dir)*0.5+0.5,0.0),7.0); return mix(c,mix(g_fog.rgb,g_fog_sun,s),f); }
+vec4 fogv(vec3 p,vec3 cam){ vec3 d=p-cam; float l=length(d); d/=max(l,0.001); float f=1.0-exp(-pow(max(l-4.0,0.0)*g_fog.w,1.5)*exp(-max(p.y+cam.y,0.0)*0.011)); return vec4(mix(g_fog.rgb,g_fog_sun,pow(max(dot(d,g_sun_dir)*0.5+0.5,0.0),7.0)),f); }
+vec3 tone(vec3 x){ x*=g_misc.x; vec3 c=clamp((x*(2.51*x+0.23))/(x*(2.43*x+0.70)+0.14),0.0,1.0); float l=dot(c,vec3(0.25,0.65,0.1)); c=mix(vec3(l),c,0.74-0.30*g_misc.z); return c*mix(vec3(0.965,1.0,1.03),vec3(1.02,1.0,0.96),l); }
+float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715)))); }
+float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }

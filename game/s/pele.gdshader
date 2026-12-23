@@ -1,0 +1,2 @@
+shader_type spatial; render_mode unshaded,fog_disabled;
+#include "res://s/pele.gdshaderinc"

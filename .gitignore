@@ -1,0 +1,6 @@
+.godot/
+__pycache__/
+*.blend1
+shots/
+src_assets/
+.tools/

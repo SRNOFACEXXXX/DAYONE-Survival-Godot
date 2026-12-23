@@ -1,0 +1,5 @@
+* -text
+*.gd text
+*.md text
+*.py text
+*.sh text eol=lf

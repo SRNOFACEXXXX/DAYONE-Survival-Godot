@@ -7,7 +7,7 @@ G=[('Modern Female Character (Alpen wolf)','',r'moca'),('English Ivy (Megascans)
 ('Mosin Nagant M91','4aeb2e44-19e6-47a7-ab20-5a6a26221544',r'mosin'),('Realistic revolver','f5ffedb9-d788-47d2-9322-dc964a9a886c',r'revolver'),('Farm House','26102c62-91fe-4384-8bc1-85e8920a2cfa',r'fazenda'),
 ('Warehouse 11 (PieEntertainment)','',r'armazem'),('Bracken Fern e Lady Fern (Megascans)','b4bf4ef7-f341-48ee-b851-c3297909485d',r'fern'),('Sandbag Canvas 01 (Megascans)','b6989eea-8b04-409a-b008-52c90dbc1a48',r'sacos'),
 ('Mossy Gravestone (Megascans)','e3487d59-29f5-4b8e-a664-00dfa191c3c9',r'cruz|lapide'),('Vehicle Metal Rusty (Megascans)','614d49ee-df24-4492-b422-266d242ab70a',r'caminhao'),('Fuel Tank Metal Rusty 01 (Megascans)','',r'tanque'),
-('Infectados provisórios (vieram da 1.0, animações Mixamo)','',r'civil|soldado'),('Personagem de reserva, com Worn-out shoes','e4620cf3-a382-461d-95a5-929b57f0af99',r'sobrev|/sv_'),('Arquivos do projeto 1.0, sem uso obrigatório na 2.0','',r'audio/|/fp')]
+('Peças de concreto e aço ao pé da muralha (Megascans)','',r'muro_p'),('Infectados provisórios (vieram da 1.0, animações Mixamo)','',r'civil|soldado'),('Personagem de reserva, com Worn-out shoes','e4620cf3-a382-461d-95a5-929b57f0af99',r'sobrev|/sv_'),('Arquivos do projeto 1.0, sem uso obrigatório na 2.0','',r'audio/|/fp')]
 t=['# Arquivos que não estão neste repositório','','A licença Fab Standard permite usar o item dentro do jogo, mas não redistribuir o arquivo. Por isso os itens abaixo ficam de fora. São gratuitos na loja: baixe pela página, converta com os scripts de `tools/` e grave nos caminhos indicados.','']
 r=set(F)
 for n,u,k in G:

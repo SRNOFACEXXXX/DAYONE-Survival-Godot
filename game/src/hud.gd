@@ -107,7 +107,7 @@ func menu_(W:float,H:float):
 	for i in ents.size():
 		var e:Array=ents[i]; var k:float=hovx.get(i,0.); var c:=DIM.lerp(INK,k); draw_rect(Rect2(100,y-22,2,28),Color(INK.r,INK.g,INK.b,k)); tx(f2,Vector2(100+k*18,y),e[1],30,c); rects.append(Rect2(80,y-32,420,46))
 		y+=50
-	if mode=="menu": tx(f1,Vector2(102,H-48),"2.2 beta",17,Color(1,1,1,.35))
+	if mode=="menu": tx(f1,Vector2(102,H-48),"2.3 beta",17,Color(1,1,1,.35))
 func icon(c:Vector2,k:String,v:float):
 	var col:=RED if v<.16 else AMB if v<.36 else GRN; var pul:=1. if v>.16 else .6+.4*sin(G.tm*7.); col.a=pul; draw_circle(c,21,Color(.02,.025,.02,.62)); draw_arc(c,20,-PI/2,-PI/2+TAU,40,Color(1,1,1,.10),2,true); draw_arc(c,20,-PI/2,-PI/2+TAU*clampf(v,0.001,1),40,col,2.2,true)
 	match k:
@@ -165,6 +165,6 @@ func inv_(W:float,H:float):
 	if p.kills>0: tx(f1,Vector2(46,120),"%d infectados abatidos"%p.kills,19,DIM)
 func map_(W:float,H:float):
 	draw_rect(Rect2(0,0,W,H),Color(.02,.022,.024,.72)); if not mapt: return
-	var s:=H-70.; var o:=Vector2((W-s)*.5,35); draw_texture_rect(mapt,Rect2(o,Vector2(s,s)),false); var P:=func(v:Vector3)->Vector2: return o+(Vector2(v.x,v.z)/World.S+Vector2(.5,.5))*s
+	var s:=H-70.; var o:=Vector2((W-s)*.5,35); draw_texture_rect(mapt,Rect2(o,Vector2(s,s)),false); var P:=func(v:Vector3)->Vector2: return o+(Vector2(v.x,v.z)/1720.+Vector2(.5,.5))*s
 	for m in G.marks: var q:Vector2=P.call(m[0]); draw_arc(q,11,0,TAU,24,Color(.62,.12,.08),2.6,true); draw_string(f2,q+Vector2(17,6),m[1],0,-1,19,Color(.42,.08,.05))
 	var a:Vector2=P.call(G.player.global_position); var d:=Vector2(-sin(G.player.yaw),-cos(G.player.yaw)); var n:=Vector2(-d.y,d.x); draw_colored_polygon([a+d*13,a-d*7+n*7,a-d*3,a-d*7-n*7],Color(.1,.1,.1))

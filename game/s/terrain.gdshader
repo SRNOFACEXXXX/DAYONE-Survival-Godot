@@ -4,7 +4,7 @@ uniform sampler2D hm:filter_nearest,repeat_disable; uniform sampler2D nm:filter_
 uniform sampler2D a0:source_color,filter_linear_mipmap; uniform sampler2D a1:source_color,filter_linear_mipmap; uniform sampler2D a2:source_color,filter_linear_mipmap; uniform sampler2D a3:source_color,filter_linear_mipmap; uniform sampler2D a4:source_color,filter_linear_mipmap_anisotropic;
 uniform sampler2D n1:filter_linear_mipmap; uniform sampler2D n4:filter_linear_mipmap; uniform sampler2D n3:filter_linear_mipmap;
 varying vec3 wp; varying vec4 fg;
-void vertex(){ vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; ivec2 i=clamp(ivec2(round((p.xz/WS+0.5)*1024.0)),ivec2(0),ivec2(1024)); p.y=texelFetch(hm,i,0).r-VERTEX.y*-1.0; if(VERTEX.y<-0.5) p.y=texelFetch(hm,i,0).r-6.0; wp=p; fg=fogv(p,CAMERA_POSITION_WORLD); POSITION=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(p,1.0)); }
+void vertex(){ vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; ivec2 i=clamp(ivec2(round((p.xz/WS+0.5)*GN)),ivec2(0),ivec2(int(GN))); p.y=texelFetch(hm,i,0).r-VERTEX.y*-1.0; if(VERTEX.y<-0.5) p.y=texelFetch(hm,i,0).r-6.0; wp=p; fg=fogv(p,CAMERA_POSITION_WORLD); POSITION=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(p,1.0)); }
 // pintura da pista (centro -370,-506; 380x26 m): numeração, cabeceira, eixo, toque e bordas. Só roda dentro do asfalto do aeródromo
 float bx(vec2 p,vec2 a,vec2 b,vec2 w){ vec2 s=smoothstep(a-w,a+w,p)*(1.0-smoothstep(b-w,b+w,p)); return s.x*s.y; }
 float dig(vec2 p,int n,vec2 w){ float a=bx(p,vec2(0.0,8.1),vec2(3.0,9.0),w),c=bx(p,vec2(2.1,0.0),vec2(3.0,4.6),w),b=bx(p,vec2(2.1,4.4),vec2(3.0,9.0),w),f=bx(p,vec2(0.0,4.0),vec2(0.9,9.0),w),e=bx(p,vec2(0.0),vec2(0.9,4.9),w),g=bx(p,vec2(0.0,4.05),vec2(3.0,4.95),w),d=bx(p,vec2(0.0),vec2(3.0,0.9),w);

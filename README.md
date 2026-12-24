@@ -1,18 +1,18 @@
 <div align="center">
 
-<img src="docs/img/volte.jpg" alt="Ônibus fechando a entrada de Porto Tauá, com uma placa que manda voltar" width="100%">
+<img src="docs/img/muralha_norte.jpg" alt="Muralha de concreto coberta de hera atrás da mata" width="100%">
 
-# DAYONE 2.2
+# DAYONE 2.3
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.1-478CBF?logo=godotengine&logoColor=white)
 ![Renderer](https://img.shields.io/badge/renderer-Compatibility%20(OpenGL%203.3)-lightgrey)
 ![Meta](https://img.shields.io/badge/alvo-30%20FPS%20em%20GT%20730-brightgreen)
-![Status](https://img.shields.io/badge/status-2.2.0--beta-orange)
+![Status](https://img.shields.io/badge/status-2.3.0--beta-orange)
 
 **Sobrevivência em mundo aberto, refeita do zero.**<br>
 Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para rodar em PC fraco.
 
-[O jogo](#o-jogo) · [Novidades da 2.2](#novidades-da-22) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
+[O jogo](#o-jogo) · [Novidades da 2.3](#novidades-da-23) · [Novidades da 2.2](#novidades-da-22) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
 
 </div>
 
@@ -25,9 +25,28 @@ Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para r
 | 1.0 (pré-alfa 0.1.1) | ramo [`main`](https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/main) | Ilha low poly, zumbis, craft, veículos |
 | 2.0.0-beta (23/12/2026) | ramo `v2.0` | Mundo, luz, personagem e movimento refeitos |
 | 2.1.0-beta (23/12/2026) | ramo `v2.1` | Personagens e animações novos, visual pós-apocalíptico, luz noturna, fauna |
-| **2.2.0-beta** (23/12/2026) | este ramo, `v2.2` | Acabamento: mãos, luz e atmosfera, partículas e 33 cenas do colapso |
+| 2.2.0-beta (23/12/2026) | ramo `v2.2` | Acabamento: mãos, luz e atmosfera, partículas e 33 cenas do colapso |
+| **2.3.0-beta** (24/12/2026) | este ramo, `v2.3` | A muralha: o vale inteiro cercado, dois portões que abrem à noite |
 
 A 1.0 e a 2.x têm históricos separados. Nada da 1.0 foi alterado.
+
+---
+
+## Novidades da 2.3
+
+| Área | O que mudou |
+|---|---|
+| **Muralha** | O vale está cercado por muros de concreto de uns 150 m de altura e 60 m de espessura. São 257 placas desiguais, com quinas lascadas, topo quebrado, manchas, musgo e hera. |
+| **Portões** | Dois, ao norte e a oeste. Ao anoitecer toca a sirene e as folhas correm em 30 segundos; de manhã fecham. O corredor ainda termina lacrado: o lado de fora vem nas próximas versões. |
+| **Noite** | Holofotes na crista varrem o vale e clareiam o chão onde passam. |
+| **Som** | De tempos em tempos o metal da muralha geme em algum ponto do vale, e às vezes outro lado responde. |
+| **Mapa** | Mesmo tamanho e mesmas cidades. Trilha nova até o portão oeste e um posto abandonado diante de cada portão. |
+| **Menu** | A tela inicial agora mostra a muralha à noite. |
+
+<table>
+<tr><td width="50%"><img src="docs/img/portao_01.jpg" alt="Portão 01 fechado, visto da estrada"></td><td width="50%"><img src="docs/img/portao_noite.jpg" alt="Portão 01 abrindo à noite"></td></tr>
+<tr><td><img src="docs/img/muralha_porto.jpg" alt="Muralha sul vista da orla de Porto Tauá"></td><td><img src="docs/img/muralha_leste.jpg" alt="Muralha leste no mar, vista de Barra Funda"></td></tr>
+</table>
 
 ---
 
@@ -164,28 +183,31 @@ O pé de apoio fica preso ao ponto onde pisou, com correção limitada conforme 
 
 ## Medições
 
-Máquina: i7-3770, 16 GB, GeForce GT 730. Doze pontos do mapa, luz de dia, sem redução automática de resolução. A tabela mostra o pior e o melhor ponto.
+Máquina: i7-3770, 16 GB, GeForce GT 730. Oito pontos do mapa, luz de dia, sem redução automática de resolução. A tabela mostra o pior e o melhor ponto.
 
-| Qualidade | 1600 × 900 | 1024 × 576 |
-|---|---|---|
-| Ultra | 21 a 27 FPS | 34 a 41 FPS |
-| Alta | 26 a 37 FPS | 47 a 58 FPS |
-| Baixa | 31 a 43 FPS | não medido |
+| Qualidade | 1600 × 900 |
+|---|---|
+| Ultra | 19 a 30 FPS, média 24 |
+| Alta | 23 a 36 FPS, média 31 |
 
 A partir da 2.2 a prioridade é a imagem, com média de 30 FPS neste computador. O pior ponto é a mata fechada.
 
 | Teste | Resultado |
 |---|---|
 | Entradas verificadas | 307, nenhuma reprovada |
-| Casas em que o teste entrou de verdade | 12 de 12 modelos |
-| Mãos em primeira pessoa | três armas e mãos vazias, sem mão do avesso nas fotos |
-| Saltos sobre cercas e barreiras | um salto falhou uma vez e passou na repetição; os outros passaram |
+| Construções com acesso a pé | 245 de 245 |
+| (2.2) Casas em que o teste entrou de verdade | 12 de 12 modelos |
+| (2.2) Mãos em primeira pessoa | três armas e mãos vazias, sem mão do avesso nas fotos |
+| (2.2) Saltos sobre cercas e barreiras | um salto falhou uma vez e passou na repetição; os outros passaram |
 
 ---
 
 ## Problemas conhecidos
 
-- Em Ultra, a 2.2 pesa mais que a 2.1. A mata fechada fica perto de 21 FPS em 1600 × 900.
+- Em Ultra, os pontos com mata fechada ficam perto de 20 FPS em 1600 × 900.
+- Não há nada do lado de fora da muralha.
+- A sombra da muralha no chão é mais curta do que seria de verdade, para não cobrir casas com luz já calculada.
+- A muralha deste repositório usa só texturas CC-BY; a da versão completa usa também materiais Megascans e fica um pouco diferente dos prints.
 - Andando devagar de lado, o pé ainda escorrega.
 - Moscas e poeira dentro das casas quase não se notam; estrelas fracas.
 - A terra dos montes estica a textura de perto.
@@ -196,7 +218,7 @@ A partir da 2.2 a prioridade é a imagem, com média de 30 FPS neste computador.
 ## Como rodar
 
 ```bash
-git clone --single-branch --branch v2.2 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
+git clone --single-branch --branch v2.3 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
 ```
 
 1. Instale o **Godot 4.7.1**.

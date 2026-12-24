@@ -3,7 +3,7 @@ shader_type spatial; render_mode unshaded,fog_disabled,cull_disabled;
 uniform sampler2D ta:source_color,filter_linear_mipmap; uniform sampler2D hm:filter_nearest,repeat_disable; uniform sampler2D gm:filter_linear,repeat_disable; uniform sampler2D lt:filter_linear,repeat_disable; uniform sampler2D nz:filter_linear;
 uniform float dens=1.0; uniform float cell=0.5; uniform float r0=0.0; uniform float r1=20.0; uniform float sc=1.0; uniform vec4 push=vec4(0.0);
 varying vec3 li; varying vec4 fg; varying vec3 u2;
-float H(vec2 q){ vec2 u=(q/WS+0.5)*1024.0; ivec2 i=ivec2(floor(u)); vec2 f=u-floor(u); float a=texelFetch(hm,i,0).r; float b=texelFetch(hm,i+ivec2(1,0),0).r; float c=texelFetch(hm,i+ivec2(0,1),0).r; float d=texelFetch(hm,i+ivec2(1,1),0).r; return f.x+f.y<1.0 ? a+(b-a)*f.x+(c-a)*f.y : d+(c-d)*(1.0-f.x)+(b-d)*(1.0-f.y); }
+float H(vec2 q){ vec2 u=(q/WS+0.5)*GN; ivec2 i=ivec2(floor(u)); vec2 f=u-floor(u); float a=texelFetch(hm,i,0).r; float b=texelFetch(hm,i+ivec2(1,0),0).r; float c=texelFetch(hm,i+ivec2(0,1),0).r; float d=texelFetch(hm,i+ivec2(1,1),0).r; return f.x+f.y<1.0 ? a+(b-a)*f.x+(c-a)*f.y : d+(c-d)*(1.0-f.x)+(b-d)*(1.0-f.y); }
 void vertex(){ vec2 o=floor(MODEL_MATRIX[3].xz/cell+0.5); float h1=hash(o); float h2=hash(o+17.3); float h3=hash(o+41.7); vec2 q=(o+vec2(h1,h2)-0.5)*cell; float d=distance(q,CAMERA_POSITION_WORLD.xz); vec3 g=textureLod(gm,q/WS+0.5,0.0).rgb; float den=g.r*mix(1.0,0.5,g.b);
 	float de=d+h3*2.0; vec3 l=lmdec(textureLod(lt,q/WS+0.5,0.0).rgb); if(den*1.55*dens<h3+0.04||l.g<0.12||de>r1||de<r0) POSITION=vec4(0.0,0.0,-2.0,1.0); else{
 	float n=textureLod(nz,q*0.045,0.0).r; float n2=textureLod(nz,q*0.012+0.3,0.0).g; float s=sc*(0.60+0.80*n+0.35*h1)*mix(0.6,1.0,smoothstep(0.1,0.7,den))*smoothstep(r1,r1*0.85,de);

@@ -34,6 +34,8 @@ func run():
 			"semz": for z in G.horde.pool: z.sleep(); 
 			"limpa": G.horde.all.clear(); for z in G.horde.pool: z.sleep()
 			"hora": m.hour=float(a[1])
+			"portao": G.world.muro.forca=float(a[1]); G.world.muro.aberto=float(a[2]) if a.size()>2 else G.world.muro.aberto # 1 abre, 0 fecha, -1 segue a noite
+			"geme": G.world.muro.geme()
 			"luz": G.cfg.luz=int(a[1])
 			"bicho": var fy:=p.yaw+deg_to_rad(float(a[3]) if a.size()>3 else 0.); var q:=p.global_position+Vector3(-sin(fy),0,-cos(fy))*float(a[2]); q.y=m.w.h(q.x,q.z) if not m.fauna.B[a[1]].has("alt") else p.global_position.y+(float(a[4]) if a.size()>4 else 5.); var bb:Dictionary=m.fauna.poe(a[1],q,p.yaw+PI*.5); if a.size()>5: bb.est=a[5]; bb.t=20.
 			"chama": print("CHEGA ",a[1]," ",m.fauna.chega(a[1],p))

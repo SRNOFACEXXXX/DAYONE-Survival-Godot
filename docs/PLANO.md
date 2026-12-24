@@ -175,3 +175,12 @@ Falta: colete/luvas/chapéu do Fab (colete CC-BY: 7f8dfc3f-4915-462b-90d6-d28d75
 - `trava.sh`: fila para um Godot por vez. Texturas de antes das correções de cor em src_assets/tex_21.
 - Meta de FPS mudou (usuário): média de 30 em 1600x900 está boa, prioridade gráfico. Medido em 12 pontos, resolução cheia, ms de placa: Ultra 34 a 47 (21 a 27 FPS), Alta 24 a 35 (26 a 37 FPS), Baixa 21 a 31; em 1024x576: Ultra 34 a 41 FPS, Alta 47 a 58 FPS.
 - Testes: entradas 307/0, objetos 4755/2 (de propósito), casas 12 modelos, mãos com as três armas. Um salto andando na cerca de madeira falhou uma vez e passou na outra. Falta: passo de lado, moscas e poeira de interior quase invisíveis, estrelas fracas, terra dos montes estica de perto.
+
+## 2.3 (2026-12-24)
+- Muralha: `tools/muro.py` (malha, pele, detalhe, numero, pecas, mundo; `publico` gera a pele só com CC-BY). Lê sempre src_assets/w22. Depois de `mundo`: `luz_noite.py` e `entradas.py`.
+- História: 1ª versão era um anel de 1 km × 200 m com nervuras; o dono reprovou (cara de coisa gerada, colunas demais, textura esticada, mapa cortado). Guardada em src_assets/muro_redondo. A atual segue a foto de referência: quadrada, uns 150 m, 257 placas desiguais, sem colunas.
+- O mapa não muda de tamanho: a face de dentro fica em ±760 m.
+- Cor única por placa (5,4 px/m) + concreto escaneado de perto; a lateral continua o desenho da frente em vez de esticar.
+- Sombra da muralha no terreno encurtada (x1,8) para não cair sobre casas de luz já assada.
+- Medido em 8 pontos, 1600x900, resolução cheia: Ultra 19 a 30 FPS (média 24), Alta 23 a 36 (média 31).
+- Testes: entradas 307/0, acessos 245/0, 3 objetos com ressalva. Do lado de fora ainda não há nada: o corredor do portão termina lacrado.

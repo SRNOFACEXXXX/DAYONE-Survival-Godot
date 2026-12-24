@@ -167,7 +167,7 @@ func _process(dt:float):
 	dentro=move_toward(dentro,1. if c and w.indoor(c.global_position) else 0.,dt*2.5); var raj:=.5+.5*sin(G.tm*.13)*sin(G.tm*.071+1.3); var fora:=1.-dentro*.7; var mv:=smoothstep(0.,1.,G.night) # vento em rajadas lentas, pássaros só de dia sem chuva, grilos à noite; tudo abafado dentro de casa
 	for q in [["vento_loop",lerpf(.10,.30,raj)*lerpf(1.,1.9,chu)*fora],["passaros_loop",.20*(1.-mv)*(1.-chu)*fora*lerpf(1.,.6,raj)],["noite_loop",.13*mv*(1.-chu)*fora],["chuva_loop",chu*lerpf(.55,.22,dentro)]]: amb[q[0]].volume_db=linear_to_db(maxf(q[1],.0001))
 	boat.position.y=-.12+sin(G.tm*.9)*.05; boat.rotation=Vector3(sin(G.tm*.7)*.02,0,sin(G.tm*1.1)*.03)
-const VIT:=[[Vector3(-296,2.1,550),Vector3(-3,66,0),Vector3(.35,0,-.1),"tarde"],[Vector3(-250,1.6,-500),Vector3(1,82,0),Vector3(0,.05,-.5),"dia"],[Vector3(-400,2.2,204),Vector3(-7,-150,0),Vector3(.4,0,0),"dia"],[Vector3(500,1.8,510),Vector3(6,-118,0),Vector3(.2,0,-.2),"chuva"]]
+const VIT:=[[Vector3(-262,1.9,541),Vector3(11,238,0),Vector3(.25,0,.10),"muralha"],[Vector3(-296,2.1,550),Vector3(-3,66,0),Vector3(.35,0,-.1),"tarde"],[Vector3(-250,1.6,-500),Vector3(1,82,0),Vector3(0,.05,-.5),"dia"],[Vector3(-400,2.2,204),Vector3(-7,-150,0),Vector3(.4,0,0),"dia"],[Vector3(500,1.8,510),Vector3(6,-118,0),Vector3(.2,0,-.2),"chuva"]]
 var dentro:=0.; var vi:=-1; var chu:=0. # chuva que se vê e se ouve: a do relógio ou a da luz escolhida no menu
 func vitrine(dt:float):
 	mt-=dt

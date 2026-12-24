@@ -16,6 +16,7 @@ func qualidade(i:int):
 	for k in QUAL[i]: aplica(k)
 # presets: sol, céu, chão, névoa(rgb,dens), névoa no sol, exposição, molhado, noite, vento
 const P:={
+"muralha":[Vector3(.30,.40,.58),Vector3(.10,.15,.235),Vector3(.036,.05,.07),Color(.060,.085,.125,.0062),Vector3(.13,.17,.25),2.2,.35,1.,.7,Vector4(.0060,.16,7,0)],
 "dia":[Vector3(3.55,3.02,2.40),Vector3(.66,.78,.97),Vector3(.33,.31,.25),Color(.61,.685,.79,.0054),Vector3(1.42,1.33,1.18),.54,.0,.0,.8,Vector4(.0014,.10,7,0)],
 "manha":[Vector3(2.7,2.25,1.75),Vector3(.60,.72,.92),Vector3(.27,.27,.26),Color(.66,.70,.78,.0070),Vector3(1.50,1.28,1.02),.74,.08,.03,.4,Vector4(.0065,.22,6,0)],
 "tarde":[Vector3(3.8,2.5,1.4),Vector3(.50,.57,.74),Vector3(.33,.26,.19),Color(.63,.60,.62,.0042),Vector3(1.55,1.05,.62),.62,.0,.05,.7,Vector4(.0020,.10,7,0)],

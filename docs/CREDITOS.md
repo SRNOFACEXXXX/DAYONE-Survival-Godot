@@ -76,3 +76,9 @@ Reduzidos, reassados ou recortados para o jogo.
 ## Versão 2.2 (2026-12-23)
 - Objetos do cenário novo (barricadas, placas, cartazes, malas, covas, varais, lonas, macas, fogueiras), partículas, fumaça, bruma e zumbido das moscas: gerados por script neste projeto (`tools/bl_enfeite.py`, `tools/enfeite_tex.py`, `tools/ar_tex.py`).
 - Nenhum asset de terceiros novo.
+
+## Versão 2.3 (2026-12-24)
+- Muralha, portões, holofotes, sirene, motores e gemidos de metal: gerados por script neste projeto (`tools/muro.py`, `tools/som_muro.py`)
+- Dirty leaking concrete wall, SKRUNDA: CC-BY, https://www.fab.com/listings/3b5bc07b-fadb-488b-a9b8-9cf23084487a (cortado, recolorido e misturado na pele da muralha)
+- Mossy Concrete Wall (uiyidfmew e uh1mcjhn), Mouldy Concrete Wall, Damaged Concrete Wall, Quixel Megascans: Fab Standard, só na versão completa
+- Peças ao pé da muralha (Urban Ruin Rubble Pile, Urban Ruin Building Structure, Concrete Barrier, Damaged Concrete Foundation, Factory Ceiling Concrete Rebar, Rusty Iron Beam, Construction Pillar Concrete Base, Abandoned Factory Door), Quixel Megascans: Fab Standard, arquivos fora do repositório público

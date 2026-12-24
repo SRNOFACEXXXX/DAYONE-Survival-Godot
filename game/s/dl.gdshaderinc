@@ -3,7 +3,8 @@ global uniform vec3 g_sun_dir; global uniform vec3 g_sun; global uniform vec3 g_
 global uniform vec4 g_fog; global uniform vec3 g_fog_sun; global uniform vec4 g_misc; // x exposição, y molhado, z noite, w vento
 global uniform vec4 g_fl_pos; global uniform vec3 g_fl_dir; global uniform vec4 g_mz; global uniform sampler2D g_lz:filter_linear,repeat_disable;
 global uniform vec4 g_ar; // ar: x bruma baixa (1/m), y céu fechado, z altura da bruma, w nível da baixada em volta do jogador
-const float WS=1536.0;
+global uniform vec4 g_hol; // facho do holofote mais perto: onde toca o chão e raio
+const float WS=1536.0; const float GN=1024.0; // lado do mapa em metros e em quadras de 1,5 m
 vec3 lmdec(vec3 c){ vec3 r=c*c*1.3; r.g=r.g*0.72+c.g*0.27; return r; } // sombra respira: a luz do céu não morre dentro da mata
 vec3 amb(vec3 n){ return mix(g_gnd,g_sky,n.y*0.5+0.5); }
 vec3 extra(vec3 p,vec3 n){ // lanterna e clarão do tiro
@@ -11,6 +12,7 @@ vec3 extra(vec3 p,vec3 n){ // lanterna e clarão do tiro
 	if(g_fl_pos.w>0.0){ vec3 d=p-g_fl_pos.xyz; float l=length(d); d/=l; float c=dot(d,g_fl_dir); float s=smoothstep(0.80,0.96,c)*0.8+smoothstep(0.955,0.995,c)*1.6; o+=vec3(1.0,0.95,0.84)*g_fl_pos.w*s*max(dot(n,-d)*0.8+0.2,0.0)/(1.0+l*l*0.022); }
 	if(g_mz.w>0.0){ vec3 d=g_mz.xyz-p; float l=dot(d,d); o+=vec3(1.0,0.72,0.4)*g_mz.w*max(dot(n,normalize(d))*0.7+0.3,0.0)/(1.0+l*0.35); }
 	if(g_misc.z>0.03){ vec4 z=textureLod(g_lz,p.xz/WS+0.5,0.0); if(z.b>0.01){ vec3 d=vec3((z.r-0.5)*40.0,z.a*130.0-10.0-p.y,(z.g-0.5)*40.0); float l2=dot(d,d); o+=vec3(1.0,0.70,0.38)*(g_misc.z*z.b*2.4*max(dot(n,d)*inversesqrt(l2+0.01)*0.88+0.12,0.0)/(1.0+l2*0.075)); } } // postes e cômodos acesos (tools/luz_noite.py)
+	if(g_hol.w>0.0){ vec3 d=p-g_hol.xyz; float r=dot(d.xz,d.xz)/(g_hol.w*g_hol.w); o+=vec3(1.0,0.94,0.82)*g_misc.z*0.85*smoothstep(1.15,0.55,r)*(0.35+0.65*max(n.y,0.0)); }
 	return o; }
 vec3 lit(vec3 alb,vec3 n,vec3 ng,vec3 v,float rough,float metal,vec3 lm,vec3 p){
 	float a=max(dot(n,g_sun_dir),0.0); float b=max(dot(ng,g_sun_dir),0.22); float sd=lm.r*clamp(a/b,0.0,1.7);

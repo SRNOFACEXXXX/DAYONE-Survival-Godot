@@ -3,7 +3,7 @@ class_name World extends Node3D
 const S:=1536.; const N:=1025; const HS:=768.; const C:=64.
 var H:PackedFloat32Array; var W:Dictionary; var T:Dictionary; var meta:Dictionary
 var gA:Node3D; var gB:Node3D; var gmat:Array[ShaderMaterial]=[]; var sky:MeshInstance3D; var water:MeshInstance3D
-var step_ms:={}
+var step_ms:={}; var serra:Array=[]; var muro:Muro
 const NX:=211; const NZ:=216; var nav:AStarGrid2D; var solid:PackedByteArray; var ter:StaticBody3D
 func nav_load():
 	solid=FileAccess.get_file_as_bytes("res://w/nav.bin"); nav=AStarGrid2D.new(); nav.region=Rect2i(-NX,-NZ,NX*2,NZ*2); nav.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; nav.default_compute_heuristic=AStarGrid2D.HEURISTIC_OCTILE; nav.default_estimate_heuristic=AStarGrid2D.HEURISTIC_OCTILE; nav.update()
@@ -23,7 +23,7 @@ func free_near(c:Vector2)->Vector3:
 	for k in 14:
 		var x:=roundi(c.x+randf_range(-1,1)*k*.6); var z:=roundi(c.y+randf_range(-1,1)*k*.6)
 		if absi(x)>=NX or absi(z)>=NZ:
-			if absf(x)<760. and absf(z)<760. and h(x,z)>.4: return Vector3(x,h(x,z),z)
+			if absf(x)<750. and absf(z)<750. and h(x,z)>.4: return Vector3(x,h(x,z),z)
 		elif not blocked(x,z): return Vector3(x,floor_y(Vector3(x,h(x,z),z)),z)
 	return Vector3.INF
 func floor_y(p:Vector3)->float:
@@ -57,7 +57,7 @@ func build():
 	progress.emit(.2,"TERRENO"); await get_tree().process_frame; terrain(); mark("terreno",0); t=tick("terreno",t)
 	progress.emit(.35,"PORTO TAUÁ"); await get_tree().process_frame; var k:=get_child_count(); town(); mark("cidade",k); t=tick("cidade",t)
 	progress.emit(.6,"DESTROÇOS"); await get_tree().process_frame; k=get_child_count(); props(); mark("props",k); t=tick("props",t)
-	progress.emit(.8,"MATA"); await get_tree().process_frame; k=get_child_count(); trees(); mark("arvores",k); k=get_child_count(); grass(); mark("capim",k); k=get_child_count(); wires(); backdrop(); mark("fundo",k); guarda(); t=tick("mata",t); print("MUNDO ms ",step_ms)
+	progress.emit(.8,"MATA"); await get_tree().process_frame; k=get_child_count(); trees(); mark("arvores",k); k=get_child_count(); grass(); mark("capim",k); k=get_child_count(); wires(); backdrop(); mark("fundo",k); k=get_child_count(); muro=Muro.new(); add_child(muro); mark("muralha",k); guarda(); t=tick("mata",t); print("MUNDO ms ",step_ms)
 func mm(mesh:Mesh,xf:Array,cust:Array=[],par:Node=self)->MultiMeshInstance3D:
 	var m:=MultiMesh.new(); m.transform_format=MultiMesh.TRANSFORM_3D; m.use_custom_data=true; m.use_colors=true; m.mesh=mesh; m.instance_count=xf.size()
 	for i in xf.size(): m.set_instance_transform(i,xf[i]); m.set_instance_color(i,Color.WHITE); m.set_instance_custom_data(i,cust[i] if cust else Color(1,1,1))
@@ -267,7 +267,7 @@ func trees():
 	for n in imp:
 		var m0:=G.mesh("res://a/veg/%s.glb"%n)
 		for i in m0.get_surface_count(): var lm_:=leafmat(n,m0.surface_get_material(i).resource_name,lod_tree,false); m0.surface_set_material(i,lm_); lod_mats.append([lm_,"far"])
-		var o0:=mm(m0,imp[n][0].slice(0,mini(imp[n][0].size(),320)),[]); o0.custom_aabb=AABB(Vector3(-900,-20,-900),Vector3(1800,250,1800)); var ce:={}
+		var o0:=mm(m0,imp[n][0].slice(0,mini(imp[n][0].size(),320)),[]); o0.custom_aabb=AABB(Vector3(-800,-20,-800),Vector3(1600,250,1600)); var ce:={}
 		var m1:=G.mesh("res://a/veg/%s_m.glb"%n)
 		for i in m1.get_surface_count(): var lm2:=leafmat(n,m1.surface_get_material(i).resource_name,lod_tree,false); m1.surface_set_material(i,lm2); lod_mats.append([lm2,"far"])
 		var o1:=mm(m1,imp[n][0].slice(0,mini(imp[n][0].size(),320)),[]); o1.custom_aabb=o0.custom_aabb
@@ -344,9 +344,10 @@ func backdrop():
 		var A:=[]; A.resize(Mesh.ARRAY_MAX); A[0]=v; A[1]=nn; A[Mesh.ARRAY_INDEX]=ix; var im:=ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES,A); im.generate_lods(30.,60.,[]); var nl:=im.get_surface_lod_count(0)
 		for l in nl:
 			var li:=im.get_surface_lod_indices(0,l); if li.size()<ix.size()*.42: A[Mesh.ARRAY_INDEX]=li; break
-		var ms:=ArrayMesh.new(); ms.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,A); var e:=MeshInstance3D.new(); e.mesh=ms; e.material_override=m; e.cast_shadow=0; add_child(e)
+		var ms:=ArrayMesh.new(); ms.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,A); var e:=MeshInstance3D.new(); e.mesh=ms; e.material_override=m; e.cast_shadow=0; e.visible=false; serra.append(e); add_child(e)
 	sky=MeshInstance3D.new(); sky.mesh=dome(); m=ShaderMaterial.new(); m.shader=G.shader("sky"); m.render_priority=100; m.set_shader_parameter("ta",load("res://a/sky/sky.png")); m.set_shader_parameter("rot",.928); sky.material_override=m; sky.cast_shadow=0; sky.extra_cull_margin=9000.; add_child(sky)
 	water=MeshInstance3D.new(); var pm:=PlaneMesh.new(); pm.size=Vector2(7600,7600); water.mesh=pm; water.position=Vector3(0,0,0); m=ShaderMaterial.new(); m.shader=G.shader("water"); m.render_priority=30; m.set_shader_parameter("nz",G.tex("noise_n")); m.set_shader_parameter("hm",G.hm); water.material_override=m; water.cast_shadow=0; add_child(water)
 func follow(c:Vector3):
+	if serra and serra[0].visible!=(c.y>190.): serra.map(func(e): e.visible=c.y>190.) # a muralha tapa a serra: só aparece no voo alto
 	if gA: gA.position=Vector3(roundf(c.x/.5)*.5,0,roundf(c.z/.5)*.5); gB.position=Vector3(roundf(c.x/1.35)*1.35,0,roundf(c.z/1.35)*1.35); near_trees(c); sky.position=c
 	for m in gmat: m.set_shader_parameter("push",Vector4(c.x,c.z,0,0))

@@ -72,6 +72,11 @@ Página: https://www.fab.com/listings/614d49ee-df24-4492-b422-266d242ab70a
 
 `a/props/tanque.glb` · `a/props/tanque_l.glb` · `a/tex/f_tanque_a.png` · `a/tex/f_tanque_n.png`
 
+## Peças de concreto e aço ao pé da muralha (Megascans)
+
+
+`a/tex/muro_p.png` · `w/muro_p.bin` · `w/muro_p.json`
+
 ## Infectados provisórios (vieram da 1.0, animações Mixamo)
 
 

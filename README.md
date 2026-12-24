@@ -46,6 +46,8 @@ A 1.0 e a 2.x têm históricos separados. Nada da 1.0 foi alterado.
 <tr><td><img src="docs/img/rastro.jpg" alt="Rastro de sangue até a porta de uma cabana"></td><td><img src="docs/img/fogueira.jpg" alt="Fogueira e malas em frente à igreja, à noite"></td></tr>
 </table>
 
+Mais prints na [galeria da 2.2](docs/galeria/README.md).
+
 ---
 
 ## Novidades da 2.1

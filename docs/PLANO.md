@@ -184,3 +184,15 @@ Falta: colete/luvas/chapéu do Fab (colete CC-BY: 7f8dfc3f-4915-462b-90d6-d28d75
 - Sombra da muralha no terreno encurtada (x1,8) para não cair sobre casas de luz já assada.
 - Medido em 8 pontos, 1600x900, resolução cheia: Ultra 19 a 30 FPS (média 24), Alta 23 a 36 (média 31).
 - Testes: entradas 307/0, acessos 245/0, 3 objetos com ressalva. Do lado de fora ainda não há nada: o corredor do portão termina lacrado.
+
+## Sons refeitos depois da 2.3 (24/12/2026, entra na próxima versão)
+- Reprovado pelo dono: passo com chiado, disparo abafado. Causas: areia Fantozzi (62 a 83% acima de 2 kHz) como camada principal de terra e mato; senoide grave somada ao tiro em `tools/som.py`; AK cortada de uma rajada.
+- Novos em `tools/som_passos2.py` e `tools/som_tiros2.py` (saída em `src_assets/som_novo`, antigos em `src_assets/som_antes_24`). `tiro_longe` baixou 3 dB em `player.gd`.
+- Medido no jogo com `grava`/`salva`: pico 0,89, nada estourado, tiro uns 20 dB acima do ambiente. Falta: grama e terra com bota (gravação CC0) e uma terceira variação de revólver melhor.
+
+## 2.4 (25/12/2026) — movimento e personagem
+- Clipes em `game/w/mov_<pers>_{livre,fab}.bin` (feitos por `tools/mov_clips.py`), escolhidos em `clipes.gd`; ações em `movimento.gd`; portas em `moveis.gd`. Sem os `_fab.bin` o jogo usa os livres.
+- Elias (Fab, CC-BY) é o principal; davi e jaqueta fora do menu.
+- Arma guardada: presa ao tronco (`spine_03`), folga medida na roupa de cada personagem (`mede_costas`). Conferir com `tools/costas.sh` e `tools/saque.sh`.
+- `tools/interior.py` é o único que grava `interior.json` (o 8º valor de cada vão é obrigatório).
+- Tecla lida só com `is_physical_key_pressed` perde toque rápido a 20 FPS: usar também o evento.

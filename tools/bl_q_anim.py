@@ -162,6 +162,7 @@ def prono(nome,seg,anda): # deitado de bruços, apoiado nos cotovelos; rastejand
         for s_,sg in(('l',1),('r',-1)):
             f=(.5-.5*c*sg) if anda else (.12 if s_=='l' else .30); f=ss(0,1,f); a_=12+62*f; fl=6+84*f; tw=-sg*(12+70*f); T=eixo('Y',tw)@P0
             W[f'thigh_{s_}']=eixo('Z',-sg*a_)@T; W[f'calf_{s_}']=eixo('Z',-sg*(a_-fl))@T; W[f'foot_{s_}']=eixo('Z',-sg*(a_-fl))@T@eixo('X',52); W[f'ball_{s_}']=W[f'foot_{s_}']
+            for x_,y_ in(('thigh','calf'),('calf','foot')): d_=RH[f'{y_}_{s_}']-RH[f'{x_}_{s_}']; q_=W[f'{x_}_{s_}']; W[f'{x_}_{s_}']=al(q_@d_,q_@np.array([0.,.0,-1.]))@q_ # perna de descanso torta (Lia) não levanta o pé
             g=(c*sg*.5) if anda else (.08*sg); ua=np.array([sg*.42,-.38-.55*g,-.82]); fa=np.array([-sg*(.30-.15*g),-.94,.10+.14*max(math.sin(u)*sg,0)*(1 if anda else 0)]); ha=np.array([-sg*.05,-1,-.06])
             ch=lambda x,y:RH[f'{y}_{s_}']-RH[f'{x}_{s_}']; W[f'clavicle_{s_}']=eixo('Z',-sg*10*g)@eixo('X',62)
             W[f'upperarm_{s_}']=al(W['spine_03']@ch('upperarm','lowerarm'),ua)@W['spine_03']; W[f'lowerarm_{s_}']=al(W[f'upperarm_{s_}']@ch('lowerarm','hand'),fa)@W[f'upperarm_{s_}']

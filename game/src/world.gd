@@ -2,7 +2,7 @@ class_name World extends Node3D
 # Carrega e instancia o mapa assado. Tudo em MultiMesh por célula com alcance por tamanho.
 const S:=1536.; const N:=1025; const HS:=768.; const C:=64.
 var H:PackedFloat32Array; var W:Dictionary; var T:Dictionary; var meta:Dictionary
-var gA:Node3D; var gB:Node3D; var gmat:Array[ShaderMaterial]=[]; var sky:MeshInstance3D; var water:MeshInstance3D
+var gA:Node3D; var gB:Node3D; var gC:Node3D; var gmat:Array[ShaderMaterial]=[]; var sky:MeshInstance3D; var water:MeshInstance3D
 var step_ms:={}; var serra:Array=[]; var muro:Muro
 const NX:=211; const NZ:=216; var nav:AStarGrid2D; var solid:PackedByteArray; var ter:StaticBody3D
 func nav_load():
@@ -56,7 +56,7 @@ func build():
 	G.hm=ImageTexture.create_from_image(Image.create_from_data(N,N,false,Image.FORMAT_RF,H.to_byte_array())); G.lt=G.raw("res://w/lm_ter.pngb"); var i2:Image=G.ltimg.duplicate(); i2.resize(1024,1024,Image.INTERPOLATE_TRILINEAR); i2.clear_mipmaps(); G.lts=ImageTexture.create_from_image(i2); G.lm=G.raw("res://w/lm_town.pngb"); G.ct=G.raw("res://w/ctrl.pngb"); G.gm=G.raw("res://w/grass.pngb"); G.nm=G.raw("res://w/nrm.pngb"); t=tick("dados",t)
 	progress.emit(.2,"TERRENO"); await get_tree().process_frame; terrain(); mark("terreno",0); t=tick("terreno",t)
 	progress.emit(.35,"PORTO TAUÁ"); await get_tree().process_frame; var k:=get_child_count(); town(); mark("cidade",k); t=tick("cidade",t)
-	progress.emit(.6,"DESTROÇOS"); await get_tree().process_frame; k=get_child_count(); props(); mark("props",k); t=tick("props",t)
+	progress.emit(.6,"DESTROÇOS"); await get_tree().process_frame; k=get_child_count(); props(); mark("props",k); moveis=Moveis.new(); add_child(moveis); moveis.monta(self); t=tick("props",t)
 	progress.emit(.8,"MATA"); await get_tree().process_frame; k=get_child_count(); trees(); mark("arvores",k); k=get_child_count(); grass(); mark("capim",k); k=get_child_count(); wires(); backdrop(); mark("fundo",k); k=get_child_count(); muro=Muro.new(); add_child(muro); mark("muralha",k); guarda(); t=tick("mata",t); print("MUNDO ms ",step_ms)
 func mm(mesh:Mesh,xf:Array,cust:Array=[],par:Node=self)->MultiMeshInstance3D:
 	var m:=MultiMesh.new(); m.transform_format=MultiMesh.TRANSFORM_3D; m.use_custom_data=true; m.use_colors=true; m.mesh=mesh; m.instance_count=xf.size()
@@ -180,7 +180,7 @@ func props():
 const TREE:=["fir","isl1","isl2","small"]
 const VT:={"fir":Vector3(.40,.46,.42),"isl1":Vector3(.55,.61,.48),"isl2":Vector3(.55,.61,.48),"small":Vector3(.72,.72,.62),"bush_a":Vector3(.62,.72,.55),"bush_b":Vector3(.65,.72,.52),"plant_a":Vector3(.95,1.,.85),"shrub":Vector3(.6,.68,.55),"grass":Vector3.ONE,"fern1":Vector3(.52,.56,.70),"fern2":Vector3(.48,.53,.66),"fern3":Vector3(.58,.62,.80)}
 const IMPW:={"fir":15.55,"isl1":8.21,"isl2":9.76,"small":8.64}
-const MEIA:=12.
+var MEIA:=12.; var moveis:Moveis
 var tree_pos:=[]
 var tf:={}; var tc:=Vector3(1e6,0,0)
 func near_trees(c:Vector3):
@@ -191,8 +191,9 @@ func near_trees(c:Vector3):
 		var t:Array=tf[n]
 		if mv:
 			t[3]=[]; var X:Array=t[1]; var ci:=floori(c.x/64.); var cj:=floori(c.z/64.)
-			for dj in range(-1,2):
-				for di in range(-1,2):
+			var ra:=ceili((lod_tree+8.)/64.)
+			for dj in range(-ra,ra+1):
+				for di in range(-ra,ra+1):
 					for i in t[5].get(Vector2i(ci+di,cj+dj),[]):
 						if X[i].origin.distance_squared_to(c)<(lod_tree+8.)*(lod_tree+8.): t[3].append(i)
 			var X2:Array=t[1]; t[3].sort_custom(func(a,b): return X2[a].origin.distance_squared_to(c)<X2[b].origin.distance_squared_to(c))
@@ -219,6 +220,9 @@ func set_lod(v:float):
 	if gB==null: return
 	var cp:float=G.cfg.capim; var r:=minf(lerpf(31.,45.,clampf((v-20.)/12.,0.,1.)),cp); for g in gmat: g.set_shader_parameter("dens",G.cfg.capd)
 	gA.visible=cp>1.; gB.visible=cp>17.; gmat[0].set_shader_parameter("r1",minf(17.,cp)); gmat[1].set_shader_parameter("r1",r) # mata fechada: capim do fundo encolhe junto (os tufos estão em ordem de distância)
+	gC.visible=cp>46. and v>=32.; gmat[2].set_shader_parameter("r1",cp)
+	if gC.visible:
+		for o in gC.get_children(): var L3:Array=o.get_meta("raio"); o.multimesh.visible_instance_count=L3.bsearch(cp+2.6)
 	for o in gB.get_children():
 		var L:Array=o.get_meta("raio"); o.multimesh.visible_instance_count=L.bsearch(r+1.4)
 var alc:=[] # peça, começo, fim, se é a última malha, alcance total
@@ -267,25 +271,25 @@ func trees():
 	for n in imp:
 		var m0:=G.mesh("res://a/veg/%s.glb"%n)
 		for i in m0.get_surface_count(): var lm_:=leafmat(n,m0.surface_get_material(i).resource_name,lod_tree,false); m0.surface_set_material(i,lm_); lod_mats.append([lm_,"far"])
-		var o0:=mm(m0,imp[n][0].slice(0,mini(imp[n][0].size(),320)),[]); o0.custom_aabb=AABB(Vector3(-800,-20,-800),Vector3(1600,250,1600)); var ce:={}
+		var o0:=mm(m0,imp[n][0].slice(0,mini(imp[n][0].size(),int(G.args.get("maxarv","320")))),[]); o0.custom_aabb=AABB(Vector3(-800,-20,-800),Vector3(1600,250,1600)); var ce:={}
 		var m1:=G.mesh("res://a/veg/%s_m.glb"%n)
 		for i in m1.get_surface_count(): var lm2:=leafmat(n,m1.surface_get_material(i).resource_name,lod_tree,false); m1.surface_set_material(i,lm2); lod_mats.append([lm2,"far"])
-		var o1:=mm(m1,imp[n][0].slice(0,mini(imp[n][0].size(),320)),[]); o1.custom_aabb=o0.custom_aabb
+		var o1:=mm(m1,imp[n][0].slice(0,mini(imp[n][0].size(),int(G.args.get("maxarv","320")))),[]); o1.custom_aabb=o0.custom_aabb
 		for i in imp[n][0].size(): var p:Vector3=imp[n][0][i].origin; var ck:=Vector2i(floori(p.x/64.),floori(p.z/64.)); ce.get_or_add(ck,[]).append(i)
 		tf[n]=[o0,imp[n][0],imp[n][1],[],-1,ce,o1]
 		var q:=ArrayMesh.new(); var A:=[]; A.resize(Mesh.ARRAY_MAX); var bx:float={"fir":.265,"isl1":.46,"isl2":.46,"small":.44}[n]; var by:float={"fir":1.,"isl1":.87,"isl2":.53,"small":.67}[n]; A[0]=PackedVector3Array([Vector3(-bx,0,0),Vector3(bx,0,0),Vector3(bx,by,0),Vector3(-bx,by,0)]); A[Mesh.ARRAY_INDEX]=PackedInt32Array([0,2,1,0,3,2]); q.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,A)
-		var m:=ShaderMaterial.new(); m.shader=G.shader("imp"); m.render_priority=15; m.set_shader_parameter("ta",G.tex(n+"_imp_a")); m.set_shader_parameter("near",lod_tree); lod_mats.append([m,"near"]); m.set_shader_parameter("w",IMPW[n]); m.set_shader_parameter("tone_c",VT[n]*.95); q.surface_set_material(0,m)
+		var m:=ShaderMaterial.new(); m.shader=G.shader("imp"); m.render_priority=15; m.set_shader_parameter("ta",G.tex(n+"_imp_a")); m.set_shader_parameter("tn",G.tex(n+"_imp_n")); m.set_shader_parameter("near",lod_tree); lod_mats.append([m,"near"]); m.set_shader_parameter("w",IMPW[n]); m.set_shader_parameter("tone_c",VT[n]); q.surface_set_material(0,m)
 		var gc:={}
 		for i in imp[n][0].size():
 			var o:Vector3=imp[n][0][i].origin; var k:=Vector2i(floori(o.x/192.),floori(o.z/192.))
 			if not gc.has(k): gc[k]=[[],[],AABB(o,Vector3.ZERO)]
 			gc[k][0].append(imp[n][0][i]); gc[k][1].append(imp[n][1][i]); gc[k][2]=gc[k][2].expand(o).expand(o+Vector3(0,20,0))
 		for k in gc: var o:=mm(q,gc[k][0],gc[k][1]); o.custom_aabb=gc[k][2].grow(6.); o.visibility_range_end=VIS+170.
-func tuft(nq:=5)->ArrayMesh:
+func tuft(nq:=5,inteiro:=false)->ArrayMesh:
 	var v:=PackedVector3Array(); var uv:=PackedVector2Array(); var ix:=PackedInt32Array(); var r:=RandomNumberGenerator.new(); r.seed=4
 	for k in nq:
 		var a:=k*2.51+.3; var o:=Vector3(cos(a*1.7),0,sin(a*1.7))*(.12+.07*k); var d:=Vector3(cos(a),0,sin(a))*r.randf_range(.40,.50); var up:=Vector3(o.x*.5,r.randf_range(.46,.58),o.z*.5); var b:=v.size()
-		var hc:=1. if k==0 else .56; up*=hc; v.append_array([o-d,o+d,o+d+up,o-d+up]); uv.append_array([Vector2(.0025,.996),Vector2(.2475,.996),Vector2(.2475,1.-hc+.004),Vector2(.0025,1.-hc+.004)]); ix.append_array([b,b+2,b+1,b,b+3,b+2])
+		var hc:=1. if k==0 else .56; up*=hc; var topo:=.004 if inteiro else 1.-hc+.004; v.append_array([o-d,o+d,o+d+up,o-d+up]); uv.append_array([Vector2(.0025,.996),Vector2(.2475,.996),Vector2(.2475,topo),Vector2(.0025,topo)]); ix.append_array([b,b+2,b+1,b,b+3,b+2])
 	var A:=[]; A.resize(Mesh.ARRAY_MAX); A[0]=v; A[Mesh.ARRAY_TEX_UV]=uv; A[Mesh.ARRAY_INDEX]=ix; var m:=ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,A); return m
 func gring(n:int,cell:float,r0:float,r1:float,sc:float)->Node3D:
 	var root:=Node3D.new(); add_child(root); var sec:=[]; const NS:=12
@@ -296,7 +300,7 @@ func gring(n:int,cell:float,r0:float,r1:float,sc:float)->Node3D:
 			if d<r1+cell and d>r0-cell*3.: sec[int(fposmod(atan2(j,i),TAU)/TAU*NS)%NS].append(Transform3D(Basis(),Vector3(i*cell,0,j*cell)))
 	var m:=ShaderMaterial.new(); m.shader=G.shader("grass"); m.render_priority=10 if r0>0. else 5; var D:={"ta":G.tex("grass_a"),"hm":G.hm,"gm":G.gm,"lt":G.lts,"nz":G.tex("noise_n"),"cell":cell,"r0":r0,"r1":r1,"sc":sc}
 	for k in D: m.set_shader_parameter(k,D[k])
-	gmat.append(m); var me:=tuft(5 if r0==0. else 3)
+	gmat.append(m); var me:=tuft(3 if r0==17. else 5,r0>40.)
 	for q in sec:
 		q.sort_custom(func(a,b): return a.origin.length_squared()<b.origin.length_squared())
 		var o:=mm(me,q,[],root); o.material_override=m; var b:=AABB(q[0].origin,Vector3.ZERO)
@@ -304,7 +308,7 @@ func gring(n:int,cell:float,r0:float,r1:float,sc:float)->Node3D:
 		b.position.y=-60.; b.size.y=160.; o.custom_aabb=b.grow(1.5); o.set_meta("raio",q.map(func(x): return x.origin.length()))
 	return root
 func grass():
-	gA=gring(36,.5,0.,17.,1.05); gB=gring(34,1.35,17.,45.,1.9)
+	gA=gring(36,.5,0.,17.,1.05); gB=gring(34,1.35,17.,45.,1.9); gC=gring(48,2.7,44.,126.,2.3) # o terceiro anel só aparece com "Capim até" acima de 45 m
 func wires(): # em blocos de 128 m, só os que dá para ver
 	var bl:={}
 	for w in W.wires: bl.get_or_add(Vector2i(floori((w[0]+w[2])/256.),floori((w[1]+w[3])/256.)),[]).append(w)
@@ -349,5 +353,5 @@ func backdrop():
 	water=MeshInstance3D.new(); var pm:=PlaneMesh.new(); pm.size=Vector2(7600,7600); water.mesh=pm; water.position=Vector3(0,0,0); m=ShaderMaterial.new(); m.shader=G.shader("water"); m.render_priority=30; m.set_shader_parameter("nz",G.tex("noise_n")); m.set_shader_parameter("hm",G.hm); water.material_override=m; water.cast_shadow=0; add_child(water)
 func follow(c:Vector3):
 	if serra and serra[0].visible!=(c.y>190.): serra.map(func(e): e.visible=c.y>190.) # a muralha tapa a serra: só aparece no voo alto
-	if gA: gA.position=Vector3(roundf(c.x/.5)*.5,0,roundf(c.z/.5)*.5); gB.position=Vector3(roundf(c.x/1.35)*1.35,0,roundf(c.z/1.35)*1.35); near_trees(c); sky.position=c
+	if gA: gA.position=Vector3(roundf(c.x/.5)*.5,0,roundf(c.z/.5)*.5); gB.position=Vector3(roundf(c.x/1.35)*1.35,0,roundf(c.z/1.35)*1.35); gC.position=Vector3(roundf(c.x/2.7)*2.7,0,roundf(c.z/2.7)*2.7); near_trees(c); sky.position=c
 	for m in gmat: m.set_shader_parameter("push",Vector4(c.x,c.z,0,0))

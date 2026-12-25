@@ -10,7 +10,7 @@ func _ready():
 		cam.position=Vector3(0,1.1,14); cam.look_at(Vector3(0,.85,0)); cam.fov=22; await foto("pv_clipes")
 		cam.position=Vector3(-3.7,1.65,1.3); cam.look_at(Vector3(-4.2,1.62,0)); cam.fov=24; await foto("pv_rosto"); print("ESQ ",get_child(2).sk.get_bone_count()," ",get_child(2).pc.keys())
 	elif modo=="elenco": # todos os personagens de frente, de costas e o rosto
-		var x:=-2.2; var C_:=[]
+		var x:=-.55*(Corpo.ORDEM.size()-1); var C_:=[]
 		for n in Corpo.ORDEM: var c:=Corpo.new(); add_child(c); c.montar(n); c.position.x=x; c.rotation.y=PI-.35; c.toca("parado",0.); c.passo(.1); c.pose(); C_.append(c); x+=1.1
 		cam.position=Vector3(0,1.15,6.4); cam.look_at(Vector3(0,.92,0)); cam.fov=22.; await foto("el_frente")
 		for c in C_: c.rotation.y=-.3

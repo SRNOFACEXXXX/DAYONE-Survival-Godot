@@ -9,7 +9,7 @@ vec3 lmdec(vec3 c){ vec3 r=c*c*1.3; r.g=r.g*0.72+c.g*0.27; return r; } // sombra
 vec3 amb(vec3 n){ return mix(g_gnd,g_sky,n.y*0.5+0.5); }
 vec3 extra(vec3 p,vec3 n){ // lanterna e clarão do tiro
 	vec3 o=vec3(0.0);
-	if(g_fl_pos.w>0.0){ vec3 d=p-g_fl_pos.xyz; float l=length(d); d/=l; float c=dot(d,g_fl_dir); float s=smoothstep(0.80,0.96,c)*0.8+smoothstep(0.955,0.995,c)*1.6; o+=vec3(1.0,0.95,0.84)*g_fl_pos.w*s*max(dot(n,-d)*0.8+0.2,0.0)/(1.0+l*l*0.022); }
+	if(g_fl_pos.w>0.0){ vec3 d=p-g_fl_pos.xyz; float l=length(d); d/=l; float c=dot(d,g_fl_dir); float s=smoothstep(0.80,0.97,c)*0.42+smoothstep(0.955,0.995,c)*0.80; o+=vec3(1.0,0.95,0.84)*g_fl_pos.w*s*max(dot(n,-d)*0.8+0.2,0.0)*(l*l+0.8)/(l*l+4.5)/(1.0+l*l*0.016); }
 	if(g_mz.w>0.0){ vec3 d=g_mz.xyz-p; float l=dot(d,d); o+=vec3(1.0,0.72,0.4)*g_mz.w*max(dot(n,normalize(d))*0.7+0.3,0.0)/(1.0+l*0.35); }
 	if(g_misc.z>0.03){ vec4 z=textureLod(g_lz,p.xz/WS+0.5,0.0); if(z.b>0.01){ vec3 d=vec3((z.r-0.5)*40.0,z.a*130.0-10.0-p.y,(z.g-0.5)*40.0); float l2=dot(d,d); o+=vec3(1.0,0.70,0.38)*(g_misc.z*z.b*2.4*max(dot(n,d)*inversesqrt(l2+0.01)*0.88+0.12,0.0)/(1.0+l2*0.075)); } } // postes e cômodos acesos (tools/luz_noite.py)
 	if(g_hol.w>0.0){ vec3 d=p-g_hol.xyz; float r=dot(d.xz,d.xz)/(g_hol.w*g_hol.w); o+=vec3(1.0,0.94,0.82)*g_misc.z*0.85*smoothstep(1.15,0.55,r)*(0.35+0.65*max(n.y,0.0)); }

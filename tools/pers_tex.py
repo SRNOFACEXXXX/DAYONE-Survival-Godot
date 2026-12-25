@@ -54,4 +54,48 @@ def jaqueta():
     im=Image.fromarray((c*255).astype(np.uint8)); mole=np.asarray(im.filter(ImageFilter.GaussianBlur(13)),np.float32)/255; w=(ss(.0,.06,np.abs(c-mole).mean(2)))[...,None]; c=mole*(1-w*.45)+c*w*.45 # tira o corte duro do cabelo raspado e da sobrancelha pintada
     l=c.mean(2); fr=(c[...,2]>c[...,0]*.9)&(l<.35); c[fr]=c[fr]*np.array([1.1,.85,.65]); pelo=ss(.47,.33,c[...,0])*(np.random.default_rng(8).random((S,S))>.45); c=c*(1-.35*pelo[...,None]); a=ru(S,40,3); b=ru(S,240,6); c=c*(1+((a-.5)*.16+(b-.5)*.22)[...,None])*np.array([.66,.62,.60]); N=L(Q%2,S); g=np.random.default_rng(2).random((S//2,S//2)); g=np.asarray(Image.fromarray(g.astype(np.float32)).resize((S,S),Image.BICUBIC)); N[...,:2]+=((g-.5)*.10)[...,None] # poros
     faz('jaq_cabeca',c,np.clip(o[...,1]*.9+(b-.5)*.2,0,1),N,S,None,None,enc=.10,sat=.92)
+def elias(): # lã, lona e couro do soldado (Patromes, CC-BY) recoloridos: nada de farda; barba e cabelo raspado pintados pela posição 3D
+    T=R+'/src_assets/dl/fab/ww2/x/textures/'; from PIL import ImageFilter
+    def cinza(c): l=c.mean(2,keepdims=True); return np.clip(l/np.median(l),.25,2.2)
+    def pano(n,c,N,S,rug,enc,cor,fio,man,claro):
+        a=ru(S,5,8); b=ru(S,130,9); e=relevo(N,S,1.5); q=(.45+.55*cinza(c))*np.array(cor)*(1+(a-.5)*man*2+(b-.5)*man*1.3+e)[...,None]
+        q=q*(1+fio*(np.random.default_rng(3).random((S,S,1))-.5)*2+trama(S,6)[...,None]*fio*.6); k=(ss(.10,.26,e)*.55+ss(.62,.76,b)*ss(.52,.7,a)*.4)[...,None]; q=q*(1-k)+np.array(claro)*k
+        faz(n,q,np.clip(rug+(b-.5)*.12,0,1),N,S,None,None,enc=enc)
+    S=2048; v='Vest_1__Vest_1__0_'
+    pano('eli_casaco',L(T+v+'4_Diffuse.png',S),L(T+v+'4_Normal.png',S),S,.93,.34,(.170,.158,.112),.10,.20,(.27,.245,.185)) # lã verde-oliva desbotada
+    pano('eli_calca',L(T+'textile_Diffuse.png',S),L(T+'textile_Normal.png',S),S,.92,.48,(.150,.128,.104),.09,.20,(.27,.235,.19)) # lona marrom
+    S=1024; h=S//2
+    def atlas(P): # quadros em UV (y para cima): (0,0) (1,0) (0,1) (1,1)
+        C=np.zeros((S,S,3),np.float32)+.05; N=np.zeros((S,S,3),np.float32)+np.array([.5,.5,1.]); r=np.ones((S,S))*.6; m=np.zeros((S,S))
+        for (x,y),(d,nn,cor,rug,met) in P.items():
+            f=(slice(S-(y+1)*h,S-y*h),slice(x*h,(x+1)*h)); c=L(T+d,h); C[f]=np.clip(cinza(c),.4,1.8)*np.array(cor); r[f]=rug; m[f]=met
+            if nn: N[f]=L(T+nn,h)
+        return C,N,r,m
+    C,N,r,m=atlas({(0,0):('default20_Diffuse.png','default20_Normal.png',(.225,.205,.155),.92,0),(1,0):('default21_Diffuse.png','default21_Normal.png',(.10,.07,.045),.6,0),(0,1):('default22_Diffuse.png','default22_Normal.png',(.090,.058,.036),.55,0),(1,1):('default23_Diffuse.png','default23_Normal.png',(.17,.16,.15),.5,.7)}); faz('eli_bota',C,r,N,S,m,None,enc=.58)
+    C,N,r,m=atlas({(0,0):(v+'1_Diffuse.png',v+'1_Normal.png',(.145,.090,.052),.62,0),(1,0):(v+'0_Diffuse.png',v+'0_Normal.png',(.15,.135,.11),.5,.7)}); faz('eli_cinto',C,r,N,S,m,None,enc=.25)
+    # pele: menos rosada, com poeira; unhas no vão da folha dos braços
+    pele=lambda c,s,k=1.:np.clip((c.mean(2,keepdims=True)+(c-c.mean(2,keepdims=True))*.80)*np.array([.62,.575,.545])*k*(1+((ru(s,40,3)-.5)*.18+(ru(s,240,6)-.5)*.16)[...,None]),0,1)
+    c=L(T+'Std_Skin_Arm_Diffuse.jpg',S); N=L(T+'Std_Skin_Arm_Normal.jpg',S); u=int(.23*S); x0=int(.38*S); y1=S-int(.01*S); c[y1-u:y1,x0:x0+u]=L(T+'Std_Nails_Diffuse.jpg',u)*np.array([.86,.80,.74]); N[y1-u:y1,x0:x0+u]=L(T+'Std_Nails_Normal.jpg',u); faz('eli_mao',pele(c,S),np.full((S,S),.62),N,S,enc=.22)
+    faz('eli_peito',pele(L(T+'Std_Skin_Body_Diffuse.jpg',512),512),np.full((512,512),.62),L(T+'Std_Skin_Body_Normal.jpg',512),512,enc=.10)
+    S=2048; c=L(T+'Std_Skin_Head_Diffuse.jpg',S); N=L(T+'Std_Skin_Head_Normal.jpg',S); z=np.load(R+'/src_assets/pers/eli_cab.npz'); P3=np.zeros((S,S,3),np.float32); P3[...,2]=-9
+    for uv,p in zip(z['uv'],z['p']): # posição 3D de cada ponto da textura
+        q=np.stack([uv[:,0]*S,(1-uv[:,1])*S],1); a=np.maximum(np.floor(q.min(0)).astype(int)-2,0); b=np.minimum(np.ceil(q.max(0)).astype(int)+3,S)
+        if (b<=a).any(): continue
+        yy,xx=np.mgrid[a[1]:b[1],a[0]:b[0]]; d=(q[1,1]-q[2,1])*(q[0,0]-q[2,0])+(q[2,0]-q[1,0])*(q[0,1]-q[2,1])
+        if abs(d)<1e-9: continue
+        w0=((q[1,1]-q[2,1])*(xx-q[2,0])+(q[2,0]-q[1,0])*(yy-q[2,1]))/d; w1=((q[2,1]-q[0,1])*(xx-q[2,0])+(q[0,0]-q[2,0])*(yy-q[2,1]))/d; w2=1-w0-w1; t=(w0>-.06)&(w1>-.06)&(w2>-.06); P3[yy[t],xx[t]]=w0[t][:,None]*p[0]+w1[t][:,None]*p[1]+w2[t][:,None]*p[2]
+    X_,Y,Z=np.abs(P3[...,0]),P3[...,1],P3[...,2]; np.save(R+'/src_assets/pers/eli_p3.npy',P3.astype(np.float16))
+    lin=1.640+np.clip((Y+.075)/.075,0,1)*.030 # linha da barba: canto da boca -> costeleta
+    onda=(ru(S,30,12)-.5)*.022
+    barba=ss(.008,-.010,Z-lin+onda)*ss(1.535,1.556,Z+onda)*ss(.030,.010,Y)
+    labio=ss(.06,.13,(c[...,0]-c[...,1])-np.median((c[...,0]-c[...,1])[Z>1.7])); labio=labio*(X_<.030)*(Z<1.640)*(Z>1.600); labio=np.asarray(Image.fromarray((labio*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)),np.float32)/255
+    barba=barba*(1-np.clip(labio*1.6,0,1)); cab=ss(1.625,1.650,Z+onda)*ss(.018,.040,Y)+ss(1.735,1.75,Z); cab=np.clip(cab,0,1)
+    g=np.random.default_rng(8); fio=np.asarray(Image.fromarray((g.random((S,S))*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.8)),np.float32)/255; fio=ss(.44,.60,(fio-fio.mean())/fio.std()*.12+.5)
+    q=pele(c,S); k=(barba*(.42+.50*fio)+cab*(.35+.45*fio)); k=np.clip(k,0,.9)[...,None]; q=q*(1-k)+np.array([.062,.047,.036])*k; l=c.mean(2); so=(ss(.52,.40,l)*(Z>1.688)*(Z<1.722)*(Y<-.02))[...,None]; q=q*(1-.62*so); ol=np.exp(-((X_-.031)/.017)**2-((Z-1.668)/.008)**2)*(Y<-.03); q*=1-.22*ol[...,None] # olheira
+    N=N.copy(); N[...,:2]+=((fio-.5)*(barba*.8+cab*.6+.12)*.16)[...,None]; faz('eli_cabeca',q,np.clip(.58+.25*k[...,0]+(ru(S,240,6)-.5)*.15,0,1),N,S,enc=.09)
+    S=512; e=np.zeros((S,S,3))+.03; faz('eli_cilio',e,np.full((S,S),.8),np.dstack([np.full((S,S),.5)]*2+[np.ones((S,S))]),S,al=L(T+'Std_Eyelash_Opacity.jpg',S,'L'))
+    o=L(T+'Std_Eye_L_Diffuse.jpg',S); y,x=np.mgrid[0:S,0:S]/S-.5; f=ss(.13,.15,np.hypot(x,y))[...,None]; o=o*(1-f)*np.array([.55,.48,.40])+f*(o.mean(2,keepdims=True)*.55+o*.45)*.44; faz('eli_olho',o,np.full((S,S),.16),np.dstack([np.full((S,S),.5)]*2+[np.ones((S,S))]),S)
+    # gorro: malha canelada
+    S=1024; y,x=np.mgrid[0:S,0:S]/S; f=96; fa=(x*f)%1-.5; al_=np.sqrt(np.clip(1-(fa/.5)**2,0,1)); ln=((y*70+np.abs(fa)*1.1)%1); pt=np.sin(ln*np.pi); a=ru(S,6,4); b=ru(S,160,5); nx=.5+.40*fa/.5*.8; ny=.5+.16*np.cos(ln*np.pi)
+    c=np.array([.088,.066,.050])*((.42+.58*al_)*(.72+.28*pt)*(1+(a-.5)*.45+(b-.5)*.5))[...,None]; faz('eli_gorro',c,np.full((S,S),.95),np.dstack([nx,ny,np.ones((S,S))]),S,enc=.28)
 if __name__=='__main__': [globals()[k]() for k in(sys.argv[1:] or ['moca','fazendeiro','jaqueta'])]

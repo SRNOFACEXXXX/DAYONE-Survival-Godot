@@ -82,3 +82,11 @@ Reduzidos, reassados ou recortados para o jogo.
 - Dirty leaking concrete wall, SKRUNDA: CC-BY, https://www.fab.com/listings/3b5bc07b-fadb-488b-a9b8-9cf23084487a (cortado, recolorido e misturado na pele da muralha)
 - Mossy Concrete Wall (uiyidfmew e uh1mcjhn), Mouldy Concrete Wall, Damaged Concrete Wall, Quixel Megascans: Fab Standard, só na versão completa
 - Peças ao pé da muralha (Urban Ruin Rubble Pile, Urban Ruin Building Structure, Concrete Barrier, Damaged Concrete Foundation, Factory Ceiling Concrete Rebar, Rusty Iron Beam, Construction Pillar Concrete Base, Abandoned Factory Door), Quixel Megascans: Fab Standard, arquivos fora do repositório público
+
+## Versão 2.4 (2026-12-25)
+- Animações, Fab Standard, só na versão completa: Dynamic Falling & Rolling, DZTFIX (68aca290); Movement & Mobility 10 Mocap (c0716f87); Animation Shopee, clipes c37f0fd7, 6fb7ce04, a62ff902, 34d75ecb, d1194908; Motifect Locomotion (021d0450) e Daily Life (bea29cd8), movimento gerado por IA segundo a loja
+- Animações livres: Universal Animation Library 1 e 2, Quaternius, CC0; CMU Graphics Lab Motion Capture Database
+- Escada de metal (9bc28fe9) e porta antiga de madeira (df0f97f7), Quixel Megascans: Fab Standard, arquivos fora do repositório público
+- 59 Crowd Idle Motion capture animations, Vernac Studios: CC-BY, https://www.fab.com/listings/420af4f1-6471-4a4c-a459-75cbbe1dd366 (recortado e adaptado)
+- WWII British Soldier, Patromes: CC-BY, https://www.fab.com/listings/fcb951be-af2e-402f-96d7-2e190e27121b (corpo, casaco, calça e botas do Elias; sem capacete, fuzil e insígnias; recolorido, barba pintada, gorro feito aqui). O corpo base é do Character Creator: fica fora do repositório público por cautela.
+- Disparos novos: Free Firearm Sound Library, CC0. Passos refeitos com as mesmas gravações da lista "Sons de passo".

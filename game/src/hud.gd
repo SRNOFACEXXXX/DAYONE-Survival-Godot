@@ -25,7 +25,7 @@ func radio(s:String): sub_=s; subt=3.+s.length()*.065
 func prompt(o,h:float): aim=o; hold=maxf(h,0.)
 func mark(): mk=.12
 func hit(p:Vector3): hits.append([p,1.]); hurtv=1.
-func death(): await get_tree().create_timer(2.2).timeout; open("morte")
+func death(): await get_tree().create_timer(3.6).timeout; open("morte")
 func open(m:String):
 	mode=m; sel=0; rects=[]; hovx={}; get_tree().paused=m=="pausa"
 	match m:
@@ -91,6 +91,7 @@ func _draw():
 		"carga":
 			draw_rect(Rect2(0,0,W,H),Color(.02,.022,.024)); spaced(f3,Vector2(96,H-150),"DAYONE",96,INK,10); tx(f1,Vector2(100,H-104),load_s,20,DIM); draw_rect(Rect2(100,H-80,W-200,1),Color(1,1,1,.14)); draw_rect(Rect2(100,H-80,(W-200)*load_p,1),INK); return
 		"jogo": play_(W,H)
+		"cine": if luneta>.5: desenha_luneta(W,H)
 		"inv": play_(W,H); inv_(W,H)
 		"mapa": map_(W,H)
 		"menu","pausa","morte","fim": menu_(W,H)
@@ -107,7 +108,7 @@ func menu_(W:float,H:float):
 	for i in ents.size():
 		var e:Array=ents[i]; var k:float=hovx.get(i,0.); var c:=DIM.lerp(INK,k); draw_rect(Rect2(100,y-22,2,28),Color(INK.r,INK.g,INK.b,k)); tx(f2,Vector2(100+k*18,y),e[1],30,c); rects.append(Rect2(80,y-32,420,46))
 		y+=50
-	if mode=="menu": tx(f1,Vector2(102,H-48),"2.3 beta",17,Color(1,1,1,.35))
+	if mode=="menu": tx(f1,Vector2(102,H-48),"2.4 beta",17,Color(1,1,1,.35))
 func icon(c:Vector2,k:String,v:float):
 	var col:=RED if v<.16 else AMB if v<.36 else GRN; var pul:=1. if v>.16 else .6+.4*sin(G.tm*7.); col.a=pul; draw_circle(c,21,Color(.02,.025,.02,.62)); draw_arc(c,20,-PI/2,-PI/2+TAU,40,Color(1,1,1,.10),2,true); draw_arc(c,20,-PI/2,-PI/2+TAU*clampf(v,0.001,1),40,col,2.2,true)
 	match k:

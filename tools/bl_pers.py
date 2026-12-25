@@ -159,3 +159,83 @@ if N=='jaqueta': # boneco estático: esqueleto medido no corpo, pesos por calor 
     for x in rg.data.bones: x.use_deform=True
     for o,w in zip(rosto,Wr): n='dv_'+o.name.split('.')[0]; pesos(o,w,rg); acaba(o,n); pesos(o,w,rg)
     D.objects.remove(nu); grava('jaqueta',rg)
+if N=='elias': # soldado da 2a guerra (Patromes, CC-BY) sem capacete, fuzil nem insígnia: casaco de lã, polaina e bota; gorro feito aqui sobre a cabeça dele
+    bpy.ops.wm.open_mainfile(filepath=F+'ww2/ww2_soldier_blend.blend',use_scripts=False); r=D.objects['Armature']; par={b.name:b.parent.name if b.parent else None for b in r.data.bones}
+    for o in D.objects: (o.animation_data_clear() if o.animation_data else None)
+    J={b.name:r.matrix_world@b.head_local for b in r.data.bones}; M={'CC_Base_Hip':'pelvis','CC_Base_Pelvis':'pelvis','CC_Base_BoneRoot':'pelvis','CC_Base_Waist':'spine_01','CC_Base_Spine01':'spine_02','CC_Base_Spine02':'spine_03','CC_Base_NeckTwist01':'neck_01','CC_Base_Head':'head'}
+    for s in 'lr':
+        X_='CC_Base_'+s.upper()+'_'; M.update({X_+a:f'{b}_{s}' for a,b in dict(Clavicle='clavicle',Upperarm='upperarm',Forearm='lowerarm',ForearmTwist02='lowerarm_twist_01',Hand='hand',Thigh='thigh',Calf='calf',Foot='foot',ToeBase='ball').items()})
+        for a,f in(('Thumb','thumb'),('Index','index'),('Mid','middle'),('Ring','ring'),('Pinky','pinky')):
+            for i in(1,2,3): M[f'{X_}{a}{i}']=f'{f}_0{i}_{s}'
+    print('sem osso',[k for k in M if k not in J],[k for k in J if 'Hand' in k or 'Forearm' in k or 'Index' in k])
+    def mp(n):
+        while n and n not in M: n=par.get(n)
+        return M.get(n,'pelvis')
+    H={b:J[a] for a,b in M.items() if a in J and a not in('CC_Base_BoneRoot','CC_Base_Pelvis')}
+    # cada peça: objeto, materiais, quadro do atlas [x,y,tamanho] em UV, fração de triângulos
+    Q={'eli_casaco':('Vest',{'Vest_1__Vest_1__0_4':(0,0,1)},.62),'eli_cinto':('Vest',{'Vest_1__Vest_1__0_1':(0,0,.5),'Vest_1__Vest_1__0_0':(.5,0,.5)},.6),'eli_calca':('Pants',{'textile':(0,0,1)},.62),
+       'eli_bota':('Boots',{'default20':(0,0,.5),'default21':(.5,0,.5),'default22':(0,.5,.5),'default23':(.5,.5,.5)},.34),'eli_mao':('CC_Base_Body',{'Std_Skin_Arm':(0,0,1),'Std_Nails':(.38,.01,.23)},1),
+       'eli_cabeca':('CC_Base_Body',{'Std_Skin_Head':(0,0,1)},.8),'eli_peito':('CC_Base_Body',{'Std_Skin_Body':(0,0,1)},1),'eli_cilio':('CC_Base_Body',{'Std_Eyelash':(0,0,1)},1),'eli_olho':('CC_Base_Eye',{'Std_Eye_L':(0,0,1),'Std_Eye_R':(0,0,1)},1)}
+    R2=[]
+    for n,(ob,ms,dz) in Q.items():
+        o=D.objects[ob].copy(); o.data=o.data.copy(); C.scene.collection.objects.link(o); w=o.matrix_world.copy(); o.modifiers.clear(); o.parent=None; o.data.transform(w); o.matrix_world=Matrix()
+        if o.data.shape_keys: o.shape_key_clear()
+        nm=[m.name if m else '' for m in o.data.materials]; uv=o.data.uv_layers.active.data; faixa=[9,-9]
+        for p in o.data.polygons:
+            q=ms.get(nm[p.material_index])
+            if q:
+                for l in p.loop_indices: u=uv[l].uv; faixa=[min(faixa[0],*u),max(faixa[1],*u)]; uv[l].uv=(q[0]+q[2]*(u[0]%1 if u[0]!=1 else 1),q[1]+q[2]*(u[1]%1 if u[1]!=1 else 1))
+        bm=bmesh.new(); bm.from_mesh(o.data); fora=[f for f in bm.faces if nm[f.material_index] not in ms]
+        if n=='eli_mao':
+            for f in bm.faces:
+                c=f.calc_center_median(); s='l' if c.x>0 else 'r'; ax=(H[f'middle_01_{s}']-H[f'hand_{s}']).normalized()
+                if f not in fora and (c-H[f'hand_{s}']).dot(ax)<-.10: fora.append(f)
+        if n=='eli_peito': fora+=[f for f in bm.faces if f not in fora and ((c:=f.calc_center_median()).z<1.455 or abs(c.x)>.085)]
+        bmesh.ops.delete(bm,geom=list(set(fora)),context='FACES'); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); bm.to_mesh(o.data); bm.free()
+        if n in('eli_casaco','eli_calca','eli_mao'):
+            bm=bmesh.new(); bm.from_mesh(o.data); a_=len(bm.verts); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0012 if n!='eli_mao' else .0002); print('SOLDA',n,a_,len(bm.verts),'bordas',sum(1 for x in bm.edges if x.is_boundary)); bm.to_mesh(o.data); bm.free()
+        if dz<1: m=o.modifiers.new('d','DECIMATE'); m.ratio=dz; C.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='d')
+        W=le_pesos(o,mp)
+        if n in('eli_casaco','eli_calca'):
+            viz=[set() for _ in W]
+            for x in o.data.edges: a_,b_=x.vertices; viz[a_].add(b_); viz[b_].add(a_)
+            from mathutils.kdtree import KDTree
+            kd=KDTree(len(W)); [kd.insert(v.co,v.index) for v in o.data.vertices]; kd.balance()
+            for v in o.data.vertices: viz[v.index].update(i for _,i,_ in kd.find_range(v.co,.012) if i!=v.index) # camadas coladas andam juntas
+            for _ in range(7):
+                N2=[]
+                for w,q in zip(W,viz):
+                    s={k:x*.45 for k,x in w.items()}
+                    for j in q:
+                        for k,x in W[j].items(): s[k]=s.get(k,0)+x*.55/len(q)
+                    N2.append(s if q else w)
+                W=N2
+        R2.append((o,W,n)); print('PECA',n,len(o.data.polygons),'uv',[round(x,2) for x in faixa])
+    # gorro: raio da cabeça visto de dentro, alisado, com barra dobrada
+    from mathutils.bvhtree import BVHTree
+    cab=next(o for o,_,n in R2 if n=='eli_cabeca'); T_=BVHTree.FromPolygons([v.co for v in cab.data.vertices],[p.vertices[:] for p in cab.data.polygons]); c0=Vector((0,.012,1.70)); NT,NF=56,20
+    topo=max(v.co.z for v in cab.data.vertices); print('topo',topo,'olho',[round(x,3) for x in J['CC_Base_L_Eye']]); Rr=np.zeros((NF+1,NT)); lim_=np.zeros(NT); Dr=np.zeros((NF+1,NT,3))
+    for t in range(NT):
+        a=2*math.pi*t/NT; fy=-math.cos(a); z0=1.708+.014*max(-fy,0)-.040*max(fy,0) # testa mais alta, nuca mais baixa
+        e0=math.atan2(z0-c0.z,.095); lim_[t]=e0
+        for f in range(NF+1):
+            e=e0+(math.pi/2-e0)*f/NF; d=Vector((math.sin(a)*math.cos(e),fy*math.cos(e),math.sin(e))); Dr[f,t]=d; h=T_.ray_cast(c0+d*.3,-d,.3); Rr[f,t]=.3-h[3] if h[0] else .1
+    med=np.median(np.stack([np.roll(Rr,k,1) for k in range(-4,5)]),0)
+    for _ in range(4): med=(med+np.roll(med,1,1)+np.roll(med,-1,1))/3; med[1:-1]=(med[1:-1]*2+med[:-2]+med[2:])/4
+    med=np.maximum(med,Rr-.012); alto=med[NF-5].mean()
+    for i in range(NF-5,NF+1): k=(i-NF+5)/5; med[i]=med[i]*(1-k)+(alto-.004*k)*k # copa redonda, sem bico
+    V=[]; UV=[]; perfil=[(0,.001),(0,.012)]+[(f,.0125 if f<=5 else .0065+.009*math.sin(math.pi*min(f/NF,1)*.5)**2) for f in range(1,NF+1)]; perfil.insert(7,(5.15,.0065)) # borda, dobra, copa
+    for f,g in perfil:
+        i=min(int(f),NF-1); k=f-i
+        for t in range(NT+1): u=t%NT; d=Dr[i,u]*(1-k)+Dr[i+1,u]*k; q=med[i,u]*(1-k)+med[i+1,u]*k; p=c0+Vector(d)*(q+g); p.y+=.010*(f/NF); V.append(p)
+        UV.append(f/NF)
+    F_=[(j*(NT+1)+t,j*(NT+1)+t+1,(j+1)*(NT+1)+t+1,(j+1)*(NT+1)+t) for j in range(len(perfil)-1) for t in range(NT)]; me=D.meshes.new('eli_gorro'); me.from_pydata(V,[],F_); ul=me.uv_layers.new(name='uv').data
+    for p in me.polygons:
+        for l in p.loop_indices: v=me.loops[l].vertex_index; ul[l].uv=((v%(NT+1))/NT,(v//(NT+1))/(len(perfil)-1))
+    go=D.objects.new('eli_gorro',me); C.scene.collection.objects.link(go); bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    if sum(f.normal.dot(f.calc_center_median()-c0) for f in bm.faces)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces)
+    bm.to_mesh(me); bm.free(); R2.append((go,[{'head':1.} for _ in V],'eli_gorro'))
+    m=cab.data; m.calc_loop_triangles(); np.savez(X+'eli_cab.npz',uv=np.array([[m.uv_layers.active.data[l].uv[:] for l in t.loops] for t in m.loop_triangles]),p=np.array([[m.vertices[v].co[:] for v in t.vertices] for t in m.loop_triangles]))
+    H['lowerarm_twist_01_l']=(H['lowerarm_l']+H['hand_l'])/2; H['lowerarm_twist_01_r']=(H['lowerarm_r']+H['hand_r'])/2; print('falta',[n for n in PAI if n not in H]); rg=esqueleto(H)
+    for o,W,n in R2: pesos(o,W,rg); acaba(o,n); pesos(o,le_pesos(o,lambda x:x) if len(W)!=len(o.data.vertices) else W,rg)
+    grava('elias',rg)

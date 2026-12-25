@@ -2,17 +2,17 @@
 
 <img src="docs/img/muralha_norte.jpg" alt="Muralha de concreto coberta de hera atrás da mata" width="100%">
 
-# DAYONE 2.3
+# DAYONE 2.4
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.1-478CBF?logo=godotengine&logoColor=white)
 ![Renderer](https://img.shields.io/badge/renderer-Compatibility%20(OpenGL%203.3)-lightgrey)
 ![Meta](https://img.shields.io/badge/alvo-30%20FPS%20em%20GT%20730-brightgreen)
-![Status](https://img.shields.io/badge/status-2.3.0--beta-orange)
+![Status](https://img.shields.io/badge/status-2.4.0--beta-orange)
 
 **Sobrevivência em mundo aberto, refeita do zero.**<br>
 Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para rodar em PC fraco.
 
-[O jogo](#o-jogo) · [Novidades da 2.3](#novidades-da-23) · [Novidades da 2.2](#novidades-da-22) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
+[O jogo](#o-jogo) · [Novidades da 2.4](#novidades-da-24) · [Novidades da 2.3](#novidades-da-23) · [Novidades da 2.2](#novidades-da-22) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
 
 </div>
 
@@ -26,9 +26,29 @@ Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para r
 | 2.0.0-beta (23/12/2026) | ramo `v2.0` | Mundo, luz, personagem e movimento refeitos |
 | 2.1.0-beta (23/12/2026) | ramo `v2.1` | Personagens e animações novos, visual pós-apocalíptico, luz noturna, fauna |
 | 2.2.0-beta (23/12/2026) | ramo `v2.2` | Acabamento: mãos, luz e atmosfera, partículas e 33 cenas do colapso |
-| **2.3.0-beta** (24/12/2026) | este ramo, `v2.3` | A muralha: o vale inteiro cercado, dois portões que abrem à noite |
+| 2.3.0-beta (24/12/2026) | ramo `v2.3` | A muralha: o vale inteiro cercado, dois portões que abrem à noite |
+| **2.4.0-beta** (25/12/2026) | este ramo, `v2.4` | Movimento refeito, armas nas costas e personagem principal novo |
 
 A 1.0 e a 2.x têm históricos separados. Nada da 1.0 foi alterado.
+
+---
+
+## Novidades da 2.4
+
+| Área | O que mudou |
+|---|---|
+| **Personagem** | Elias é o novo principal: casaco de lã, gorro, barba por fazer. Os dois de jaqueta saíram do menu. |
+| **Armas nas costas** | As armas guardadas ficam visíveis, com bandoleira de couro, na distância certa para a roupa de cada personagem. Guardar e sacar passa por cima do ombro; o revólver sai do quadril. |
+| **Movimento** | Rolamento em oito direções, nado de peito e crawl, escada de parede, saída da água, inclinar na quina, olhar em volta sem virar o corpo e descanso quando parado. |
+| **Obstáculos** | Correndo, o salto de cerca mantém o embalo. Apertar Espaço cedo demais não derruba mais o jogador na cerca, e toque rápido na tecla não se perde quando o FPS cai. |
+| **Portas** | Portas de madeira que abrem com a mão e batem com o corpo. |
+| **Mortes** | Quedas diferentes conforme a posição; em primeira pessoa a câmera sai do corpo sem atravessá-lo. |
+| **Som** | Tiros e passos refeitos com gravações reais. |
+
+<table>
+<tr><td width="50%"><img src="docs/img/elias.jpg" alt="Elias, de casaco de lã e gorro, com a arma nas costas"></td><td width="50%"><img src="docs/img/armas_costas.jpg" alt="AK e Mosin cruzadas nas costas do Elias"></td></tr>
+<tr><td><img src="docs/img/saque.jpg" alt="Sequência sacando a AK e guardando a Mosin"></td><td><img src="docs/img/saltos.jpg" alt="Sequência passando por cima de cerca e de sacos de areia"></td></tr>
+</table>
 
 ---
 
@@ -209,6 +229,9 @@ A partir da 2.2 a prioridade é a imagem, com média de 30 FPS neste computador.
 - A sombra da muralha no chão é mais curta do que seria de verdade, para não cobrir casas com luz já calculada.
 - A muralha deste repositório usa só texturas CC-BY; a da versão completa usa também materiais Megascans e fica um pouco diferente dos prints.
 - Andando devagar de lado, o pé ainda escorrega.
+- Mirando quase para o céu, a axila do casaco do Elias mostra uma emenda.
+- Dirigir ainda não existe.
+- Este repositório não traz o modelo do Elias nem as animações Fab Standard: usa outro personagem e movimentos livres no lugar.
 - Moscas e poeira dentro das casas quase não se notam; estrelas fracas.
 - A terra dos montes estica a textura de perto.
 - Igreja e farol não abrem. Os animais têm textura simples de perto.
@@ -218,16 +241,20 @@ A partir da 2.2 a prioridade é a imagem, com média de 30 FPS neste computador.
 ## Como rodar
 
 ```bash
-git clone --single-branch --branch v2.3 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
+git clone --single-branch --branch v2.4 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
 ```
 
 1. Instale o **Godot 4.7.1**.
-2. Complete os itens de [`docs/ASSETS_FALTANTES.md`](docs/ASSETS_FALTANTES.md). **Sem eles o jogo não abre completo:** o personagem, três armas e alguns modelos têm licença que proíbe redistribuir o arquivo.
+2. Complete os itens de [`docs/ASSETS_FALTANTES.md`](docs/ASSETS_FALTANTES.md). Sem eles o jogo abre e o mapa funciona, com o Seu Abel no lugar do Elias, mas incompleto: quase todos os personagens, três armas e alguns modelos têm licença que proíbe redistribuir o arquivo.
 3. Abra `game/project.godot` e espere a importação.
 
 | Tecla | Ação |
 |---|---|
 | W A S D, Shift, Ctrl, Espaço | andar, correr, agachar, pular ou passar por cerca |
+| Shift + direção + Espaço | rolar |
+| Z / Q / Alt | deitar / inclinar na quina / olhar em volta |
+| E | escada, porta e outras interações |
+| 1 / 2 / 3 | Mosin / AK / revólver |
 | Mouse | olhar, atirar, mirar |
 | V / B | trocar de câmera / trocar as peças de roupa |
 | F1 / F2 / F3 | administrador / opções / voo livre |

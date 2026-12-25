@@ -40,6 +40,7 @@ func run():
 			"bicho": var fy:=p.yaw+deg_to_rad(float(a[3]) if a.size()>3 else 0.); var q:=p.global_position+Vector3(-sin(fy),0,-cos(fy))*float(a[2]); q.y=m.w.h(q.x,q.z) if not m.fauna.B[a[1]].has("alt") else p.global_position.y+(float(a[4]) if a.size()>4 else 5.); var bb:Dictionary=m.fauna.poe(a[1],q,p.yaw+PI*.5); if a.size()>5: bb.est=a[5]; bb.t=20.
 			"chama": print("CHEGA ",a[1]," ",m.fauna.chega(a[1],p))
 			"guarda": p.equip(""); await wait(1.2)
+			"larga": p.equip("") # guarda sem esperar, para fotografar no meio
 			"maos": await maos(a[1],float(a[2]))
 			"semfauna": m.fauna.ligado=false
 			"fauna": print(m.fauna.info())
@@ -80,12 +81,24 @@ func run():
 				while G.tm<t1: await get_tree().process_frame; so+=G.gpu(); qn+=1
 				print("GPU %.2f ms escala %.2f  cpu %.2f fisica %.2f script %.2f  tri %d desenhos %d fps %d"%[so/maxi(qn,1),G.res,RenderingServer.viewport_get_measured_render_time_cpu(G.vp.get_viewport_rid()),Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000.,Performance.get_monitor(Performance.TIME_PROCESS)*1000.,Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Engine.get_frames_per_second()])
 			"custo": await custo()
+			"fluidez": await fluidez(a[1],float(a[2]))
+			"achaescada": await achaescada()
+			"escada": var es:Dictionary=G.world.moveis.E[int(a[1])]; var cima:bool=a.size()>2 and a[2]=="cima"; var qe:Vector3=es.p+es.n*(.9 if not cima else -.9)+Vector3.UP*(es.h+.05 if cima else .05); p.poe(qe); p.yaw=atan2(es.n.x,es.n.z)+(PI if cima else 0.); p.byaw=p.yaw; p.pit=0.; if p.filme.y>0.: p.filme.x=p.yaw+PI*(.28 if not cima else .7)
+			"folego": p.folego=100.; p.hp=100.
+			"porta": var pt:Dictionary=G.world.moveis.P[int(a[1])]; pt.ang=0.; pt.alvo=0.; pt.v=0.; pt.g.rotation.y=0.; pt.cs.disabled=false; var no_:Node3D=pt.no; var pz:=no_.transform*Vector3(pt.lar*.55,.05,-float(a[2])); p.poe(pz); var dz:Vector3=pt.c-pz; p.yaw=atan2(-dz.x,-dz.z); p.byaw=p.yaw; p.pit=-.05; if p.filme.y>0.: p.filme.x=p.yaw+.6
+			"quina": # encosta num contêiner a a[1] m da ponta (a[2]: 1 direita, -1 esquerda)
+				var L:Array=m.w.W.props.filter(func(x): return x[0]=="cont_a"); var x:Array=L[int(a[3]) if a.size()>3 else 0]; var dd:Array=m.w.meta["cont_a"].d; var Bq:=Basis(Vector3.UP,float(x[4])); var lx:=float(dd[0])>float(dd[2]); var nq:Vector3=Bq*(Vector3(0,0,1) if lx else Vector3(1,0,0)); var tq:=Vector3.UP.cross(nq); var q0:Vector3=Vector3(x[1],x[2],x[3])+nq*(float(dd[2] if lx else dd[0])*.5+.5)+tq*float(a[2])*(float(dd[0] if lx else dd[2])*.5-float(a[1])); p.poe(Vector3(q0.x,m.w.floor_y(q0+Vector3.UP*.5)+.05,q0.z)); p.yaw=atan2(nq.x,nq.z); p.byaw=p.yaw; p.pit=0.; if p.filme.y>0.: p.filme.x=p.yaw+PI*.12
+			"dano": p.hurt(float(a[1]),p.global_position+Vector3.FORWARD)
+			"mata": p.ult_dano=float(a[1]); p.hp=0.; p.die()
+			"olho": print("MODO %s clipe %s hs %.2f pos %s chao %s ar %d trans %.2f inc %.2f capa %s olha %s folego %.0f"%[p.mv.modo,p.corpo.mov_n,p.hs,p.global_position.snapped(Vector3.ONE*.01),p.is_on_floor(),p.ar,p.trans,p.mv.inc,p.mv.capa,p.mv.olha.snapped(Vector2.ONE*.01),p.folego])
+			"rato": var r0:=Vector2(float(a[1]),float(a[2])); var tr0:=float(a[3]); var dn:=0.; while dn<1.: var pa:=minf(get_process_delta_time()/tr0,1.-dn); dn+=pa; rato(get_viewport().get_mouse_position(),r0*pa); await get_tree().process_frame
 			"some": # some mob | some c- (tudo menos: ver nome) — esconde peças pelo começo do nome, para saber quanto custam
 				for no in m.w.get_children():
 					if no.has_meta("n") and str(no.get_meta("n")).begins_with(a[1].replace("-","_")): no.visible=false
 			"onde": print("ONDE ",p.global_position.snapped(Vector3.ONE*.01)," trans %.2f ar %d chao %s"%[p.trans,p.ar,p.is_on_floor()]," ar_p %.2f fz %.2f hs %.2f vsu %.2f vy %.2f ar_t %.2f pw %s"%[p.ar_p,p.corpo.fz,p.hs,p.corpo.vsu,p.velocity.y,p.ar_t,p.corpo.pw])
 			"grava": AudioServer.add_bus_effect(0,AudioEffectRecord.new()); (AudioServer.get_bus_effect(0,AudioServer.get_bus_effect_count(0)-1) as AudioEffectRecord).set_recording_active(true) # grava o que o jogador ouve
 			"salva": var gr:=AudioServer.get_bus_effect(0,AudioServer.get_bus_effect_count(0)-1) as AudioEffectRecord; gr.get_recording().save_to_wav(ProjectSettings.globalize_path("res://").path_join("../shots/%s.wav"%a[1])); AudioServer.remove_bus_effect(0,AudioServer.get_bus_effect_count(0)-1)
+			"filma": var T:=GDScript.new(); T.source_code=FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../gameplay/filma.gd")); T.reload(); var no:Node=T.new(); no.set("m",m); add_child(no); await no.call("roda",a.slice(1)) # grava cenas de vídeo: gameplay/filma.gd
 			"fim": break
 	get_tree().quit()
 func poe_cerca(x:Array,lado:float,dist:float): # fica de frente para o objeto
@@ -124,7 +137,7 @@ func cercas(): # decisão do salto em todas as cercas e obstáculos do mapa
 	for n in R: var h:Array=R[n].h; h.sort(); print("CERCA %s passa %d sobe %d nada %d altura %s"%[n,R[n].passa,R[n].sobe,R[n].nada,[h[0],h[h.size()/2],h[-1]] if h else []])
 func cerca(n:String,i:int,corre:bool,fo:String): # pula de verdade: anda ou corre até a cerca e aperta espaço
 	n=n.replace("-","_")
-	var L:Array=m.w.W.props.filter(func(x): return x[0]==n); var x:Array=L[(i*37)%L.size()]; var p:Player=G.player; poe_cerca(x,1.,3.6 if corre else 1.6); var de:=Basis(Vector3.UP,p.yaw)*Vector3.FORWARD; await wait(.25)
+	var L:Array=m.w.W.props.filter(func(x): return x[0]==n); var x:Array=L[(i*37)%L.size()]; var p:Player=G.player; poe_cerca(x,1.,3.6 if corre else 1.6); var de:=Basis(Vector3.UP,p.yaw)*Vector3.FORWARD; p.folego=100.; await wait(.25)
 	if p.filme.y>0.: p.filme.x=p.yaw+PI*.5
 	key(KEY_W,true); if corre: key(KEY_SHIFT,true)
 	var c:=Vector3(x[1],0,x[3]); var t0:=G.tm; while (c-p.global_position).dot(de)>(1.35 if corre else .75) and G.tm-t0<3.: await get_tree().process_frame
@@ -240,3 +253,45 @@ func maos(n:String,sec:float): # vigia as mãos quadro a quadro: giro brusco, to
 		if nota>pior: pior=nota; im=get_viewport().get_texture().get_image(); q="%.2fs"%((Time.get_ticks_usec()-t0)/1e6)
 	print("MAOS %-16s nota %.2f em %s | esq giro %.0f torção %.0f punho %.0f câmera %.2f | dir giro %.0f torção %.0f punho %.0f câmera %.2f  [mao%d]"%[n,pior,q,R.l[0],R.l[1],R.l[2],R.l[3],R.r[0],R.r[1],R.r[2],R.r[3],mf])
 	if im: im.resize(640,360); im.save_png(ProjectSettings.globalize_path("res://").path_join("../shots/mao%02d.png"%mf)); mf+=1
+
+func fluidez(n:String,sec:float): # vigia cada osso quadro a quadro: tranco = mudança brusca da velocidade de giro (corte de animação) e salto do quadril no mundo
+	var p:Player=G.player; var c:Corpo=p.corpo; var B:=c.banco.ossos; var t0:=Time.get_ticks_usec(); var qa:={}; var wa:={}; var ha:=Vector3.ZERO; var va:=Vector3.ZERO; var tq:=0.; var P:=[]; var H:=[0.,0.,""]; var hs0:=[]; var k:=0; var tru:=0.
+	while Time.get_ticks_usec()-t0<sec*1e6:
+		await get_tree().process_frame; var tn:=(Time.get_ticks_usec()-t0)/1e6; var dt:=get_process_delta_time(); if dt<.004: continue
+		k+=1; hs0.append(p.hs); var pior:=0.; var pb:=""
+		for b in B:
+			var q:=c.sk.get_bone_pose_rotation(c.ix[b]); if b=="pelvis": q=Quaternion(Vector3.UP,p.byaw)*q
+			if qa.has(b):
+				var d:=(q*(qa[b] as Quaternion).inverse()).normalized(); if d.w<0.: d=-d
+				var w:=d.get_axis()*d.get_angle()/dt if d.w<.999999 else Vector3.ZERO
+				if wa.has(b) and k>4: var tr:=rad_to_deg((w-(wa[b] as Vector3)).length()*minf(dt,.034)); if tr>pior: pior=tr; pb=b
+				wa[b]=w
+			qa[b]=q
+		if k>4: P.append([pior,tn,pb,p.mv.modo+"/"+c.mov_n])
+		var h:=c.mundo("pelvis").origin; var v:=(h-ha)/dt; if k>4 and (v-va).length()*minf(dt,.034)>H[0]: H=[(v-va).length()*minf(dt,.034),tn,p.mv.modo+"/"+c.mov_n]
+		ha=h; va=v
+	var ord:=P.map(func(x): return x[0]); ord.sort(); P.sort_custom(func(a,b): return a[0]>b[0]); var tx:=""; for x in P.slice(0,4): tx+=" %.0f°@%.2fs %s[%s]"%[x[0],x[1],x[2],x[3]]
+	print("FLUIDEZ %s: tranco mediano %.1f° p95 %.1f° piores%s | quadril %.0f mm@%.2fs %s | vel %.1f..%.1f | %d quadros"%[n,ord[ord.size()/2],ord[int(ord.size()*.95)],tx,H[0]*1000.,H[1],H[2],hs0.min(),hs0.max(),k])
+func achaescada(): # procura parede lisa com laje em cima e chão livre embaixo; grava w/escadas.json
+	var p:Player=G.player; var R:=[]; await get_tree().physics_frame; await get_tree().physics_frame; var conta:={}
+	for x in m.w.W.props:
+		var n:String=x[0]; if not (n in ["cont_a","cont_b","cont_c","c_alojamento","c_esquina","c_armazem","c_garagem","c_fabrica","c_serraria","c_galpao","c_posto","c_tijolo","caminhao","onibus","c_hangar"]): continue
+		if conta.get(n,0)>=(10 if n.begins_with("cont") else 6): continue
+		var d:Array=m.w.meta[n].d; var o:=Vector3(x[1],x[2],x[3]); var B:=Basis(Vector3.UP,float(x[4])); var ach:=[]
+		for s in 4:
+			var nd:Vector3=B*[Vector3(0,0,1),Vector3(0,0,-1),Vector3(1,0,0),Vector3(-1,0,0)][s]; var tg:Vector3=nd.cross(Vector3.UP); var comp:float=d[0] if s<2 else d[2]; var fora:float=(d[2] if s<2 else d[0])*.5+1.2
+			for k in [-.36,-.2,0.,.2,.36]:
+				var q:Vector3=o+nd*fora+tg*(comp*k); var g:=p.ray(q+Vector3.UP*2.,Vector3.DOWN,4.,1); if g.is_empty() or g.normal.y<.94: continue
+				var y0:float=g.position.y; var h1:=p.ray(Vector3(q.x,y0+1.,q.z),-nd,fora+.5,1); if h1.is_empty() or h1.normal.dot(nd)<.97: continue
+				var face:Vector3=h1.position; var topo_:=p.ray(Vector3(face.x,y0+14.,face.z)-nd*.55,Vector3.DOWN,13.,1); if topo_.is_empty() or topo_.normal.y<.96: continue
+				var H:float=topo_.position.y-y0; if H<2.2 or H>9.: continue
+				var bom:=true; for dy in range(1,int(H/.4)): # parede sem buraco nem beiral
+					for l in [-.2,.2]:
+						var hh:=p.ray(Vector3(face.x,y0+dy*.4,face.z)+nd*.9+tg*l,-nd,1.05,1); if hh.is_empty() or absf((hh.position-face).dot(nd))>.10: bom=false
+				if not bom: continue
+				var tp1:=p.ray(Vector3(face.x,y0+14.,face.z)-nd*1.1,Vector3.DOWN,13.,1); if tp1.is_empty() or absf(tp1.position.y-topo_.position.y)>.12: continue
+				if not p.livre_em(topo_.position-nd*.1+Vector3.UP*.05,1.7): continue
+				var pe_:Vector3=face+nd*.17; var gp:=p.ray(Vector3(pe_.x,y0+1.,pe_.z)+nd*.3,Vector3.DOWN,1.6,1); if gp.is_empty() or not p.livre_em(gp.position+nd*.55+Vector3.UP*.05,1.7): continue
+				ach.append([pe_.x,gp.position.y,pe_.z,atan2(nd.x,nd.z),topo_.position.y-gp.position.y,n])
+		if ach: conta[n]=conta.get(n,0)+1; var e:Array=ach[(int(absf(o.x))+int(absf(o.z)))%ach.size()]; R.append(e); print("ESCADA %s %s h %.2f"%[n,Vector3(e[0],e[1],e[2]).snapped(Vector3.ONE*.1),e[4]])
+	var f:=FileAccess.open("res://w/escadas.json",FileAccess.WRITE); f.store_string(JSON.stringify(R)); f.close(); print("ESCADAS ",R.size()," ",conta)

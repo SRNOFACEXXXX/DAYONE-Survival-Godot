@@ -4,7 +4,7 @@ var args:={}
 var tx:={}; var mats:={}; var sh:={}; var meshes:={}
 var lt:Texture2D; var lm:Texture2D; var hm:Texture2D; var ct:Texture2D; var gm:Texture2D; var nm:Texture2D
 var world:World; var player:Player; var hud:HUD
-const CFG0:={"pers":"quantum","sens":0.22,"vol":0.8,"vamb":0.8,"vpas":0.8,"varm":0.8,"escala":1.0,"fov":80.0,"tela":true,"vsync":true,"fps":0,"mfps":false,"qual":2,"auto":true,"aa":1,"nit":0.0,"arvores":40.0,"capim":45.0,"capd":1.0,"dist":1.0,"det":1.0,"part":1.0,
+const CFG0:={"pers":"elias","elenco":1,"sens":0.22,"vol":0.8,"vamb":0.8,"vpas":0.8,"varm":0.8,"escala":1.0,"fov":80.0,"tela":true,"vsync":true,"fps":0,"mfps":false,"qual":2,"auto":true,"aa":1,"nit":0.0,"arvores":40.0,"capim":45.0,"capd":1.0,"dist":1.0,"det":1.0,"part":1.0,
 "luz":0,"hora_para":false,"nevoa":1.0,"vento":1.0,"bri":1.0,"cont":1.0,"sat":1.0,"temp":0.0,"vin":0.0,"grao":0.0}
 var cfg:=CFG0.duplicate()
 var adm:={"vida":false,"mun":false,"folego":false,"vel":20.}
@@ -54,6 +54,7 @@ func _ready():
 	var f:=ConfigFile.new()
 	if f.load("user://cfg.ini")==OK:
 		for k in cfg: cfg[k]=f.get_value("c",k,cfg[k])
+		if not f.has_section_key("c","elenco"): cfg.pers=CFG0.pers # 2.4: personagem principal novo; quem já tinha configuração salva também recebe
 	if args.has("neutro"): for k in ["nevoa","vento","bri","cont","sat","temp","vin","grao","nit"]: cfg[k]=CFG0[k] # testes de luz com os ajustes de fábrica
 	canais(); monta_tela(); dyn=2 if cfg.auto else 0; rgpu=0.; apply_cfg()
 const CANAL:={"vamb":"Ambiente","vpas":"Corpo","varm":"Armas"}
@@ -202,7 +203,7 @@ func mat(n:String,kind:String,cut:=false)->ShaderMaterial:
 	if n=="glass": m.set_shader_parameter("glass",1.)
 	elif SOLID.has(n): m.set_shader_parameter("solid",1.); m.set_shader_parameter("col",SOLID[n][0]); m.set_shader_parameter("gloss",SOLID[n][1])
 	else: m.set_shader_parameter("ta",tex(n+"_a")); m.set_shader_parameter("tn",tex(n+"_n"))
-	if n in ["sv_pele","q_corpo","q_cabeca","jaq_cabeca","moca_pele","moca_cabeca","faz_pele"]: m.set_shader_parameter("sss",1.)
+	if n in ["sv_pele","q_corpo","q_cabeca","jaq_cabeca","moca_pele","moca_cabeca","faz_pele","eli_mao","eli_cabeca","eli_peito"]: m.set_shader_parameter("sss",1.)
 	if n.begins_with("plaster") and kind=="tile": m.set_shader_parameter("reboco",1.)
 	if n in ["lamp_1","lamp_2"]: m.set_shader_parameter("lume",6. if n=="lamp_1" else .35)
 	if VELHO.has(n): m.set_shader_parameter("velho",VELHO[n])
@@ -220,6 +221,9 @@ func mat(n:String,kind:String,cut:=false)->ShaderMaterial:
 	mats[k]=m; return m
 func mesh(p:String)->Mesh:
 	if meshes.has(p): return meshes[p]
+	if not ResourceLoader.exists(p): # cópia pública sem este modelo: um triângulo enterrado no lugar, e o resto do mundo monta
+		var v:=ArrayMesh.new(); var A:=[]; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX]=PackedVector3Array([Vector3(0,-4,0),Vector3(.2,-4,0),Vector3(0,-4,.2)]); A[Mesh.ARRAY_NORMAL]=PackedVector3Array([Vector3.UP,Vector3.UP,Vector3.UP]); A[Mesh.ARRAY_TEX_UV]=PackedVector2Array([Vector2.ZERO,Vector2.ZERO,Vector2.ZERO])
+		v.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,A); var sm:=ShaderMaterial.new(); sm.resource_name="falta"; v.surface_set_material(0,sm); v.set_meta("ok",1); meshes[p]=v; print("FALTA ",p); return v
 	var s:Node=load(p).instantiate(); var r:Mesh=null
 	for c in s.find_children("*","MeshInstance3D",true,false): r=c.mesh; break
 	s.free()

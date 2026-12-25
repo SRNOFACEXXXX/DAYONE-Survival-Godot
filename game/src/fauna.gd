@@ -42,7 +42,7 @@ func chao(s:Vector3)->float: # só terra firme sem construção, objeto nem barr
 	return y if r and absf(r.position.y-y)<.25 else -999.
 func poe(k:String,s:Vector3,yaw:float)->Dictionary:
 	var o:Node3D=cena[k].instantiate(); add_child(o); o.global_position=s; var ap:AnimationPlayer=o.find_children("*","AnimationPlayer",true,false)[0]; ap.playback_default_blend_time=.28
-	for m:MeshInstance3D in o.find_children("*","MeshInstance3D",true,false): m.set_surface_override_material(0,G.mat("f_fauna_"+k,"pele",k in ["corvo","gaviao","raposa"])); m.cast_shadow=0; m.extra_cull_margin=.6; m.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+	for m:MeshInstance3D in o.find_children("*","MeshInstance3D",true,false): var mp:ShaderMaterial=G.mat("f_fauna_"+k,"pele",k in ["corvo","gaviao","raposa"]); mp.set_shader_parameter("pelo",0. if k in ["corvo","gaviao"] else 1.); m.set_surface_override_material(0,mp); m.cast_shadow=0; m.extra_cull_margin=.6; m.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for a in ap.get_animation_list(): ap.get_animation(a).loop_mode=Animation.LOOP_LINEAR
 	o.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if not ritmo.has(k) and not B[k].has("alt"): ritmo[k]=mede(o,ap)

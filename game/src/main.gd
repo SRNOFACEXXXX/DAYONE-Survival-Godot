@@ -138,7 +138,7 @@ func finish():
 	playing=false; mcam.global_transform=p.cam.global_transform; clear(); mcam.make_current(); outro=1.; hud.open("fim"); hud.fade=1.
 var outro:=0.
 func mk_rain():
-	var q:=QuadMesh.new(); q.size=Vector2(.012,.62); var x:=[]; var r:=RandomNumberGenerator.new(); for i in 420: x.append(Transform3D(Basis(),Vector3(r.randf(),r.randf(),r.randf())))
+	var q:=QuadMesh.new(); q.size=Vector2(.012,.62); var x:=[]; var r:=RandomNumberGenerator.new(); for i in 900: x.append(Transform3D(Basis(),Vector3(r.randf(),r.randf(),r.randf())))
 	var m:=ShaderMaterial.new(); m.shader=G.shader("rain"); m.render_priority=110; q.material=m; rainm=w.mm(q,x,[],self); rainm.custom_aabb=AABB(Vector3(-900,-900,-900),Vector3(1800,1800,1800)); rainm.visible=false
 func env_at(hr:float)->Array:
 	var K:=[[0.,"noite"],[5.2,"noite"],[6.6,"manha"],[9.2,"dia"],[15.5,"dia"],[17.6,"tarde"],[19.8,"noite"],[24.,"noite"]]

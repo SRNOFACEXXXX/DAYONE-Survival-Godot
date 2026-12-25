@@ -37,3 +37,7 @@ Reprovou em um item: corrige ou não entra. "Melhor que antes" não é aprovaç�
 - [x] Montanhas: serra larga, com neve/rocha e névoa em camadas (fp_vale, fp_serraria). As nossas são picos pontudos e chapados.
 - [x] (tecla B troca o conjunto) Personagem: nas refs tem mochila, luva, colete, chapéu. O nosso só tem roupa básica (nascer básico está certo; faltam as peças).
 - [x] Quartel: barracas (faltam galpões) de lona verde-escura em fila (tp_base), no lugar do hangar bege.
+
+## Movimento (2.4)
+- [ ] Mudou corpo, roupa, arma ou clipe? `costas.sh` nos quatro, `saque.sh` nas três armas, `cercas.sh`, `pulos.sh`, `mov.sh`, `maos.sh`.
+- Reprova: arma dentro do corpo, junta que gira mais de ~60° num quadro ao guardar ou sacar, pé fora do chão, câmera dentro do corpo.

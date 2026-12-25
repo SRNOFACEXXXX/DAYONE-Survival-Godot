@@ -3,7 +3,9 @@ class_name Horde extends Node3D
 const POOL:=13; const NEAR:=62.; const FAR:=78.
 var all:Array[Dictionary]=[]; var pool:Array[Zombie]=[]; var t:=0.; var wave:=0.; var wave_n:=0; var rng:=RandomNumberGenerator.new(); var tr:=0.
 func _ready():
-	G.horde=self; for i in POOL: var z:=Zombie.new([0,1,2,1,0,2,1,2,0,1,2,1,2][i]); add_child(z); z.sleep(); pool.append(z)
+	G.horde=self
+	if not ResourceLoader.exists("res://a/char/civil.glb") or not ResourceLoader.exists("res://a/char/soldado.glb"): return
+	for i in POOL: var z:=Zombie.new([0,1,2,1,0,2,1,2,0,1,2,1,2][i]); add_child(z); z.sleep(); pool.append(z)
 func mk(p:Vector3,st:="vaga",run:=-1.)->Dictionary:
 	return {"p":p,"hp":randf_range(85,125),"st":st,"run":randf()<(.14 if run<0. else run),"esc":randf_range(.94,1.06),"k":randi()%3,"dead":false}
 func populate(n:int=78):

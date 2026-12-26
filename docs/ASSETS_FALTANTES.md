@@ -20,7 +20,7 @@ Página: https://www.fab.com/listings/fcb951be-af2e-402f-96d7-2e190e27121b
 ## Animações do Fab (lista em docs/CREDITOS.md)
 
 
-`game/w/mov_fazendeiro_fab.bin` · `game/w/mov_jaqueta_fab.bin` · `game/w/mov_moca_fab.bin` · `game/w/mov_quantum_fab.bin`
+`game/w/mov_fazendeiro_fab.bin` · `game/w/mov_jaqueta_fab.bin` · `game/w/mov_moca_fab.bin` · `game/w/mov_quantum_fab.bin` · `game/w/mov_vigia_fab.bin`
 
 ## Modern Female Character (Alpen wolf)
 
@@ -40,12 +40,22 @@ Página: https://www.fab.com/listings/8e200050-3158-4762-b297-f785b5b1533d
 ## Quantum Modular Character (Free Sample)
 Página: https://www.fab.com/listings/8e200050-3158-4762-b297-f785b5b1533d
 
-`game/a/char/quantum.glb` · `game/a/tex/q_bone__a.png` · `game/a/tex/q_bone__n.png` · `game/a/tex/q_cabeca_a.png` · `game/a/tex/q_cabeca_n.png` · `game/a/tex/q_calca_a.png` · `game/a/tex/q_calca_n.png` · `game/a/tex/q_camisa_a.png` · `game/a/tex/q_camisa_n.png` · `game/a/tex/q_cilio_a.png` · `game/a/tex/q_cilio_n.png` · `game/a/tex/q_corpo_a.png` · `game/a/tex/q_corpo_n.png` · `game/a/tex/q_luva_a.png` · `game/a/tex/q_luva_n.png` · `game/a/tex/q_olho_a.png` · `game/a/tex/q_olho_n.png` · `game/w/anim_quantum.json`
+`game/a/char/quantum.glb` · `game/a/tex/q_bone__a.png` · `game/a/tex/q_bone__n.png` · `game/a/tex/q_cabeca_a.png` · `game/a/tex/q_cabeca_n.png` · `game/a/tex/q_calca_a.png` · `game/a/tex/q_calca_n.png` · `game/a/tex/q_camisa_a.png` · `game/a/tex/q_camisa_n.png` · `game/a/tex/q_cilio_a.png` · `game/a/tex/q_cilio_n.png` · `game/a/tex/q_corpo_a.png` · `game/a/tex/q_corpo_n.png` · `game/a/tex/q_equip_a.png` · `game/a/tex/q_equip_n.png` · `game/a/tex/q_luva_a.png` · `game/a/tex/q_luva_n.png` · `game/a/tex/q_olho_a.png` · `game/a/tex/q_olho_n.png` · `game/a/tex/q_placa_a.png` · `game/a/tex/q_placa_n.png` · `game/w/als_quantum.bin` · `game/w/anim_quantum.json` · `game/w/pega_quantum.json`
 
 ## Soviet Assault Rifle
 Página: https://www.fab.com/listings/d14e05e8-553a-409a-8df0-7c9a8d2c69f4
 
 `game/a/arma/ak.glb` · `game/a/tex/arma_ak_a.png` · `game/a/tex/arma_ak_n.png`
+
+## Advanced Locomotion System V4 (movimento da 2.5)
+Página: https://www.fab.com/listings/ef9651a4-fb55-4866-a2d9-1b38b028f9c7
+
+`game/w/als_vigia.bin`
+
+## Tecidos escaneados da roupa (Megascans)
+
+
+`game/a/tex/dt_algodao.png` · `game/a/tex/dt_couro.png` · `game/a/tex/dt_la.png` · `game/a/tex/dt_lona.png` · `game/a/tex/dt_sarja.png`
 
 ## Mosin Nagant M91
 Página: https://www.fab.com/listings/4aeb2e44-19e6-47a7-ab20-5a6a26221544

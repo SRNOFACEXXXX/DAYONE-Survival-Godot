@@ -23,7 +23,7 @@ def esqueleto(H): # H: nome -> ponto da junta
 def pesos(o,W,rg): # W[i]={osso:peso}
     o.vertex_groups.clear(); G={}
     for i,w in enumerate(W):
-        w=sorted(w.items(),key=lambda t:-t[1])[:4]; s=sum(x for _,x in w) or 1
+        w=sorted(((k,x) for k,x in w.items() if x>1e-4),key=lambda t:-t[1])[:4]; s=sum(x for _,x in w) or 1
         for n,x in w or [('pelvis',1)]:
             if n not in G: G[n]=o.vertex_groups.new(name=n)
             G[n].add([i],x/s,'REPLACE')
@@ -239,3 +239,111 @@ if N=='elias': # soldado da 2a guerra (Patromes, CC-BY) sem capacete, fuzil nem 
     H['lowerarm_twist_01_l']=(H['lowerarm_l']+H['hand_l'])/2; H['lowerarm_twist_01_r']=(H['lowerarm_r']+H['hand_r'])/2; print('falta',[n for n in PAI if n not in H]); rg=esqueleto(H)
     for o,W,n in R2: pesos(o,W,rg); acaba(o,n); pesos(o,le_pesos(o,lambda x:x) if len(W)!=len(o.data.vertices) else W,rg)
     grava('elias',rg)
+def punho_manga(co,bra,W,A,B,s): # manga justa, centrada no antebraço, com punho de malha que acaba antes da junta: a mão dobra sem rasgar nem abrir o tecido
+    ab=B-A; lg=np.linalg.norm(ab); u=ab/lg; t=(co-A)@u/lg; k=(t>-.05)&(np.sign(co[:,0])==np.sign(A[0]))&(bra>.5)&(np.linalg.norm(co-A-np.outer(t*lg,u),axis=1)<.12); T=t[k]; r=co[k]-A-np.outer(T*lg,u); te=np.quantile(T,.995); g=np.linspace(0,te,30); c=[]; m=[]
+    for x in g:
+        w=np.exp(-((T-x)/.05)**2); c.append((r*w[:,None]).sum(0)/w.sum())
+    c=np.array(c); C_=np.stack([np.interp(T,g,c[:,i]) for i in range(3)],1); r2=r-C_; rn=np.linalg.norm(r2,axis=1)
+    for x in g: w=np.exp(-((T-x)/.05)**2); m.append((rn*w).sum()/w.sum())
+    M=np.interp(T,g,m); q=np.clip((T+.05)/.45,0,1); q=q*q*(3-2*q); alvo=np.interp(T/te,[0,.35,.62,.80,.86,1],[.050,.046,.041,.0365,.0335,.0335]); solto=np.interp(T/te,[0,.6,.82,1],[1,.85,.35,.22]) # solto: quanto da dobra sobra
+    rn2=alvo+(rn-M)*solto*alvo/np.maximum(M,.02); f=rn2/np.maximum(rn,.004); novo=r2*f[:,None]+C_*.15*np.clip(1-T/te,0,1)[:,None]; r=r*(1-q)[:,None]+novo*q[:,None]; tn=np.where(T>.5,.5+(T-.5)*(.955-.5)/(te-.5),T)
+    co[k]=A+np.outer(tn*lg,u)+r; print('MANGA',s,'fim',round(float(te),2),'raio antes',np.round(m[::6],3))
+    for i,x in zip(np.nonzero(k)[0],tn):
+        h_=f'hand_{s}'; w=W[i]
+        if h_ in w: w[f'lowerarm_{s}']=w.get(f'lowerarm_{s}',0)+w.pop(h_)
+        for z in [z for z in w if z[-2:]=='_'+s and z.split('_')[0] in('thumb','index','middle','ring','pinky')]: w[f'lowerarm_{s}']=w.get(f'lowerarm_{s}',0)+w.pop(z)
+def estica_luva(o,H): # a luva original acaba na junta; aqui ela sobe 6 cm por dentro da manga
+    bm=bmesh.new(); bm.from_mesh(o.data)
+    for s in 'lr':
+        A,B=H[f'lowerarm_{s}'],H[f'hand_{s}']; u=(B-A).normalized(); sg=1 if A.x>0 else -1; ra_=lambda v:(v.co-B-u*(v.co-B).dot(u)).length; an=[v for v in bm.verts if v.co.x*sg>0 and (v.co-B).dot(u)<.022]; me_=sorted(ra_(v) for v in an)[int(len(an)*.75)]; tampa=[f for f in bm.faces if all(v.co.x*sg>0 and (v.co-B).dot(u)<.03 for v in f.verts) and abs(f.normal.dot(u))>.75]; print('LUVA tampa',s,len(an),round(me_,4),len(tampa)); bmesh.ops.delete(bm,geom=tampa,context='FACES')
+        ed=[e for e in bm.edges if e.is_boundary and all(v.co.x*sg>0 and (v.co-B).dot(u)<.045 for v in e.verts)]; print('LUVA borda',s,len(ed))
+        base=[(v.co-B).dot(u) for e in ed for v in e.verts]; b0=sum(base)/len(base)
+        for d,ra in((.010,.0275),(.022,.0270),(.036,.0275),(.050,.0285),(.064,.0290)):
+            g=bmesh.ops.extrude_edge_only(bm,edges=ed)['geom']; ed=[x for x in g if isinstance(x,bmesh.types.BMEdge) and x.is_boundary and all(v in set(y for y in g if isinstance(y,bmesh.types.BMVert)) for v in x.verts)]
+            for v in {v for e in ed for v in e.verts}: r=v.co-B; r=r-u*r.dot(u); k=min(d/.022,1.); v.co=B+u*(b0-d)+r.normalized()*(r.length*(1-k)+ra*k)
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free()
+def dobra(o,W,n,H): # dobras de verdade na malha, tiradas da normal do autor (tools/relevo_tecido.py); manga mais justa do cotovelo ao punho
+    h=np.load(X+'alt_roupa.npy'); S=h.shape[0]; me=o.data; nv=len(me.vertices); uv=np.zeros(len(me.loops)*2,np.float32); me.uv_layers.active.data.foreach_get('uv',uv); uv=uv.reshape(-1,2); vi=np.zeros(len(me.loops),int); me.loops.foreach_get('vertex_index',vi)
+    x=np.clip(uv[:,0]*S,0,S-1).astype(int); y=np.clip((1-uv[:,1])*S,0,S-1).astype(int); q=h[y,x]; q[np.abs(q)>.013]=0; ct=np.bincount(vi,minlength=nv); d=np.bincount(vi,q,nv)/np.maximum(ct,1)
+    a=np.full((nv,2),9.); b=np.full((nv,2),-9.); np.minimum.at(a,vi,uv); np.maximum.at(b,vi,uv); d[(b-a).max(1)>.004]=0 # emenda do molde: sem degrau
+    e=np.zeros(len(me.edges)*2,int); me.edges.foreach_get('vertices',e); e=e.reshape(-1,2); g=np.bincount(e.ravel(),minlength=nv); m=(np.bincount(e[:,0],d[e[:,1]],nv)+np.bincount(e[:,1],d[e[:,0]],nv))/np.maximum(g,1); d=d*.6+m*.4
+    bra=np.array([sum(x for k,x in w.items() if k[:5] in('upper','lower','hand_')) for w in W]); teto=np.where(bra>.6,.0045,0.) if n=='vig_jaqueta' else np.full(nv,.0035); d=np.clip(d*.85-(.0005 if n=='vig_jaqueta' else 0),-.007,teto)
+    no=np.zeros(nv*3); me.vertices.foreach_get('normal',no); co=np.zeros(nv*3); me.vertices.foreach_get('co',co); co=co.reshape(-1,3)+no.reshape(-1,3)*d[:,None]
+    if n=='vig_jaqueta':
+        for s in 'lr':
+            punho_manga(co,bra,W,np.array(H[f'lowerarm_{s}']),np.array(H[f'hand_{s}']),s)
+    me.vertices.foreach_set('co',co.ravel()); me.update(); print('DOBRA',n,nv,'mm',(np.percentile(d,[2,50,98])*1000).round(1))
+if N=='vigia': # sobrevivente (Military tactical suit, DanlyVostok, CC-BY): boné, balaclava, jaqueta, colete, bolsas, luvas e botas; sem fone, emblema nem cotoveleira
+    import glob
+    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=glob.glob(R+'/src_assets/dl/danly/x/source/*/*.fbx')[0],use_anim=False); r=next(o for o in D.objects if o.type=='ARMATURE'); par={b.name:b.parent.name if b.parent else None for b in r.data.bones}; K=.905; T=Matrix.Scale(K,4); OY,OZ=-.0785,1.706
+    J={b.name.replace('mixamorig:',''):T@r.matrix_world@b.head_local for b in r.data.bones}; M={'Hips':'pelvis','Spine':'spine_01','Spine1':'spine_02','Spine2':'spine_03','Neck':'neck_01','Head':'head'}
+    for s,S in(('l','Left'),('r','Right')):
+        M.update({S+a:f'{b}_{s}' for a,b in dict(Shoulder='clavicle',Arm='upperarm',ForeArm='lowerarm',Hand='hand',UpLeg='thigh',Leg='calf',Foot='foot',ToeBase='ball').items()})
+        for a,f in(('Thumb','thumb'),('Index','index'),('Middle','middle'),('Ring','ring'),('Pinky','pinky')):
+            for i in(1,2,3): M[f'{S}Hand{a}{i}']=f'{f}_0{i}_{s}'
+    def mp(n):
+        while n and n.replace('mixamorig:','') not in M: n=par.get(n)
+        return M[n.replace('mixamorig:','')] if n else 'pelvis'
+    H={b:J[a].copy() for a,b in M.items()}
+    for s in 'lr':
+        H[f'lowerarm_twist_01_{s}']=(H[f'lowerarm_{s}']+H[f'hand_{s}'])/2; PAI.update({f'upperarm_twist_01_{s}':f'upperarm_{s}',f'upperarm_twist_02_{s}':f'upperarm_{s}'}) # ombro: a torção do braço se reparte em três, a manga não afina
+        for k_,f_ in((1,.02),(2,.40)): H[f'upperarm_twist_0{k_}_{s}']=H[f'upperarm_{s}'].lerp(H[f'lowerarm_{s}'],f_)
+    PC={'Cap':('vig_bone',1),'Mil_R5_Ch_Head':('vig_rosto',0),'Mil_R5_Eye':('vig_olho',0),'Mil_Suit_R5':('vig_jaqueta',1),'Mil_Suit_R5.001':('vig_calca',1),'Mil_Suit_R5.002':('vig_bota',1),'Mil_Suit_R5__Plate':('vig_colete',0),'Mil_Suit_R5_Gloves':('vig_luva',1),'Mil_Suit_R5_Head':('vig_touca',1),'Mil_Suit_R5_Pads_Leg':('vig_joelho',0),'Mil_Suit_R5_Puches':('vig_bolsa',0),'Mil_Suit_R5_Puches.001':('vig_cinto',0),'Mil_Suit_R5_Puches.002':('vig_pochete',0)}
+    L=[]; Z={}
+    for k,(n,sub) in PC.items():
+        o=D.objects[k]; print('PC',n,[u.name+('*' if u.active_render else '') for u in o.data.uv_layers],[g.name for g in o.vertex_groups][:8],[m.type for m in o.modifiers]); o.modifiers.clear(); o.shape_key_clear() if o.data.shape_keys else None
+        for u in [u.name for u in o.data.uv_layers if not u.active_render]: o.data.uv_layers.remove(o.data.uv_layers[u])
+        if sub: # mais malha: dobra de braço, joelho e dedo sem quina
+            m=o.modifiers.new('s','SUBSURF'); m.levels=2 if n in('vig_jaqueta','vig_calca') else 1; m.boundary_smooth='PRESERVE_CORNERS'; C.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='s')
+        L.append((o,n))
+    assenta([o for o,_ in L],T); rg=None; R2=[]
+    ro,ol=D.objects['Mil_R5_Ch_Head'],D.objects['Mil_R5_Eye']; cx=sum(v.co.x for v in ol.data.vertices)/len(ol.data.vertices); ol.data.transform(Matrix.Translation((-cx,0,0))) # o autor deixou os olhos ao lado da cabeça
+    for s_ in(1,-1):
+        ox=[v.co for v in ol.data.vertices if v.co.x*s_>0]; ce=Vector([(min(c[i] for c in ox)+max(c[i] for c in ox))/2 for i in range(3)]); av=[v.co for v in ro.data.vertices if (v.co.x-ce.x)**2+(v.co.z-ce.z)**2<.019**2]; print('OLHO',s_,ce,'raio',max(c.z for c in ox)-ce.z,'pálpebra y',[round(f(c.y for c in av),4) for f in(min,max)],len(av))
+        for v in ol.data.vertices:
+            if v.co.x*s_>0: v.co.x+=.0315*s_-ce.x; v.co.y+=OY-ce.y; v.co.z+=OZ-ce.z
+    bm=bmesh.new(); jo=D.objects['Mil_Suit_R5_Pads_Leg']; bm.from_mesh(jo.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.x<0],context='VERTS'); bm.to_mesh(jo.data); bm.free() # uma joelheira só: equipamento catado
+    for k,fora in(('Mil_Suit_R5_Puches',lambda v,g:v.co.z<.93),('Mil_Suit_R5_Puches.002',lambda v,g:g in('Left_Pouch.2','Right_Pouch.2'))): # coldre da coxa e bolsas do lado saem: era ali que a mão batia
+        o=D.objects[k]; gn=[g.name for g in o.vertex_groups]; mau={v.index for v in o.data.vertices if fora(v,gn[max(v.groups,key=lambda g:g.weight).group] if v.groups else '')}; bm=bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm,geom=[bm.verts[i] for i in mau],context='VERTS'); bm.to_mesh(o.data); bm.free(); print('OK tirou',k,len(mau),'sobra',len(o.data.vertices))
+    for o in(ro,ol): # rosto e olho ganham textura própria: recorte do atlas
+        d=o.data.uv_layers.active.data; u=np.array([l.uv for l in d]); a_,b_=u.min(0)-.004,u.max(0)+.004; Z[('rosto' if o is ro else 'olho')+'_rec']=np.array([a_,b_]); [setattr(l,'uv',((l.uv[0]-a_[0])/(b_[0]-a_[0]),(l.uv[1]-a_[1])/(b_[1]-a_[1]))) for l in d]
+    estica_luva(D.objects['Mil_Suit_R5_Gloves'],H)
+    for o,n in L:
+        W=le_pesos(o,mp) if o.vertex_groups else [{'head':1.} for _ in o.data.vertices]
+        if n=='vig_olho': cx=sum(v.co.x for v in o.data.vertices)/len(W); print('olho',cx,[[round(f(v.co[i] for v in o.data.vertices),3) for i in range(3)] for f in(min,max)])
+        if n in('vig_jaqueta','vig_calca'): # junta mais larga: dobra sem amassar
+            viz=[[] for _ in W]
+            for e in o.data.edges: a,b=e.vertices; viz[a].append(b); viz[b].append(a)
+            for _ in range(8):
+                N2=[]
+                for w,q in zip(W,viz):
+                    s={k:x*.5 for k,x in w.items()}
+                    for j in q:
+                        for k,x in W[j].items(): s[k]=s.get(k,0)+x*.5/len(q)
+                    N2.append(s if q else w)
+                W=N2
+        if n in('vig_jaqueta','vig_calca'): dobra(o,W,n,H)
+        if n=='vig_luva': # atrás da junta a luva fica no antebraço
+            for v,w in zip(o.data.vertices,W):
+                s='l' if v.co.x>0 else 'r'; a,b=H[f'lowerarm_{s}'],H[f'hand_{s}']; d=(v.co-b).dot((b-a).normalized())
+                if d<.022: q=min(max((d+.024)/.046,0),1); q=q*q*(3-2*q); t_=sum(w.values()) or 1; [w.__setitem__(z,w[z]/t_*q) for z in list(w)]; w[f'lowerarm_twist_01_{s}']=w.get(f'lowerarm_twist_01_{s}',0)+1-q
+        if n=='vig_calca': from mathutils.kdtree import KDTree; kc=KDTree(len(W)); [kc.insert(v.co,i) for i,v in enumerate(o.data.vertices)]; kc.balance(); Wc=W
+        if n=='vig_joelho': # joelheira costurada na calça: dobra junto com o pano, sem descolar
+            W=[]
+            for v in o.data.vertices:
+                w={}
+                for _,i,d in kc.find_n(v.co,10):
+                    for b_,x in Wc[i].items(): w[b_]=w.get(b_,0)+x/(d+.01)
+                t_=sum(w.values()); W.append({b_:x/t_ for b_,x in w.items()})
+        for v,w in zip(o.data.vertices,W): # torção do punho repartida pelo antebraço
+            for s in 'lr':
+                x=w.get(f'lowerarm_{s}',0)
+                if x: a,b=H[f'lowerarm_{s}'],H[f'hand_{s}']; t=min(max((v.co-a).dot(b-a)/(b-a).length_squared,0),1); q=min(max((t-.2)/.6,0),1); w[f'lowerarm_{s}']=x*(1-q); w[f'lowerarm_twist_01_{s}']=w.get(f'lowerarm_twist_01_{s}',0)+x*q
+                x=w.get(f'upperarm_{s}',0)
+                if x:
+                    a,b=H[f'upperarm_{s}'],H[f'lowerarm_{s}']; t=min(max((v.co-a).dot(b-a)/(b-a).length_squared,0),1); q0=1-min(max((t-.10)/.32,0),1); q2=min(max((t-.45)/.35,0),1); w[f'upperarm_{s}']=x*q2; w[f'upperarm_twist_01_{s}']=x*q0; w[f'upperarm_twist_02_{s}']=x*(1-q0-q2)
+        R2.append((o,W,n)); m=o.data; m.calc_loop_triangles(); Z[n+'_uv']=np.array([[m.uv_layers.active.data[l].uv[:] for l in t.loops] for t in m.loop_triangles],np.float32); Z[n+'_p']=np.array([[m.vertices[v].co[:] for v in t.vertices] for t in m.loop_triangles],np.float32)
+        ar3=np.linalg.norm(np.cross(Z[n+'_p'][:,1]-Z[n+'_p'][:,0],Z[n+'_p'][:,2]-Z[n+'_p'][:,0]),axis=1); d1,d2=Z[n+'_uv'][:,1]-Z[n+'_uv'][:,0],Z[n+'_uv'][:,2]-Z[n+'_uv'][:,0]; aru=np.abs(d1[:,0]*d2[:,1]-d1[:,1]*d2[:,0]); ok=aru>1e-9; print('METROS por UV',n,round(float(np.median(np.sqrt(ar3[ok]/aru[ok]))),2),'p10/p90',[round(float(x),2) for x in np.percentile(np.sqrt(ar3[ok]/aru[ok]),[10,90])],'uv',Z[n+'_uv'].min().round(2),Z[n+'_uv'].max().round(2))
+    np.savez_compressed(X+'vig.npz',**Z); print('falta',[n for n in PAI if n not in H]); rg=esqueleto(H)
+    for o,W,n in R2: pesos(o,W,rg); acaba(o,n); pesos(o,W,rg)
+    grava('vigia',rg)

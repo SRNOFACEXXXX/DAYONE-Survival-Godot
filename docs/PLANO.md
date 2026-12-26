@@ -196,3 +196,37 @@ Falta: colete/luvas/chapéu do Fab (colete CC-BY: 7f8dfc3f-4915-462b-90d6-d28d75
 - Arma guardada: presa ao tronco (`spine_03`), folga medida na roupa de cada personagem (`mede_costas`). Conferir com `tools/costas.sh` e `tools/saque.sh`.
 - `tools/interior.py` é o único que grava `interior.json` (o 8º valor de cada vão é obrigatório).
 - Tecla lida só com `is_physical_key_pressed` perde toque rápido a 20 FPS: usar também o evento.
+
+## 2.4.1 (25/12/2026) — personagem único
+- `vigia` é o único personagem (`ORDEM` em `corpo.gd`). Refazer: `bl_pers.py` → `bl_q_anim.py` → `mov_clips.py` → `pers_tex.py` → `importa_rapido.sh`.
+- Roupa com trama escaneada repetida por cima do atlas (`PANO` em `g.gd`, `td/det/det_n` em `pele.gdshaderinc`).
+- Sombra do corpo: malhas achatadas no plano do chão (`sombra_sol`, `sombra.gdshader`, estêncil para não somar). Custa cerca de 1 ms.
+- A luz do chão era zero embaixo das calçadas e o personagem ficava preto ao sol: `tools/lm_calcada.py`, rodar depois de `lm_merge.py`.
+- Coldre de couro feito por código (`faz_coldre`).
+- Conferir: `giros.sh` (pernas), `revista.sh` (parado, degrau), `quadros.sh` (roteiro livre).
+
+## Troca de texturas por escaneadas do Fab (pedido por voz, 25/12/2026; depois da 2.4.1)
+1. Chão (1024 hoje, `g_*`): asfalto, terra, mata, grama, rocha, areia.
+2. Paredes e pisos repetidos (512 a 1024): `brick conc plaster plaster_crk plaster_in plaster_old pwood floor_c floor_t floor_w metal metal_blue shutter`.
+3. Troncos (512): `fir_bark palm_bark`, `isl*_bark`.
+4. Objetos de 512 com desenho próprio (`barrel crate sofa bed desk` e outros): não dá para trocar só a textura; somar trama escaneada (`td/det`) ou trocar a peça inteira.
+Regras: medir FPS e memória antes e depois; conferir repetição de longe; a versão pública fica com a textura livre atual.
+
+## 2.4.1 — onde parou (25/12/2026)
+Feito em game/ (compila; fotos conferidas pelo operador, falta o revisor):
+- braços fora do colete: `mede_perfil`/`fura`/`fura_braco` em corpo.gd medem o tronco vestido; `custo_b` desvia o cotovelo e `empurra` leva a arma para a frente.
+- ombro no saque: ossos `upperarm_twist_01/02` em bl_pers.py + `reparte()` em corpo.gd.
+- deitado: pernas mais baixas em `prono()` (bl_q_anim.py), cotovelo no chão em `custo_b`, arma mais baixa em `arma_fora`.
+- sombra: folga de 5 cm na profundidade (sombra.gdshader) e stencil em pele/pelecut (não pinta o corpo).
+- olhar para baixo: corte da gola menor quando a câmera aponta para o chão (pele.gdshaderinc).
+Provas: tools/bracos.sh, ombro.sh, deitado.sh, baixo.sh.
+Conhecido, leve: de costas para a escada (-335.42 461.3) o calcanhar fica no ar.
+Falta: 1) revisor separado; 2) rótulo "2.4.1 beta" em hud.gd:111, fotos novas, leiame.py, cópia pública sem Fab Standard (dt_*, mov_vigia_fab.bin), testar e enviar no ramo v2.4.1; 3) texturas do Fab: tools/tiles_troca.py fab, comparar e medir FPS.
+
+## 2.5 (25/12/2026) — movimento, mãos e personagem refeitos (absorve a 2.4.1, que não foi publicada)
+- Dobras: `relevo_tecido.py` (altura a partir da normal) → `bl_pers.py` (malha) e `pers_tex.py` (sombra da dobra). Rodar o Blender antes da textura, nunca ao mesmo tempo: os dois usam `vig.npz`.
+- Principal: Quantum (`ORDEM` em corpo.gd, `CFG0.pers` em g.gd). Quem já tinha configuração salva recebe a troca uma vez (`pv` no cfg.ini). Sem o arquivo do Quantum, entra o vigia.
+- Revólver com uma mão: poses Pistol 1H do ALS; a esquerda só entra na recarga.
+- Testes: sempre 11 h, sem chuva e no Ultra (`novo` em auto.gd); a janela de teste não recebe o mouse nem o teclado do dono.
+- Quantum: `bl_quantum.py` → `bl_q_anim.py -- quantum` → `mov_clips.py` → `als_clips.py` → `pega.py` → `q_tex.py`.
+- Depois: texturas do Fab no mapa (`tiles_troca.py fab`), criatura, labirinto.

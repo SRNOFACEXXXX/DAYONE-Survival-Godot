@@ -19,9 +19,11 @@ func espaco(w:Vector3,shift:bool)->bool: # cerca na frente: transpõe | Shift + 
 	if shift and w.length()>.2 and p.folego>14. and p.bt<=0. and p.position.y>-.4: return rola(w)
 	return false
 func rola(w:Vector3)->bool:
-	var d:=w.normalized(); var ang:=wrapf(atan2(-d.x,-d.z)-p.yaw,-PI,PI); var s:=posmod(roundi(ang/(PI*.25)),8); var n:=cl().nome("rola_"+SETOR[s]); if n=="": return false
-	var gir:=0. if n=="rola_l" else s*PI*.25; if gir>PI: gir-=TAU
+	var d:=w.normalized(); var ang:=wrapf(atan2(-d.x,-d.z)-p.yaw,-PI,PI); var s:=posmod(roundi(ang/(PI*.25)),8); var n:=cl().nome("rola_"+SETOR[s]); if p.corpo.als and cl().C.has("als_rola"): n="als_rola"
+	if n=="": return false
+	var gir:=0. if n in ["rola_l","als_rola"] else s*PI*.25; if gir>PI: gir-=TAU
 	modo="rola"; clipe=n; dirw=d; v0=maxf(p.hs,1.6); t=.10 if v0>2.4 else 0.; rumo=atan2(-d.x,-d.z)-gir; if n=="rola_l": t=.30
+	if n=="als_rola": t=.16
 	p.folego-=13.; p.salto=.35; p.say("pulo",-15.); p.corpo.mov(n,t,.16); p.ads=0.; return true
 func fis_rola(dt:float,w:Vector3)->void:
 	var C:=cl(); var D:float=C.dur(clipe); var rit:=lerpf(1.02,1.18,smoothstep(2.,4.5,v0)); t+=dt*rit; var u:=clampf(t/D,0.,1.); var quer_v:=minf(w.length(),4.6)
@@ -127,7 +129,7 @@ func quadro(dt:float):
 	c.esc_k=c.esc_k if c.degrau else move_toward(c.esc_k,0.,dt*5.)
 	var cp:="parede_e" if lado>0. else "parede" # de costas na parede, olhando para a ponta livre
 	if modo=="" and capa_k>.05 and capa and not(p.ads>.02 or p.aponta>.3) and cl().nome(cp)!="": c.mov(cp,G.tm,.4)
-	elif modo=="" and quieto>7. and cl().nome("espera")!="": c.mov("espera",quieto-7.,.9) # parado e de mãos livres: relaxa, troca o peso de perna
+	elif modo=="" and false and quieto>7. and cl().nome("espera")!="": c.mov("espera",quieto-7.,.9) # parado e de mãos livres: relaxa, troca o peso de perna
 	elif modo=="" and c.mov_n=="espera": c.mov("",0.,.35)
 	elif modo=="" and c.mov_n.begins_with("parede"): c.mov("",0.,.3)
 	c.porta_k=0. if porta_t<0. else Player.pulso(porta_t,.0,.26,.62,1.05); c.porta_p=porta_p

@@ -44,11 +44,20 @@ Agachado andando nas 8 direções e sentado com arma (Modern Gun Shooting, aec2f
 
 ## Garimpo no Fab (25/12/2026): 153 anúncios gratuitos lidos
 **Melhores avaliados que não dá para usar aqui**
-- Dono não permite uso com IA: MoCap Online (64c53af0), Free Animation Library (481ef75b), Game Animation Sample da Epic (880e319a) e cópias (259f8545), Lyra (ada3c1dd), Advanced Locomotion System (d366bdfa), 7bf0a63b, e6de87b1.
+- Dono não permite uso com IA: MoCap Online (64c53af0), Free Animation Library (481ef75b), Game Animation Sample da Epic (880e319a) e cópias (259f8545), Lyra (ada3c1dd), uma cópia do Advanced Locomotion System (d366bdfa; o original, ef9651a4, permite), 7bf0a63b, e6de87b1.
 - Só em formato do Unreal: ActorCore (4776b9fa), RamsterZ (9319491d), First Person Rifle (ceee0b8a), AKS74U (75e66639), escada (b195889b), portas (db51ee37), poses de dedo (270419de), MC Sample (fba58a40), mortes (5aab4fdc).
 - Origem duvidosa: 1700 animações (509f8c0a, tem material do projeto da Epic dentro) e 29247b68.
 **Guardar arma nas costas:** nenhum pacote gratuito com fbx tem esse movimento. Foi feito aqui, por trajeto e braço calculado.
 
 **Segunda rodada, todos os movimentos:** 45 buscas, 127 anúncios, 63 liberados e com fbx ou glb. Entrou `espera`. O Run like hell chegou a entrar como corrida de ferido, mas saiu: o tronco ficava torto. O `sprint` atual ganhou do Run like hell na comparação (tronco e braços mais firmes).
 
-**Elenco (25/12/2026):** Elias é o principal. Os dois de jaqueta (davi, jaqueta) saíram do menu a pedido do usuário. Refazer um personagem: `tools/refaz_pers.sh nome`. Conferir armas nas costas: `tools/costas.sh nome`.
+**Elenco (25/12/2026, 2.4.1):** um personagem só, `vigia` (Sketchfab, CC-BY). Elias e os outros foram reprovados pelo dono e saíram do menu. Refazer um personagem: `tools/refaz_pers.sh nome`. Conferir armas nas costas: `tools/costas.sh nome`.
+
+## Base de movimento da 2.5: Advanced Locomotion System V4
+- Fonte: Advanced Locomotion System V4, Longmire Locomotion (Fab ef9651a4, na biblioteca do dono, uso com IA permitido). Arquivos lidos sem o Unreal: `tools/uasset.py` → `tools/als_npz.py` → `tools/als_clips.py <personagem>` → `game/w/als_<personagem>.bin`. Não vai para o repositório público; sem ele o jogo usa a mistura antiga.
+- `game/src/als.gd`: mistura de seis direções, agachado, poses de arma calma/pronta/mira e varredura de mira por ângulo. O pacote inteiro está em uso (pedido do dono, 25/12/2026): trote e disparada, braços da corrida com fuzil, paradas pelo pé de apoio, girar no lugar em pé, pulo andando e correndo pelo pé de apoio, queda, chegada leve e pesada, rolamento, subir 1 m e 2 m, levantar, fuzil M4A1 e pistola com uma mão.
+- O ALS não tem: pular cerca fina, deitar e rastejar, nadar, escada de mão. Esses seguem com os clipes do Fab já citados acima.
+- Girar: o corpo segue o clipe do ALS e os pés seguem `planta()`; só com o clipe as canelas chegavam a 4 cm uma da outra. Agachado, só `planta()`.
+- `tools/pega.py <personagem> [arma] -f folha.jpg`: fecha os dedos na arma até encostar → `game/w/pega_<personagem>.json`.
+- Provas: `tools/armas.sh`, `vibra.sh` (tremida), `pesc.sh` (ombro e pescoço), `ombros.sh`, `perto.sh`; `P=quantum` troca o personagem.
+- Lição: `if a: x; if b: y; return` numa linha só em GDScript põe o `return` dentro do segundo `if`. Isso resolvia o braço duas vezes em quadros alternados e fazia a mão tremer.

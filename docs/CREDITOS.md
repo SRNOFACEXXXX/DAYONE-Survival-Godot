@@ -90,3 +90,9 @@ Reduzidos, reassados ou recortados para o jogo.
 - 59 Crowd Idle Motion capture animations, Vernac Studios: CC-BY, https://www.fab.com/listings/420af4f1-6471-4a4c-a459-75cbbe1dd366 (recortado e adaptado)
 - WWII British Soldier, Patromes: CC-BY, https://www.fab.com/listings/fcb951be-af2e-402f-96d7-2e190e27121b (corpo, casaco, calça e botas do Elias; sem capacete, fuzil e insígnias; recolorido, barba pintada, gorro feito aqui). O corpo base é do Character Creator: fica fora do repositório público por cautela.
 - Disparos novos: Free Firearm Sound Library, CC0. Passos refeitos com as mesmas gravações da lista "Sons de passo".
+
+## Versão 2.4.1 (2026-12-25)
+- Personagem principal: "Military tactical suit (LowPolyGameReady)", DanlyVostok: CC-BY 4.0, https://sketchfab.com/3d-models/ef698ce36b1545a78ce592dd3db4c7ed (alterado: sem fone, cotoveleiras, coldre de coxa e uma joelheira; malha subdividida, olhos recolocados, recolorido, novos pesos de movimento; coldre e bandoleira feitos aqui)
+- Tecidos escaneados aplicados na roupa, Quixel Megascans, Fab Standard, fora do repositório público (`game/a/tex/dt_*.png`; sem eles a roupa aparece sem a trama fina): Cotton Twill Gray (b69fccb7), Cotton Plain Weave Green (fe3e060a), Military Trenches Sandbag Canvas (b57f711b), Leather Full Grain Brown (e54015f4), Wool Plain Weave Dark Brown (b9ad9534)
+- Movimento e poses de arma da 2.5: Advanced Locomotion System V4, Longmire Locomotion: Fab, https://www.fab.com/listings/ef9651a4-fb55-4866-a2d9-1b38b028f9c7 (convertido e adaptado; arquivos fora do repositório público)
+- Segundo personagem: Quantum Modular Character (Free Sample), Quantum Assets: Fab Standard, arquivos fora do repositório público. Colete com textura feita aqui

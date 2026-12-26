@@ -5,14 +5,17 @@ func key(k:Key,d:bool): var e:=InputEventKey.new(); e.physical_keycode=k; e.keyc
 func mb(b:int,d:bool): var e:=InputEventMouseButton.new(); e.button_index=b; e.pressed=d; e.position=get_viewport().get_mouse_position(); e.global_position=e.position; Input.parse_input_event(e)
 func rato(p:Vector2,r:Vector2): var e:=InputEventMouseMotion.new(); e.position=p; e.global_position=p; e.relative=r; Input.parse_input_event(e)
 func mbp(p:Vector2,d:bool): var e:=InputEventMouseButton.new(); e.button_index=1; e.pressed=d; e.position=p; e.global_position=p; Input.parse_input_event(e)
-func _ready(): process_mode=PROCESS_MODE_ALWAYS; run()
+func _ready(): # a janela de teste não recebe o mouse nem o teclado de quem está usando o computador
+	process_mode=PROCESS_MODE_ALWAYS; DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true); DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH,true); run()
 func wait(s:float): await get_tree().create_timer(s,true).timeout
 func run():
 	for c in G.args.auto.replace("_"," ").split(";"):
 		var a:PackedStringArray=c.strip_edges().split(" ",false); var p:Player=G.player
 		if a.is_empty(): continue
 		match a[0]:
-			"novo": m.start(false); await wait(.3)
+			"novo": # testes sempre de dia e no Ultra (pedido do dono); "qual" e "hora" no roteiro mudam
+				m.start(false); G.cfg.luz=0; G.cfg.hora_para=true; m.hour=11.; m.rain=0.; m.rain_to=0.; if not G.args.has("qual"): G.qualidade(3); G.cfg.auto=false; G.dyn=0; G.escala(1.)
+				await wait(.3)
 			"cont": m.start(true); await wait(.3)
 			"espera": await wait(float(a[1]))
 			"tp": p.global_position=Vector3(float(a[1]),m.w.floor_y(Vector3(float(a[1]),m.w.h(float(a[1]),float(a[2])),float(a[2])))+.05,float(a[2])); p.reset_physics_interpolation(); p.velocity=Vector3.ZERO; p.deitado=0.; p.landv=0.; if a.size()>3: p.yaw=deg_to_rad(float(a[3])); p.byaw=p.yaw; p.pit=deg_to_rad(float(a[4]))
@@ -70,10 +73,15 @@ func run():
 					await RenderingServer.frame_post_draw; var g:=get_viewport().get_texture().get_image(); g.resize(480,270,Image.INTERPOLATE_BILINEAR); im.append(g); p.yaw=y0+sin(k*.09)*.9; await get_tree().process_frame
 				key(KEY_W,false); key(KEY_SHIFT,false); DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://").path_join("../shots/pisca"))
 				for k in im.size(): im[k].save_png(ProjectSettings.globalize_path("res://").path_join("../shots/pisca/%s_%02d.png"%[a[1],k]))
-			"filme": p.filme=Vector3(deg_to_rad(float(a[1])),float(a[2]),float(a[3]) if a.size()>3 else 1.1); p.third=float(a[2])>0.
+			"filme": p.filme=Vector3(deg_to_rad(float(a[1])),float(a[2]),float(a[3]) if a.size()>3 else 1.1); p.third=float(a[2])>0.; p.filme_y=float(a[4]) if a.size()>4 else .95
 			"folha": await folha(a[1],int(a[2]),float(a[3]))
+			"balas": p.guns[p.cur]=int(a[1])
+			"punho": print("PUNHO %s %s d %.0f e %.0f"%[p.corpo.quem,p.cur,p.corpo.punho_ang("r"),p.corpo.punho_ang("l")]," antebraço na arma d ",p.corpo.ante("r")," e ",p.corpo.ante("l"))
 			"pe": await pe(a[1],float(a[2]))
+			"pernas": await pernas(a[1],float(a[2]))
+			"junto": gira(float(a[1]),float(a[2])); await pernas("%s %s em %s"%[a[3],a[1],a[2]],float(a[2])+.6) # gira e mede ao mesmo tempo
 			"treme": await treme(a[1],float(a[2]))
+			"vibra": await vibra(a[1],float(a[2]))
 			"aa": G.suaviza(a[1])
 			"qual": G.qualidade(int(a[1])); G.cfg.fov=80.; if a.size()>2: G.cfg.auto=false; G.escala(1.)
 			"gpu": # custo médio da placa em N segundos parado
@@ -154,6 +162,17 @@ func folha(n:String,q:int,ps:float): # quadros seguidos do corpo numa folha só
 		while Time.get_ticks_usec()-t0<k*ps*1e6: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; var g:=get_viewport().get_texture().get_image(); g.convert(Image.FORMAT_RGB8); var s:=g.get_size(); g=g if fp else g.get_region(Rect2i(s.x/2-int(s.y*.3167),0,int(s.y*.6333),s.y)); g.resize(lg,300 if not fp else 214,Image.INTERPOLATE_BILINEAR); f.blit_rect(g,Rect2i(Vector2i.ZERO,g.get_size()),Vector2i(k*190,0) if not fp else Vector2i(k%4*380,k/4*214))
 	f.save_png(ProjectSettings.globalize_path("res://").path_join("../shots/%s.png"%n))
+func pernas(n:String,sec:float): # joelho (dobra e lado), distância entre as pernas, torção do pé e altura da sola
+	var c:Corpo=G.player.corpo; var t0:=Time.get_ticks_usec(); var dob:=[]; var tras:=0; var dm:=9.; var tor:=0.; var so:=[]; var q:=0; var gj:=0.; var ga:={}
+	while Time.get_ticks_usec()-t0<sec*1e6:
+		await RenderingServer.frame_post_draw; q+=1; var J:={}
+		for s in ["l","r"]:
+			var h:=c.mundo("thigh_"+s).origin; var k:=c.mundo("calf_"+s).origin; var f:=c.mundo("foot_"+s).origin; var b:=c.mundo("ball_"+s).origin; J[s]=[h,k,f,b]; dob.append(rad_to_deg((k-h).angle_to(f-k))); var d:=(f-h).normalized(); var pr:=k-h; pr-=d*pr.dot(d); var tf:=b-f; tf-=d*tf.dot(d)
+			if pr.dot(tf.normalized())<0.: tras+=1
+			var by:=-c.global_basis.z; tor=maxf(tor,rad_to_deg(Vector2(by.x,by.z).angle_to(Vector2(b.x-f.x,b.z-f.z)))); so.append(b.y-c.chao); var bk:Quaternion=c.sk.get_bone_pose_rotation(c.ix["calf_"+s]); if ga.has(s): gj=maxf(gj,rad_to_deg(ga[s].angle_to(bk)))
+			ga[s]=bk
+		for u in 5: for v in 5: dm=minf(dm,(J.l[1] as Vector3).lerp(J.l[2],u/4.).distance_to((J.r[1] as Vector3).lerp(J.r[2],v/4.)))
+	dob.sort(); so.sort(); print("PERNAS %s q %d | joelho dobra min %.0f med %.0f max %.0f | para trás %d | pernas a %.2f m | pé torcido %.0f° | ponta %.3f..%.3f | maior giro do joelho num quadro %.0f°"%[n,q,dob[0],dob[dob.size()/2],dob[-1],tras,dm,tor,so[0],so[-1],gj])
 func pe(n:String,sec:float): # quanto o pé de apoio escorrega (m/s) e solavanco do quadril (m/s²)
 	var p:Player=G.player; var L:=[]; var t0:=Time.get_ticks_usec()
 	while Time.get_ticks_usec()-t0<sec*1e6: await RenderingServer.frame_post_draw; L.append([Time.get_ticks_usec()/1e6,p.corpo.mundo("ball_l").origin,p.corpo.mundo("ball_r").origin,p.corpo.mundo("pelvis").origin,p.hs,wrapf(p.yaw-p.byaw,-PI,PI),p.get_global_transform_interpolated().origin.y])
@@ -240,6 +259,22 @@ func treme(n:String,sec:float): # tremor da câmera e da arma, quadro a quadro, 
 		for k in 4: A[k]+=e[k]/(L.size()-2.); M[k]=maxf(M[k],e[k])
 	print("TREME %s câmera %.2f/%.2f mm giro %.3f/%.3f° arma %.2f/%.2f mm corpo %.2f/%.2f mm (média/pior por quadro) n %d"%[n,A[0]*1000,M[0]*1000,rad_to_deg(A[1]),rad_to_deg(M[1]),A[2]*1000,M[2]*1000,A[3]*1000,M[3]*1000,L.size()])
 
+func vibra(n:String,sec:float): # tremida que foto não mostra: vaivém de um quadro para o outro (o ponto volta em vez de seguir). mm de vaivém médio/pior e % de quadros que voltam
+	var p:Player=G.player; var c:Corpo=p.corpo; var t0:=Time.get_ticks_usec(); var L:={}; var q:=0; var ks:={}
+	while Time.get_ticks_usec()-t0<sec*1e6:
+		await RenderingServer.frame_post_draw; q+=1; var ref:=(p.cam.global_transform if not p.third else Transform3D(Basis(Vector3.UP,p.byaw),p.corpo.global_position)).affine_inverse(); var A:=c.arma.global_transform.orthonormalized().affine_inverse() if c.arma else ref
+		var V:={"arma":ref*(c.arma.global_transform*Vector3(0,0,-.3)) if c.arma else Vector3.ZERO,"cabeca":ref*c.mundo("head").origin,"ombro_l":ref*c.mundo("upperarm_l").origin,"ombro_r":ref*c.mundo("upperarm_r").origin,"_om":Vector3((c.tronco_b().affine_inverse()*c.mundo("upperarm_r").origin).y,(c.tronco_b().affine_inverse()*c.mundo("upperarm_l").origin).y,rad_to_deg((c.mundo("spine_03").basis.orthonormalized().inverse()*c.mundo("head").basis.orthonormalized()).get_rotation_quaternion().angle_to((c.rest.spine_03.basis.orthonormalized().inverse()*c.rest.head.basis.orthonormalized()).get_rotation_quaternion()))),"p.desliza":Vector3(c.desliza,0,0),"p.empurra":Vector3(c.empurra,0,0),"p.puxa":Vector3(c.puxa,0,0)}
+		for s in ["l","r"]: V["mao_"+s]=A*c.mundo("hand_"+s).origin; V["punho_"+s]=A*(c.mundo("hand_"+s)*Vector3(0,.08,0)); V["dedo_"+s]=A*c.mundo("middle_03_"+s).origin; V["polegar_"+s]=A*c.mundo("thumb_03_"+s).origin; V["cotov_"+s]=ref*c.mundo("lowerarm_"+s).origin; V["giro_"+s]=Vector3(c.giro_c[s]*.1,0,0)
+		for k in V: if not L.has(k): L[k]=[]
+		for k in V: L[k].append(V[k])
+	var R:=[]; var ov_:Array=L["_om"]; L.erase("_om"); var mn:Vector3=ov_[0]; var mx_:Vector3=ov_[0]
+	for v in ov_: mn=mn.min(v); mx_=mx_.max(v)
+	print("VIBRA    ombro no tronco: direito %.1f..%.1f cm, esquerdo %.1f..%.1f cm | cabeça contra o peito %.0f..%.0f°"%[mn.x*100.,mx_.x*100.,mn.y*100.,mx_.y*100.,mn.z,mx_.z])
+	for k in L:
+		var so:=0.; var mx:=0.; var vo:=0
+		for i in range(2,L[k].size()): var a:Vector3=L[k][i-1]-L[k][i-2]; var b:Vector3=L[k][i]-L[k][i-1]; if a.dot(b)<0.: var e:=minf(a.length(),b.length()); so+=e; mx=maxf(mx,e); vo+=int(e>.0004)
+		so/=maxf(L[k].size()-2,1); if mx>.0004: R.append("%s %.2f/%.1f %d%%"%[k,so*1000.,mx*1000.,int(100.*vo/maxf(L[k].size()-2,1))])
+	print("VIBRA %s (%d q) "%[n,q],"liso" if R.is_empty() else " | ".join(R))
 var mf:=0
 func maos(n:String,sec:float): # vigia as mãos quadro a quadro: giro brusco, torção do antebraço, punho dobrado demais, mão colada na câmera; guarda foto do pior quadro
 	var p:Player=G.player; var c:Corpo=p.corpo; var t0:=Time.get_ticks_usec(); var ant:={}; var R:={"l":[0.,0.,0.,9.],"r":[0.,0.,0.,9.]}; var pior:=0.; var im:Image; var q:=""

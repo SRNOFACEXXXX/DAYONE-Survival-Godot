@@ -4,7 +4,7 @@ var args:={}
 var tx:={}; var mats:={}; var sh:={}; var meshes:={}
 var lt:Texture2D; var lm:Texture2D; var hm:Texture2D; var ct:Texture2D; var gm:Texture2D; var nm:Texture2D
 var world:World; var player:Player; var hud:HUD
-const CFG0:={"pers":"elias","elenco":1,"sens":0.22,"vol":0.8,"vamb":0.8,"vpas":0.8,"varm":0.8,"escala":1.0,"fov":80.0,"tela":true,"vsync":true,"fps":0,"mfps":false,"qual":2,"auto":true,"aa":1,"nit":0.0,"arvores":40.0,"capim":45.0,"capd":1.0,"dist":1.0,"det":1.0,"part":1.0,
+const CFG0:={"pers":"quantum","elenco":1,"sens":0.22,"vol":0.8,"vamb":0.8,"vpas":0.8,"varm":0.8,"escala":1.0,"fov":80.0,"tela":true,"vsync":true,"fps":0,"mfps":false,"qual":2,"auto":true,"aa":1,"nit":0.0,"arvores":40.0,"capim":45.0,"capd":1.0,"dist":1.0,"det":1.0,"part":1.0,
 "luz":0,"hora_para":false,"nevoa":1.0,"vento":1.0,"bri":1.0,"cont":1.0,"sat":1.0,"temp":0.0,"vin":0.0,"grao":0.0}
 var cfg:=CFG0.duplicate()
 var adm:={"vida":false,"mun":false,"folego":false,"vel":20.}
@@ -46,7 +46,7 @@ func skin(root:Node3D,alt:=""):
 			m.set_surface_override_material(i,mat(q,"prop"))
 var bmat:ShaderMaterial
 func blob(o:Node3D):
-	if not bmat: bmat=ShaderMaterial.new(); bmat.shader=shader("blob")
+	if not bmat: bmat=ShaderMaterial.new(); bmat.shader=shader("blob"); bmat.render_priority=5
 	var e:=MeshInstance3D.new(); var p:=PlaneMesh.new(); p.size=Vector2(1.5,1.5); e.mesh=p; e.material_override=bmat; e.position.y=.05; e.cast_shadow=0; o.add_child(e)
 func _ready():
 	process_mode=PROCESS_MODE_ALWAYS
@@ -54,7 +54,7 @@ func _ready():
 	var f:=ConfigFile.new()
 	if f.load("user://cfg.ini")==OK:
 		for k in cfg: cfg[k]=f.get_value("c",k,cfg[k])
-		if not f.has_section_key("c","elenco"): cfg.pers=CFG0.pers # 2.4: personagem principal novo; quem já tinha configuração salva também recebe
+		if int(f.get_value("c","pv",0))<25: cfg.pers=CFG0.pers # 2.5: o Quantum entra uma vez como principal para quem já tinha configuração; depois vale a escolha do menu
 	if args.has("neutro"): for k in ["nevoa","vento","bri","cont","sat","temp","vin","grao","nit"]: cfg[k]=CFG0[k] # testes de luz com os ajustes de fábrica
 	canais(); monta_tela(); dyn=2 if cfg.auto else 0; rgpu=0.; apply_cfg()
 const CANAL:={"vamb":"Ambiente","vpas":"Corpo","varm":"Armas"}
@@ -65,6 +65,7 @@ func canal(n:String)->StringName: return &"Corpo" if n.begins_with("passo") or n
 func save_cfg():
 	var f:=ConfigFile.new()
 	for k in cfg: f.set_value("c",k,cfg[k])
+	f.set_value("c","pv",25)
 	f.save("user://cfg_teste.ini" if args.has("auto") else "user://cfg.ini") # os testes não mexem na configuração do jogador
 func apply_cfg():
 	for k in ["vol","vamb","vpas","varm","vsync","tela","fps","aa","escala","nit"]: aplica(k)
@@ -190,20 +191,26 @@ func shader(n:String)->Shader:
 	if not sh.has(n): sh[n]=load("res://s/%s.gdshader"%n)
 	return sh[n]
 const SOLID:={"rubber":[Color(.13,.13,.13),.9],"trim":[Color(.15,.15,.155),.7],"lens":[Color(.86,.86,.82),.15],"tail":[Color(.5,.06,.05),.2],"plate":[Color(.8,.8,.78),.5],"tw_r":[Color(.62,.17,.12),.7],"tw_w":[Color(.8,.79,.76),.7],"dish":[Color(.78,.78,.76),.6]}
+const PANO:={"vig_jaqueta":["vig_roupa","algodao",8.8,.8],"vig_calca":["vig_roupa","sarja",3.3,.9],"vig_bota":["vig_roupa","couro",3.7,.9],"vig_luva":["vig_roupa","couro",2.4,.9],"vig_colete":["vig_colete","algodao",4.,.9],"vig_bolsa":["vig_bolsa","lona",5.2,.6],"vig_cinto":["vig_bolsa","couro",2.2,.8],"vig_pochete":["vig_bolsa","lona",5.2,.6],"vig_bone":["vig_bone","sarja",1.2,.9],"vig_touca":["vig_touca","la",2.6,.9],"q_camisa":["q_camisa","algodao",5.1,.55],"q_calca":["q_calca","sarja",2.2,.6],"q_placa":["q_placa","lona",4.6,.8],"q_equip":["q_equip","lona",5.6,.4],"q_bone_":["q_bone_","sarja",.7,.6]} # peça -> atlas, tecido, repetições, relevo
 const VELHO:={"f_portao_q":.3,"f_c_postoq":.25,"f_hilux":1.,"f_ambulancia":.9,"f_policia":.85,"f_m725":.55,"f_carro_scan":.45,"f_sucata2":.35,"f_onibus":.45,"f_heli":.4} # carros parados há anos
 const TOM:=["f_pescador","f_casebre_0","f_c_tenda","f_verde_3","f_fazenda_0","f_fazenda_1","f_vila_0","f_van","f_esquina_0","f_sorvete_1","f_fabrica_0"] # fachadas que variam de tom por casa
 const CLARO:={"f_cont_a":1.7,"f_cont_b":1.35,"f_tanque":1.45,"f_heli":1.35,"f_mil_bombas":1.6,"f_mil_obus":1.2,"f_caminhao":1.8,"f_sacos":1.5,"f_lapide":1.6,"f_c_tenda":.55,"f_cabana_2":.95,"f_sedan":2.2,"f_van":1.9,"f_hatch":1.8,"f_pickup":1.9,"f_onibus":1.7,"f_pescador":.84,"f_vila_0":.86,"f_hera":2.6,"f_hangar_0":.62,"f_hangar_1":.62,"f_tijolo_1":1.25,"f_tijolo_2":1.25,"f_verde_3":1.2,"f_fazenda_1":.82,"f_vila_3":.8,"f_esquina_0":1.35} # iguala o brilho dos modelos ao resto do mundo
 func mat(n:String,kind:String,cut:=false)->ShaderMaterial:
 	var k:=kind+n
 	if mats.has(k): return mats[k]
-	var m:=ShaderMaterial.new(); m.shader=shader("propmix" if n in ["marcas","avisos"] else kind+"cut" if cut else kind); m.set_shader_parameter("nz",tex("noise_n")); m.set_shader_parameter("lt",lts if lts else lt); m.set_shader_parameter("lm",lm)
+	var m:=ShaderMaterial.new(); m.shader=shader("propmix" if n in ["marcas","avisos"] else kind+"cut" if cut else kind); m.set_shader_parameter("nz",tex("noise_n")); m.set_shader_parameter("lt",lts if lts and kind!="pele" else lt); m.set_shader_parameter("lm",lm)
 	if n.begins_with("int_"): # interior das casas: luz assada por vértice (tools/bl_porta.py)
 		m.set_shader_parameter("interno",1.); n=n.trim_prefix("int_"); m.set_shader_parameter("tinta",1. if n in ["plaster_in","plaster_old"] else 0.)
 		if n=="vidro": m.set_shader_parameter("interno",2.); m.set_shader_parameter("solid",1.); m.set_shader_parameter("col",Color(.8,.85,.88)); mats[k]=m; return m
 	if n=="glass": m.set_shader_parameter("glass",1.)
 	elif SOLID.has(n): m.set_shader_parameter("solid",1.); m.set_shader_parameter("col",SOLID[n][0]); m.set_shader_parameter("gloss",SOLID[n][1])
+	elif PANO.has(n): # roupa: atlas da peça + tecido escaneado repetido por cima
+		var pn:Array=PANO[n]; m.set_shader_parameter("ta",tex(pn[0]+"_a")); m.set_shader_parameter("tn",tex(pn[0]+"_n")); var dt:=tex("dt_"+pn[1])
+		if dt: m.set_shader_parameter("td",dt); m.set_shader_parameter("det",pn[2]); m.set_shader_parameter("det_n",pn[3])
 	else: m.set_shader_parameter("ta",tex(n+"_a")); m.set_shader_parameter("tn",tex(n+"_n"))
-	if n in ["sv_pele","q_corpo","q_cabeca","jaq_cabeca","moca_pele","moca_cabeca","faz_pele","eli_mao","eli_cabeca","eli_peito"]: m.set_shader_parameter("sss",1.)
+	if (cut or n=="hera_p") and tex(n+"_a")==null and not PANO.has(n) and not SOLID.has(n): # recorte sem o arquivo (cópia pública): some, em vez de virar placa branca
+		var vz:=Image.create(1,1,false,Image.FORMAT_RGBA8); m.set_shader_parameter("ta",ImageTexture.create_from_image(vz))
+	if n in ["sv_pele","q_corpo","q_cabeca","jaq_cabeca","moca_pele","moca_cabeca","faz_pele","eli_mao","eli_cabeca","eli_peito","vig_rosto"]: m.set_shader_parameter("sss",1.)
 	if n.begins_with("plaster") and kind=="tile": m.set_shader_parameter("reboco",1.)
 	if n in ["lamp_1","lamp_2"]: m.set_shader_parameter("lume",6. if n=="lamp_1" else .35)
 	if VELHO.has(n): m.set_shader_parameter("velho",VELHO[n])

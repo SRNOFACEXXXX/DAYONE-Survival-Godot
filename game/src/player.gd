@@ -149,7 +149,7 @@ func morto(dt:float): # o corpo cai com o embalo que tinha e a câmera recua par
 		arma_v.y-=9.8*dt; var q:=arma_cai.origin+arma_v*dt; var g:=ray(q+Vector3.UP*.5,Vector3.DOWN,1.2,1); var ch:float=g.position.y+.035 if g else fp.y+.035
 		if q.y<ch: q.y=ch; arma_v=Vector3.ZERO; var f:=-arma_cai.basis.z; f.y=0.; f=f.normalized() if f.length()>.05 else Vector3.FORWARD; var no:Vector3=g.normal if g else Vector3.UP; f=(f-no*f.dot(no)).normalized(); arma_cai.basis=Basis(arma_cai.basis.get_rotation_quaternion().slerp(Basis(no,(-f).cross(no),-f).orthonormalized().get_rotation_quaternion(),1.-exp(-12.*dt)))
 		arma_cai.origin=q; c.alvo=arma_cai
-	c.pose(); var alv:=c.mundo("spine_02").origin; var a:=yaw+morto_t*.10+.5; var k:=smoothstep(0.,1.6,morto_t); var o:=alv+Vector3(sin(a)*2.5,lerpf(.9,1.75,k),cos(a)*2.5)*lerpf(.55,1.,k); var hh:=ray(alv+Vector3.UP*.25,(o-alv).normalized(),(o-alv).length()+.2,1); if hh: o=alv+(o-alv).normalized()*maxf(hh.position.distance_to(alv)-.25,.4)
+	c.tronco_(); c.pose(); var alv:=c.mundo("spine_02").origin; var a:=yaw+morto_t*.10+.5; var k:=smoothstep(0.,1.6,morto_t); var o:=alv+Vector3(sin(a)*2.5,lerpf(.9,1.75,k),cos(a)*2.5)*lerpf(.55,1.,k); var hh:=ray(alv+Vector3.UP*.25,(o-alv).normalized(),(o-alv).length()+.2,1); if hh: o=alv+(o-alv).normalized()*maxf(hh.position.distance_to(alv)-.25,.4)
 	var alvo_:=Transform3D(Basis(),o).looking_at(alv+Vector3.UP*.15); cam.global_transform=cam.global_transform.interpolate_with(alvo_,1.-exp(-(2.2+k*3.+(0. if visto_m else 5.))*dt)); cam.fov=lerpf(cam.fov,62.,1.-exp(-2.*dt)); G.world.follow(cam.global_position)
 var incn:=Vector3.UP
 func ray(o:Vector3,d:Vector3,l:float,mask:int)->Dictionary:
@@ -212,9 +212,9 @@ func _physics_process(dt:float):
 		var alem:=cerca_adiante(w) if run else 0 # correndo para a cerca: espera chegar nela em vez de rolar
 		if alem==1 and not tenta_transpor(w): esp_buf=.22
 		elif trans>0. or mv.espaco(w,shift): esp_buf=0.; return
-	if of and esp_buf>0. and not (run and cerca_adiante(w)==1) and folego>18. and cro<.3 and ads<.3 and deitado<=0. and salto<=0.: esp_buf=0.; velocity.y=3.35; folego-=12; salto=.9; ar_n="pulo_corre" if hs>2.2 else "pulo"; ar_t=0.; ar_v=3.35; ar=1; say("pulo",-13)
+	if of and esp_buf>0. and not (run and cerca_adiante(w)==1) and folego>18. and cro<.3 and ads<.3 and deitado<=0. and salto<=0.: esp_buf=0.; velocity.y=3.35; folego-=12; salto=.9; ar_n="pulo_corre" if hs>2.2 else "pulo"; ar_als=""; ar_t=0.; ar_v=3.35; ar=1; say("pulo",-13)
 	if of and ar==1 and velocity.y<=.01 and ar_t>.12: ar=2; ar_t=0.
-	elif not of and ar==0: solto+=dt; if solto>.22: ar=1; ar_n="pulo"; ar_t=.2; ar_v=2.6
+	elif not of and ar==0: solto+=dt; if solto>.22: ar=1; ar_n="pulo"; ar_als=""; ar_t=.5; ar_v=2.6
 	if of: solto=0.
 	ar_t+=dt
 	salto-=dt
@@ -226,12 +226,12 @@ func _physics_process(dt:float):
 		if vy<-6.5: hurt((-vy-6.5)*13.,global_position)
 	hs=Vector2(velocity.x,velocity.z).length(); acel=acel.lerp((velocity-v_ant)/dt,1.-exp(-9.*dt)); v_ant=velocity
 	folego=clampf(folego+(-(5. if hs<3.6 else 9.5) if run and hs>2.2 else (-7. if prende>.5 else (9. if hs<.4 else 5.)))*dt,0,100)
-	if is_on_floor() and hs>.35:
+	if is_on_floor() and (hs>.35 or corpo.pl_k>.5):
 		if corpo.pisou!=pis:
 			pis=corpo.pisou; ult=(ult+randi_range(1,5))%6; var h:=ray(global_position+Vector3.UP*.3,Vector3.DOWN,.8,1); var s:String=h.collider.get_meta("sup","terra") if h else "terra"
 			if position.y<.05: s="agua"
 			elif s=="terra" and G.world.has_method("mato") and G.world.mato(position)>.35: s="mato"
-			s={"concreto":"pedra","asfalto":"pedra","reboco":"pedra"}.get(s,s); var som:="passo_%s_%d"%[s if s in ["terra","mato","pedra","madeira","metal","agua"] else "pedra",ult+1]; say(som,(-25. if cro>.5 else lerpf(-21.,-11.,clampf(hs/4.7,0,1)))+randf_range(-1.5,1.),randf_range(.95,1.04)*lerpf(.95,1.03,clampf(hs/4.7,0,1))); G.noise(global_position,2. if cro>.5 else 5.+hs*4.)
+			s={"concreto":"pedra","asfalto":"pedra","reboco":"pedra"}.get(s,s); var som:="passo_%s_%d"%[s if s in ["terra","mato","pedra","madeira","metal","agua"] else "pedra",ult+1]; say(som,(-25. if cro>.5 or hs<.35 else lerpf(-21.,-11.,clampf(hs/4.7,0,1)))+randf_range(-1.5,1.),randf_range(.95,1.04)*lerpf(.95,1.03,clampf(hs/4.7,0,1))); G.noise(global_position,2. if cro>.5 else 5.+hs*4.)
 	gasta(dt,run)
 func gasta(dt:float,run:bool): # fome, sede, sangue
 	food=maxf(food-dt*.045,0); agua=maxf(agua-dt*(.10 if run else .06),0)
@@ -239,7 +239,7 @@ func gasta(dt:float,run:bool): # fome, sede, sangue
 	if bleed>0.: hp-=bleed*dt*.8
 	elif food>50. and agua>50.: hp=minf(hp+dt*.12,100)
 	if hp<=0.: die()
-var filme:=Vector3.ZERO # câmera de estúdio (ângulo, distância, altura) para filmar os testes
+var filme_y:=.95; var filme:=Vector3.ZERO # câmera de estúdio (ângulo, distância, altura) para filmar os testes
 var salto:=0.; var re:=false; var virando:=false
 var ar:=0; var ar_t:=0.; var ar_v:=3.35; var ar_n:="pulo"; var ar_p:=0.; var inc_t:=0.; var solto:=0.; var pis:=0 # no ar: 1 subindo/caindo, 2 aterrissando
 var trans:=0.; var tr_t:=0.; var tr_a:=Vector3.ZERO; var tr_b:=Vector3.ZERO; var tr_h:=0.; var tr_sobe:=false; var tr_v:=0.; var tr_c:=Vector3.ZERO; var tr_d:=Vector3.ZERO; var tr_r:=0. # tr_c: face da cerca; tr_d: direção; tr_r: altura
@@ -274,10 +274,14 @@ func tenta_transpor(w:=Vector3.ZERO)->bool: # cerca, mureta, janela baixa: passa
 	return false
 func comeca(p:Vector3,topo:float,sobe:bool,bat:Vector3,d:Vector3)->bool:
 	tr_a=global_position; tr_b=p; tr_h=topo; tr_sobe=sobe; tr_v=hs; tr_c=bat; tr_d=d; tr_r=topo-tr_a.y; trans=(.92 if hs<2. else .72)+maxf(tr_r-.7,0.)*.78; if hs>2.6 and not sobe and tr_r<1.62: trans=clampf(Vector2(p.x-tr_a.x,p.z-tr_a.z).length()/(hs*.96),.46+maxf(tr_r-1.05,0.)*.45,trans) # correndo, a velocidade não cai
+	if sobe and corpo.als: trans=1.12 if tr_r<1.3 else 1.75 # duração do Mantle do ALS
 	tr_y0=yaw; tr_t=0.; folego-=7.+tr_r*6.; salto=.5; ar=0; ar_p=0.; velocity=Vector3.ZERO; say("pulo",-13); return true
+var ar_als:=""; var ar_c:=0.
+func sobe_n()->String: return ("n_mantle_1m_lh" if cur!="" else "n_mantle_1m_rh") if tr_r<1.3 else "n_mantle_2m"
 func transpoe(dt:float): # chega na cerca, apoia a mão, passa a bacia rente ao topo e solta do outro lado
 	tr_t+=dt; var u:=clampf(tr_t/trans,0.,1.); var p:=tr_a; var alto:=smoothstep(.7,1.4,tr_r)
-	if tr_sobe: p.y=lerpf(tr_a.y,tr_b.y,smoothstep(.10,.62,u)); var ex:=smoothstep(.30,.95,u); p.x=lerpf(tr_a.x,tr_b.x,ex); p.z=lerpf(tr_a.z,tr_b.z,ex)
+	if tr_sobe and corpo.als: var sb_:=corpo.als.subida(sobe_n(),u*.92); var fim_:=corpo.als.subida(sobe_n(),.92); p.y=lerpf(tr_a.y,tr_b.y,clampf(sb_.y/fim_.y,0.,1.)); var ex_:=clampf(sb_.x/fim_.x,0.,1.); p.x=lerpf(tr_a.x,tr_b.x,ex_); p.z=lerpf(tr_a.z,tr_b.z,ex_)
+	elif tr_sobe: p.y=lerpf(tr_a.y,tr_b.y,smoothstep(.10,.62,u)); var ex:=smoothstep(.30,.95,u); p.x=lerpf(tr_a.x,tr_b.x,ex); p.z=lerpf(tr_a.z,tr_b.z,ex)
 	else:
 		var pico:=tr_a.y+maxf(tr_r-.72,tr_r*.42); var r1:=lerpf(.42,.52,alto); var q0:=lerpf(.48,.62,alto)
 		p.y=lerpf(tr_a.y,pico,smoothstep(lerpf(0.,.10,alto),r1,u)) if u<q0 else lerpf(pico,tr_b.y,pow(clampf((u-q0)/(.96-q0),0.,1.),1.7))
@@ -312,33 +316,44 @@ func _process(dt:float):
 		var th:=atan2(vl.x,-vl.z); if re and absf(th)<1.35: re=false
 		elif not re and absf(th)>1.85: re=true
 		quadr=clampf(wrapf(th-PI,-PI,PI) if re else th,-lerpf(.80,1.18,smoothstep(1.9,2.4,hs)),lerpf(.80,1.18,smoothstep(1.9,2.4,hs)))*lerpf(1.,.55,cro)*lerpf(1.,.7,ads)
-	var by0:=byaw; var dif:=wrapf(yaw-quadr-byaw,-PI,PI); if hs>.3 or absf(dif)>lerpf(.80,.25,bt) or ads>.3 or (fora and aponta>.3): virando=true
+		if corpo.als: quadr=clampf(th,-.96,.96)*smoothstep(2.0,2.6,hs)*(1.-cro)*(1. if absf(th)<1.05 else 0.) # andando, as pernas já sabem ir em seis direções; correndo na diagonal o quadril vira
+	var by0:=byaw; var dif:=wrapf(yaw-quadr-byaw,-PI,PI); if hs>.3 or absf(dif)>lerpf(.42,.25,bt) or ads>.3 or (fora and aponta>.3): virando=true
 	if absf(dif)<.06: virando=false
 	if virando: byaw+=clampf(dif*(1.-exp(-(9. if hs>.3 else 5.5)*dt)),-7.*dt,7.*dt)
-	if absf(wrapf(yaw-byaw,-PI,PI))>1.25: byaw=yaw-1.25*signf(wrapf(yaw-byaw,-PI,PI))
+	if absf(wrapf(yaw-byaw,-PI,PI))>.95: byaw=yaw-.95*signf(wrapf(yaw-byaw,-PI,PI))
 	var gc:=mv.gira_corpo(); if not is_nan(gc): byaw=lerp_angle(by0,gc,1.-exp(-(13. if mv.modo=="rola" else 7.)*dt)); virando=false
 	dif=wrapf(yaw-byaw,-PI,PI); if not is_nan(gc): dif=0.
 	tron=lerpf(tron,dif,1.-exp(-16.*dt)) if absf(tron-dif)>.12 else dif; dif=tron; var giro:=0. if not is_nan(gc) else wrapf(byaw-by0,-PI,PI)/maxf(dt,.001)
 	var fpos:=get_global_transform_interpolated().origin; if bt>.3:
 		var fr:=Basis(Vector3.UP,byaw)*Vector3.FORWARD; var h1:=ray(fpos+fr*.7+Vector3.UP*.6,Vector3.DOWN,1.4,1); var h2:=ray(fpos-fr*.8+Vector3.UP*.6,Vector3.DOWN,1.4,1); incb=lerpf(incb,atan2(h1.position.y-h2.position.y,1.5) if h1 and h2 else 0.,1.-exp(-8.*dt))
 	else: incb=lerpf(incb,0.,1.-exp(-8.*dt))
-	corpo.bru=smoothstep(.42,.58,bt); var al_:=acel.rotated(Vector3.UP,-byaw); tomba=tomba.lerp(Vector2(clampf(al_.z,-6.,6.)*.018,clampf(-al_.x,-6.,6.)*.022) if is_on_floor() and trans<=0. and bt<=0. and mv.modo=="" else Vector2.ZERO,1.-exp(-6.*dt)) # o corpo se inclina para arrancar, frear e fazer curva
+	corpo.bru=smoothstep(.42,.58,bt); var al_:=acel.rotated(Vector3.UP,-byaw); tomba=tomba.lerp((.45 if corpo.als else 1.)*Vector2(clampf(al_.z,-6.,6.)*.018,clampf(-al_.x,-6.,6.)*.022) if is_on_floor() and trans<=0. and bt<=0. and mv.modo=="" else Vector2.ZERO,1.-exp(-6.*dt)) # o corpo se inclina para arrancar, frear e fazer curva
 	corpo.global_transform=Transform3D(Basis(Vector3.UP,byaw)*Basis(Vector3.RIGHT,incb+tomba.x)*Basis(Vector3.BACK,tomba.y),fpos); var pa:=(pit*.9 if third else maxf(pit*.9,-.22))*(1. if mv.modo=="" else 0.); corpo.pitch=lerpf(corpo.pitch,pa,1.-exp(-14.*dt)) if absf(corpo.pitch-pa)>.15 else pa; corpo.olhar=Vector2(clampf(wrapf(mv.olha.x+(wrapf(yaw-byaw,-PI,PI) if mv.modo=="escada" else 0.),-PI,PI),-1.15,1.15),clampf(mv.olha.y+(pit*.7 if mv.modo=="escada" else 0.),-.6,.6)) if mv.modo in ["","escada"] else corpo.olhar.lerp(Vector2.ZERO,1.-exp(-9.*dt)); corpo.tronco=dif
 	if deitado>0.: corpo.toca("levanta",0.,1.35)
 	else:
-		corpo.anda(velocity.rotated(Vector3.UP,-byaw),smoothstep(0.,1.,cro),giro,dt); var J_:Dictionary=corpo.J; fase=(corpo.fz-.23)*TAU
+		corpo.anda(velocity.rotated(Vector3.UP,-byaw),smoothstep(0.,1.,cro),giro,dt); var J_:Dictionary=corpo.J; fase=(corpo.fz-.23)*TAU; if not J_.has(ar_n) and ar_n!="als": ar_n="pulo"
 		corpo.passa=trans>0. and not tr_sobe; corpo.topo=tr_h; corpo.face=tr_c; corpo.rumo=tr_d; var ua:=clampf(tr_t/maxf(trans,.01),0.,1.)
-		corpo.apoio_k=smoothstep(.04,.20,ua)*(1.-smoothstep(.62,.76,ua)) if trans>0. and tr_r>.55 else 0.
-		if trans>0.: ar_p=move_toward(ar_p,1.,dt*9.); corpo.especial("salta",lerpf(.20,.62,lerpf(ua,smoothstep(.22,1.,ua),smoothstep(.7,1.4,tr_r)))*1.7,ar_p); corpo.passa_k=smoothstep(.20,.42,ua); ar_n="salta"
+		corpo.apoio_k=smoothstep(.04,.20,ua)*(1.-smoothstep(.62,.76,ua)) if trans>0. and tr_r>.55 and not (tr_sobe and corpo.als) else 0.
+		if corpo.als and trans>0. and tr_sobe: ar_p=move_toward(ar_p,1.,dt*8.); corpo.acao_als(sobe_n(),ua*.92,ar_p); ar_n="als"
+		elif corpo.als and ar==1 and trans<=0.: # pulo e queda do ALS; caindo de verdade entra o laço de queda
+			ar_p=move_toward(ar_p,1.,dt*10.); var cai:=smoothstep(.55,.95,ar_t) if ar_n!="queda" else 1.; if ar_als=="": ar_als="n_%s_%s"%["jumprun" if hs>2.2 else "jumpwalk","lf" if corpo.fz<.5 else "rf"]
+			corpo.acao_als(ar_als,clampf((ar_t+.05)/1.667,0.,1.),ar_p,"n_fallloop_fast" if velocity.y<-7. else "n_fallloop",fposmod(ar_t,1.),cai); ar_c=velocity.y
+		elif corpo.als and ar==2 and trans<=0.:
+			ar_als=""; ar_p=move_toward(ar_p,0.,dt*(4.2 if hs>1. else 2.4)); corpo.acao_als("n_land_heavy" if ar_c<-6. else "n_land_light",clampf(.10+ar_t/1.1667,0.,1.),smoothstep(0.,1.,ar_p)); if ar_p<=0.: ar=0; ar_n="pulo"; corpo.especial("pulo",0.,0.)
+		elif corpo.als and corpo.als.ac_n!="" and trans<=0. and bt<=0.:
+			ar_p=move_toward(ar_p,0.,dt*4.5); corpo.acao_als(corpo.als.ac_n,1.,smoothstep(0.,1.,ar_p))
+			if ar_p<=0.: ar_n="pulo"; corpo.especial("pulo",0.,0.)
+		elif trans>0.: ar_p=move_toward(ar_p,1.,dt*9.); corpo.especial("salta",lerpf(.20,.62,lerpf(ua,smoothstep(.22,1.,ua),smoothstep(.7,1.4,tr_r)))*1.7,ar_p); corpo.passa_k=smoothstep(.20,.42,ua); ar_n="salta"
 		elif ar==1: ar_p=move_toward(ar_p,1.,dt*10.); var u:=clampf((ar_v-velocity.y)/(2.*ar_v),0.,1.05); corpo.especial(ar_n,lerpf(J_[ar_n].sai-.04,J_[ar_n].cai,u) if ar_n!="salta" else 1.05,ar_p)
 		elif ar==2: ar_p=move_toward(ar_p,0.,dt*(4.5 if hs>1. else 2.8)); corpo.especial(ar_n,J_[ar_n].cai+ar_t*1.1,smoothstep(0.,1.,ar_p)); ar=0 if ar_p<=0. else 2
 		elif bt>0. and bt<1.: ar_p=0.; ar_n="pulo"; corpo.especial("deita",(1.-smoothstep(0.,1.,bt)*.97)*float(J_.deita.dur),pulso(bt,0.,.16,.80,1.))
 		else: ar_p=move_toward(ar_p,0.,dt*4.); corpo.especial(ar_n,1.05+.2*(1.-ar_p) if ar_n=="salta" else float(J_[ar_n].cai),smoothstep(0.,1.,ar_p))
 		corpo.chao=fpos.y; corpo.no_chao=move_toward(corpo.no_chao,1. if is_on_floor() and trans<=0. and position.y>-.5 and bt<=0. and mv.modo=="" else 0.,dt*7.)
-	corpo.passo(dt); incl=incl.lerp(Vector2(acel.rotated(Vector3.UP,-yaw).x,acel.rotated(Vector3.UP,-yaw).z),1.-exp(-5.*dt))
+	var sq:=saque() if arm else Vector2(0,1); corpo.saque=sq.x if arm else 0.; corpo.saque_k=sq.y; corpo.pr_q=1. if arm and (not fora or cro>.4 or t_tiro<6. or aponta>.05) else 0.; corpo.mi_q=0. if not arm else (smoothstep(0.,1.,aponta) if fora else smoothstep(0.,1.,ads)); corpo.corre_a=smoothstep(0.,1.,baixa) if arm else 0.
+	corpo.passo(dt); corpo.tronco_(); incl=incl.lerp(Vector2(acel.rotated(Vector3.UP,-yaw).x,acel.rotated(Vector3.UP,-yaw).z),1.-exp(-5.*dt))
 	# olho: altura firme + parte do balanço real da cabeça animada
 	var hd:=corpo.mundo("head").origin-fpos; if cab==Vector3.ZERO: cab=hd
-	cab=cab.lerp(hd,1.-exp(-1.8*dt)); var bal:=(hd-cab)*lerpf(.62,.22,ads); var alt:=lerpf(lerpf(lerpf(1.665,1.12,cro),.40,smoothstep(.12,.92,bt)),1.24,smoothstep(0.,1.,mv.k_agua)); bal*=1.-.6*bt
+	cab=cab.lerp(hd,1.-exp(-1.8*dt)); var bal:=(hd-cab)*lerpf(.62,.22,ads); var alt:=lerpf(lerpf(lerpf(1.665,1.12,cro),.40,smoothstep(.12,.92,bt)),1.24,smoothstep(0.,1.,mv.k_agua)); bal*=(1.-.6*bt)*(.12 if fora else 1.) # de fora a câmera não segue a cabeça: seguia, e parecia que o tronco é que andava embaixo dela
 	var tr:=G.tm; var fad:=clampf(1.-folego/100.,0.,1.); rfase+=dt*(1.5+fad*2.4)*(1.-prende*.85); respira(fad); var resp:=sin(rfase)*(.0022+.0075*fad)*(1.-prende*.9)
 	var b:=Basis.from_euler(Vector3(pit+sin(tr*41.)*.010*shake+sin(fase*2.)*.0022*minf(hs,4.)*(1.-ads*.7)+resp*.35,yaw+cos(tr*33.)*.010*shake+sin(fase)*.0018*minf(hs,4.)*(1.-ads*.7),-incl.x*.0022+sin(fase)*.0035*minf(hs,4.)*(1.-ads)+sin(tr*27.)*.012*shake))
 	if trans>0.: var ut:=sin(clampf(tr_t/trans,0.,1.)*PI); inc_t=lerpf(inc_t,ut,1.-exp(-10.*dt)) # inclina a cabeça ao passar
@@ -355,24 +370,27 @@ func _process(dt:float):
 		var lv:=clampf(absf(mv.inc),0.,1.); ombro=lerpf(ombro,lerpf(.42,(.95 if mv.capa else .7)*signf(mv.inc),lv) if lv>.02 else .42,1.-exp(-7.*dt)); var sol:=clampf(absf(wrapf(mv.olha.x,-PI,PI))/1.2,0.,1.); var o:=olho+bc*Vector3(lerpf(ombro,signf(ombro)*.46,ads)*(1.-sol),.06,0); var back:=lerpf(lerpf(2.3,1.55,lv),1.05,ads)+.35*mv.k_agua; var t:=o+bc.z*back; var h:=ray(olho,(t-olho).normalized(),(t-olho).length()+.2,1); if h: t=olho+(t-olho).normalized()*maxf(h.position.distance_to(olho)-.2,.15)
 		cam.global_transform=Transform3D(bc,t)
 	else: cam.global_transform=Transform3D(bc,olho)
-	if filme.y>0.: var cp:=fpos+Vector3(sin(filme.x)*filme.y,filme.z,cos(filme.x)*filme.y); cam.global_transform=Transform3D(Basis(),cp).looking_at(fpos+Vector3.UP*.95)
+	if filme.y>0.: var cp:=fpos+Vector3(sin(filme.x)*filme.y,filme.z,cos(filme.x)*filme.y); cam.global_transform=Transform3D(Basis(),cp).looking_at(fpos+Vector3.UP*filme_y)
 	corpo.mostra(third or filme.y>0.)
 	if not third and filme.y<=0. and deitado<=0. and mv.modo!="nada": # traz o pescoço para logo atrás da câmera
 		var nk:=corpo.mundo("neck_01").origin; var des:=olho+Basis(Vector3.UP,yaw)*Vector3(0,-.175,.125+maxf(-pit-.25,0.)*.17); var dl:=des-nk; corpo.global_position+=Vector3(dl.x,clampf(dl.y,-.30,.30),dl.z)
+	corpo.pes(dt)
 	if arm:
 		var e:=smoothstep(0.,1.,ads); var m:Vector3=g.mira; var hip:Vector3=g.hip; var q:Vector3=-m; if cur=="revolver": q=Vector3(-m.x,-m.y,-m.z)
 		var an:=Vector3(sin(tr*.9)*.0035+sin(tr*2.3)*.0016,cos(tr*.7)*.0035,0)*(1.+fad*3.5)*(1.-prende*.92)*lerpf(1.,.55,cro)*lerpf(1.6,1.,e); var passo_:=minf(hs,4.)*(1.-e*.72)
 		var p:=hip.lerp(q,e)+pos*lerpf(1.,.8,e)+Vector3(sin(fase)*.0042*passo_-incl.x*.0012,-absf(cos(fase))*.0050*passo_+resp*(.6-e*.35)-landv*.25,incl.y*.0012); var r:=Vector3(ang.x,ang.y,ang.z)+an+Vector3(cos(fase*2.)*.0035*passo_,sin(fase)*.0045*passo_,sin(fase)*.006*passo_-incl.x*.005)
-		r+=Vector3(.015,.045,-.05)*(1.-e); p+=Vector3(.035,.035,-.095)*baixa; r+=Vector3(-.20,.80,.20)*baixa # arma cruzada no peito ao correr
+		r+=Vector3(.015,.045,-.05)*(1.-e); var cu_:=1. if cur=="revolver" else 0.; p+=Vector3(.035,.035,-.095).lerp(Vector3(.045,-.035,.055),cu_)*baixa; r+=(Vector3(-.20,.80,.20) if cur!="mosin" else Vector3(-.24,.40,.12)).lerp(Vector3(-.42,.20,.10),cu_)*baixa; p+=Vector3(.012,-.028,.045)*cu_*(1.-e)*smoothstep(.3,1.6,hs)*(1.-baixa)*(1.-smoothstep(.3,.9,-pit)); var rc_:=pulso(at,0.,.35,adur-.4,adur) if acao=="recarga" else 0.; corpo.junto=cu_*(1.-rc_) # revólver correndo: uma mão só, junto do corpo # arma cruzada no peito ao correr
 		var ax:=apoio(); p+=ax[0]; r+=ax[1]
 		var pv:Vector3=Vector3(0,.03,.12) # gira em torno do ombro/punho
 		var L:=Transform3D(Basis.from_euler(r),p+pv-Basis.from_euler(r)*pv); corpo.alvo=Transform3D(b.orthonormalized(),olho)*L; corpo.ik=1.
-		if fora: corpo.alvo=arma_fora(b,ax,passo_,an)
-		var sq:=saque(); corpo.saque=sq.x; corpo.saque_k=sq.y
+		if fora:
+			if acao=="recarga" and cur=="ak": ax=[Vector3(0,.02,-.045)*pulso(at,0.,.35,adur-.4,adur),ax[1]*.4]
+			if acao=="recarga" and cur=="mosin": ax=[ax[0]*.3+Vector3(0,.02,-.02)*pulso(at,0.,.35,adur-.4,adur),ax[1]*.4]
+			corpo.alvo=arma_fora(b,ax,passo_,an)
 		if acao_k>0.: var ka:=smoothstep(0.,1.,acao_k); corpo.alvo=corpo.alvo.orthonormalized().interpolate_with(corpo.arma_na_mao(),ka); corpo.ik=1.-ka
 		if mv.k_costas>0.: corpo.saque=maxf(corpo.saque,ease_(mv.k_costas)); corpo.saque_k=minf(corpo.saque_k,1.-smoothstep(.72,1.,mv.k_costas))
 	else: corpo.ik=0.; corpo.saque=0.
-	corpo.leva_costas(guns.keys().filter(func(n): return n!=cur and GUN.has(n))); corpo.pes(dt); corpo.pose(); var lun:=arm and cur=="mosin"; G.hud.luneta=smoothstep(.86,1.,ads) if lun and not third else 0.
+	corpo.leva_costas(guns.keys().filter(func(n): return n!=cur and GUN.has(n))); corpo.pose(); var lun:=arm and cur=="mosin"; G.hud.luneta=smoothstep(.86,1.,ads) if lun and not third else 0.
 	if corpo.arma: corpo.arma.visible=G.hud.luneta<.5; corpo.visible=G.hud.luneta<.5 or third
 	else: corpo.visible=true
 	if not third and filme.y<=0. and mv.modo=="rola": corpo.visible=false
@@ -385,24 +403,27 @@ func _process(dt:float):
 	G.world.follow(cam.global_position); interact(dt,olho,-b.z)
 static func pulso(t:float,a:float,b:float,c:float,d:float)->float: return smoothstep(a,b,t)*(1.-smoothstep(c,d,t))
 func apoio()->Array: # deslocamento da arma durante as ações
-	if acao=="recarga": var v:=pulso(at,0.,.35,adur-.4,adur); return [(Vector3(-.03,-.015,.045) if cur!="mosin" else Vector3(-.05,-.075,-.035))*v,Vector3(.20,.12,.34 if cur!="revolver" else -.25)*v]
+	if acao=="recarga": var v:=pulso(at,0.,.35,adur-.4,adur); return [(Vector3(-.03,-.015,.045) if cur=="revolver" else Vector3(-.05,.055,-.05) if cur=="ak" else Vector3(-.05,-.075,-.035))*v,Vector3(.20,.12,.34 if cur!="revolver" else -.25)*v]
 	if acao=="ferrolho": var v:=pulso(at,.05,.3,.85,1.2); return [Vector3(0,-.012,.012)*v*(1.-ads*.5),Vector3(-.018,-.02,.10*(1.-ads*.6))*v]
 	return [Vector3.ZERO,Vector3.ZERO]
 const POSE:={ # arma vista de fora, a partir da base do pescoço: [posição, giro] — pronta (baixa, coronha perto do ombro) e corrida (cruzada no peito)
 "longa":[Vector3(.135,-.345,-.215),Vector3(-.50,.50,.10),Vector3(.115,-.335,-.265),Vector3(.52,1.02,-.10)],
-"curta":[Vector3(.055,-.43,-.30),Vector3(-.75,.22,0.),Vector3(.13,-.34,-.27),Vector3(.35,.45,0.)]}
+"curta":[Vector3(.085,-.40,-.215),Vector3(-.80,.30,0.),Vector3(.115,-.36,-.175),Vector3(-.55,.55,0.)]}
 var fora_y:=0.; var tron:=0.; var tomba:=Vector2.ZERO; var tr_y0:=0.
+var mir_z:=float(G.args.get("mirz",".11")); var mir_x:=float(G.args.get("mirx",".03")) # visto de fora a coronha encosta no ombro
 func arma_fora(b:Basis,ax:Array,ps:float,an:Vector3)->Transform3D: # em terceira pessoa a arma mora no corpo, não na câmera
 	var P:Array=POSE["curta" if cur=="revolver" else "longa"]; var N:=corpo.mundo("neck_01").origin; var B:=Basis(Vector3.UP,byaw+wrapf(yaw-byaw,-PI,PI)*.85*(1.-smoothstep(0.,1.,mv.capa_k))); var k:=smoothstep(0.,1.,baixa)
 	var q:=Basis.from_euler(P[1]).get_rotation_quaternion().slerp(Basis.from_euler(P[3]).get_rotation_quaternion(),k); var o:Vector3=(P[0] as Vector3).lerp(P[2],k)
 	o+=Vector3(sin(fase)*.006*ps,-absf(cos(fase))*.004*ps,0); q=q*Quaternion(Vector3.UP,sin(fase)*.018*ps)*Quaternion(Vector3.RIGHT,cos(fase*2.)*.010*ps)
-	var solta:=Transform3D(B*Basis(q),N+B*o); var hb:=corpo.mundo("head").origin; var fw:=Basis(Vector3.UP,yaw)*Vector3.FORWARD
-	var olho_:=hb+Vector3.UP*.075+fw*(.09+.02*sin(pit))+Basis(Vector3.UP,yaw)*Vector3(.028,0,0); var m:Vector3=GUN[cur].mira; var mir:=Transform3D(b.orthonormalized()*Basis.from_euler(ang+an),olho_)*Transform3D(Basis(),Vector3(-m.x,-m.y-.025,-m.z-(.11 if cur=="mosin" else .07 if cur=="ak" else .02))+pos)
-	if bt>.5: var kb:=smoothstep(.5,1.,bt); solta=Transform3D(B*Basis.from_euler(Vector3(incb,.10,.12)),N+B*Vector3(.13,-.13,-.34)); solta=solta if kb>=1. else Transform3D(B*Basis(q),N+B*o).interpolate_with(solta,kb)
+	var solta:=Transform3D(B*Basis(q),N+B*o); if corpo.als and corpo.als.ov>.01: solta=corpo.arma_als().interpolate_with(solta,1.-smoothstep(0.,1.,corpo.als.ov))
+	if acao=="recarga" and cur=="revolver": solta=solta.orthonormalized().interpolate_with(Transform3D(B*Basis.from_euler(Vector3(.10,.45,.10)),N+B*Vector3(.04,-.30,-.36)),pulso(at,0.,.45,adur-.45,adur)) # recarrega na frente do peito
+	var hb:=corpo.mundo("head").origin; var fw:=Basis(Vector3.UP,yaw)*Vector3.FORWARD
+	var olho_:=hb+Vector3.UP*.075+fw*(.09+.02*sin(pit))+Basis(Vector3.UP,yaw)*Vector3(.028+(.0 if cur=="revolver" else mir_x),0,0); var m:Vector3=GUN[cur].mira; var mir:=Transform3D(b.orthonormalized()*Basis.from_euler(ang+an),olho_)*Transform3D(Basis(),Vector3(-m.x,-m.y-.025,-m.z-(.16-mir_z if cur=="mosin" else .07-mir_z if cur=="ak" else .02))+pos)
+	if bt>.5: var kb:=smoothstep(.5,1.,bt); solta=Transform3D(B*Basis.from_euler(Vector3(incb,.10,.12)),N+B*Vector3(.13,-.205,-.36)); solta=solta if kb>=1. else Transform3D(B*Basis(q),N+B*o).interpolate_with(solta,kb)
 	var e:=smoothstep(0.,1.,aponta); return solta.orthonormalized().interpolate_with(mir.orthonormalized(),e)*Transform3D(Basis.from_euler(ax[1]),ax[0])
 func ferro(t:float): # t 0..1: ergue, puxa, empurra, baixa
 	var r:=pulso(t,.0,.18,.80,1.); var x:=pulso(t,.20,.42,.56,.78)*.092; var M:=Vector3(0,0,x); corpo.peca("ferrolho",M); corpo.peca("manivela",M,Vector3(0,0,r*1.25))
-	var R:=Basis(Vector3.BACK,r*1.25); var knob:Vector3=corpo.base["manivela"].origin+M+R*Vector3(.034,-.036,.0); corpo.mao_d=Corpo.palma([knob+Vector3(.022,.012,.012),Vector3(-.35,-.25,-.9),Vector3(-.55,.8,.0)])
+	var R:=Basis(Vector3.BACK,r*1.25); var knob:Vector3=corpo.base["manivela"].origin+M+R*Vector3(.034,-.036,.0); corpo.mao_d=Corpo.palma([knob+Vector3(.022,.012,.012),Vector3(-.50,.12,-.86),Vector3(-.40,.90,.22)])
 func anima(dt:float):
 	at+=dt; var fim:=at>=adur
 	match acao:
@@ -414,11 +435,12 @@ func anima(dt:float):
 		"recarga":
 			var g:Dictionary=GUN[cur]
 			if cur=="mosin": # um cartucho por vez
-				var a:=smoothstep(.1,.5,at); var f:=smoothstep(adur-.55,adur-.1,at); ferro(.50*a+.5*f); corpo.mix_d=pulso(at,0.,.15,adur-.15,adur); if at>.6 and at<adur-.6: var c:=fmod(at-.6,.62)/.62; var k:=sin(c*PI); corpo.mao_d=Corpo.palma([Vector3(.03,.115-k*.03,-.02+(1.-k)*.13),Vector3(-.3,-.75,-.6),Vector3(-.9,.2,.2)])
+				var a:=smoothstep(.1,.5,at); var f:=smoothstep(adur-.55,adur-.1,at); ferro(.50*a+.5*f); corpo.mix_d=pulso(at,0.,.15,adur-.15,adur); if at>.6 and at<adur-.6: var c:=fmod(at-.6,.62)/.62; var k:=sin(c*PI); corpo.mao_d=Corpo.palma([Vector3(.078,.100,-.012)+Vector3(.06,-.05,.09)*(1.-k),Vector3(-.80,-.16,-.58),Vector3(-.56,.18,.80)]) # mão vem da direita, palma para baixo: antebraço e punho em linha
 				if at>.6 and feito<int((at-.6)/.62+.35) and guns[cur]<g.mag and inv.get(g.ammo,0)>0 and at<adur-.3: feito+=1; guns[cur]+=1; add(g.ammo,-1); say("pega",-10,1.25)
 				cartucho=false
 			elif cur=="ak":
-				var sai:=smoothstep(.45,.85,at); var vol:=smoothstep(1.25,1.75,at); var d:=sai*(1.-vol); corpo.peca("carregador",Vector3(-.05,-.30,.06)*d,Vector3(-.55,0,0)*minf(d*2.5,1.)); corpo.mao_e=Corpo.palma([corpo.base["carregador"].origin+Vector3(-.012,-.10,.075)+Vector3(-.05,-.30,.06)*d,Vector3(.35,.25,-.9),Vector3(-.2,.95,.2)]); corpo.mix_e=pulso(at,.05,.4,2.0,2.3)
+				var sai:=smoothstep(.45,.85,at); var vol:=smoothstep(1.25,1.75,at); var d:=sai*(1.-vol); corpo.peca("carregador",Vector3(-.10,-.17,.02)*d,Vector3(-.45,0,0)*minf(d*2.5,1.)); corpo.mao_e=Transform3D(Basis.from_euler(Vector3(-.45,0,0)*minf(d*2.5,1.)),corpo.base["carregador"].origin+Vector3(-.10,-.17,.02)*d)*Corpo.palma([Vector3(-.029,-.105,.040),Vector3(.62,.22,-.75),Vector3(-.15,.97,.15)]); # palma na frente do carregador, dedos dando a volta; a mão anda e gira junto com ele
+				corpo.mix_e=pulso(at,.05,.4,2.0,2.3)
 				var x:=pulso(at,2.35,2.5,2.55,2.62)*.085; corpo.peca("ferrolho",Vector3(0,0,x)); corpo.mao_d=Corpo.palma([corpo.base["ferrolho"].origin+Vector3(.03,.0,.012+x),Vector3(-.4,-.1,-.9),Vector3(-.3,.9,.1)]); corpo.mix_d=pulso(at,2.1,2.33,2.62,2.85)
 				if feito==0 and at>1.75: feito=1; var n:=mini(g.mag-guns[cur],inv.get(g.ammo,0)); guns[cur]+=n; add(g.ammo,-n); angv.x+=.8
 			else:

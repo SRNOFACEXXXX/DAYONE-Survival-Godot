@@ -108,7 +108,7 @@ func menu_(W:float,H:float):
 	for i in ents.size():
 		var e:Array=ents[i]; var k:float=hovx.get(i,0.); var c:=DIM.lerp(INK,k); draw_rect(Rect2(100,y-22,2,28),Color(INK.r,INK.g,INK.b,k)); tx(f2,Vector2(100+k*18,y),e[1],30,c); rects.append(Rect2(80,y-32,420,46))
 		y+=50
-	if mode=="menu": tx(f1,Vector2(102,H-48),"2.4 beta",17,Color(1,1,1,.35))
+	if mode=="menu": tx(f1,Vector2(102,H-48),"2.5 beta",17,Color(1,1,1,.35))
 func icon(c:Vector2,k:String,v:float):
 	var col:=RED if v<.16 else AMB if v<.36 else GRN; var pul:=1. if v>.16 else .6+.4*sin(G.tm*7.); col.a=pul; draw_circle(c,21,Color(.02,.025,.02,.62)); draw_arc(c,20,-PI/2,-PI/2+TAU,40,Color(1,1,1,.10),2,true); draw_arc(c,20,-PI/2,-PI/2+TAU*clampf(v,0.001,1),40,col,2.2,true)
 	match k:

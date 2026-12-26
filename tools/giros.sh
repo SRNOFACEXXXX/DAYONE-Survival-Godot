@@ -1,15 +1,6 @@
 #!/bin/bash
-# transposição filmada de lado e em primeira pessoa (com e sem arma)
-source "$(dirname "$0")/trava.sh"
-cd "$(dirname "$0")/.."; rm -f shots/s-*.png
-LN=30 TMO=100 bash tools/play.sh "novo;espera 1.5;filme 90 2.4;cerca fence-rail 1 0 s-1;tecla 1;filme 200 2.4;tp -345 474 -90 0;espera .3;gira 360 2;folha s-10 8 .26;espera .4;segura W;espera .8;gira 180 .7;folha s-11 8 .13;segura Shift;espera 1;gira -90 .5;folha s-12 8 .1;solta Shift;solta W;segura D;segura Shift;espera .7;folha s-13 8 .11;pe trotelado .8"
-python - <<'P'
-from PIL import Image,ImageDraw
-import os
-for a,b,h,o in((1,6,300,'s1'),(6,10,428,'s2'),(10,14,300,'s3')):
-    F=Image.new('RGB',(1520,h*(b-a)))
-    for i in range(a,b):
-        p=f'shots/s-{i}.png'
-        if os.path.exists(p): F.paste(Image.open(p),(0,(i-a)*h)); ImageDraw.Draw(F).text((4,(i-a)*h+4),str(i),fill=(255,255,0))
-    F.save(f'shots/{o}.jpg')
-P
+# mede pernas em giros parados: giros.sh PERS -> números (alvo: pernas a >= .15 m, nada para trás)
+cd "$(dirname "$0")/.."; S="novo;hora 11;tp -345 474 -90 0;guarda;filme 45 1.7 1.3 .8;espera 1.2"
+g(){ S="$S;gira $1 $2;espera .02"; S="${S%;gira*};junto $1 $2 $3"; }
+g 360 .5 pe; g 360 .5 pe; g -360 .7 pe; g 180 .8 pe; g -180 .8 pe; g 90 2 pe; S="$S;tecla 1 .1;espera 2.6"; g 180 .8 mosin; g -180 .8 mosin; g 360 .5 mosin; S="$S;segura CTRL;espera .8"; g 180 2 agachado; g -180 .7 agachado; g 360 .5 agachado
+LN=60 TMO=80 bash tools/play.sh "$S;fim" pers=${1:-vigia} 2>&1 | grep -iE "error|at:|PERNAS" | sed 's/^ *1 //'

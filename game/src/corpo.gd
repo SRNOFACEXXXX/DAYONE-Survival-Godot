@@ -35,7 +35,7 @@ func montar(n_:=""):
 		quem="quantum"
 		for o in ORDEM: if tem_pers(o): quem=o; break
 	P_=PERS[quem]
-	if raiz: remove_child(raiz); raiz.queue_free(); pc={}; ix={}; rest={}; len_={}; quadro={}; curl={}; clipe=""; viva=false; esp_n=""; visto=true
+	if raiz: remove_child(raiz); raiz.queue_free(); pc={}; ix={}; rest={}; dob_={}; len_={}; quadro={}; curl={}; clipe=""; viva=false; esp_n=""; visto=true
 	var r:Node3D=load("res://a/char/%s.glb"%P_.get("glb",quem)).instantiate(); add_child(r); raiz=r; r.rotation.y=PI # o modelo olha para +Z
 	sk=r.find_children("*","Skeleton3D",true,false)[0]; ap=r.find_children("*","AnimationPlayer",true,false)[0]
 	for m:MeshInstance3D in r.find_children("*","MeshInstance3D",true,false):
@@ -113,13 +113,17 @@ func anda(vb:Vector3,agac:float,giro:float,dt:float): # vb: velocidade no espaç
 	pw.w=lerpf(pw.w,maxf(par,vira*.55),1.-exp(-11.*dt)); pw.agi=agac; pw.agl=agac
 	var st:=lerpf(lerpf(passada(vsu),J.tras.vel*J.tras.dur,pw.m1),J.lado_d.vel*J.lado_d.dur,pw.m2); var sc:=lerpf(lerpf(J.ag_frente.vel*J.ag_frente.dur,J.ag_tras.vel*J.ag_tras.dur,pw.m1),J.ag_lado_d.vel*J.ag_lado_d.dur,pw.m2)
 	var junta:=sqrt(pw.m2*pw.m2+(1.-pw.m2)*(1.-pw.m2)); var cad:=clampf(vsu/maxf(lerpf(st,sc,agac)*junta,.3),0.,2.3); # frente e lado são perpendiculares: o passo misturado é mais curto
-	cad=maxf(cad,vira*.95); var f0:=fz; fz=fposmod(fz+cad*dt,1.)
+	cad=maxf(cad,vira*.95); var f0:=fz; fz=fposmod(fz+cad*dt,1.); vel_v=Vector2(vb.x,vb.z).length()
+	if als and pl_h>0. and vel_v>.04 and vel_v>vsu and absf(vb.x)>.6*vel_v: fz=.27 if vb.x<0. else .77 # saindo de lado, quem abre o passo é a perna do lado para onde vai: elas não se cruzam
+	
 	if cad>.05 and (floorf(f0*2.-.46)!=floorf(fz*2.-.46)): pisou+=1
 	pw.pr=bru; pw.pi=lerpf(pw.pi,clampf(v/.3,0.,1.),1.-exp(-7.*dt)); tr.set("parameters/tr_/scale",vsu/J.rasteja.vel*(-1. if vb.z>.1 else 1.)*bru)
 	tr.set("parameters/fr/blend_position",clampf(vsu,J.devagar.vel,J.correr.vel)); tr.set("parameters/ts/scale",cad)
 	for n in pw: tr.set("parameters/%s/blend_amount"%n,pw[n])
 func anda_als(vb:Vector3,agac:float,giro:float,dt:float):
-	als.fzp=fz; als.pesos(vb,agac,false,dt); vsu=als.vs; giro_v=giro; als.gira(giro*dt if no_chao>.9 and bru<.01 and mov_n=="" else 0.,dt,als.mi>.4 or not visto,absf(tronco)+absf(giro*dt)); var S:=als.ciclo()*als.passada(); var cad:=clampf(vsu/maxf(S,.25),0.,2.1)*smoothstep(0.,.25,als.anda_k); var f0:=fz; fz=fposmod(fz+cad*dt,1.)
+	als.fzp=fz; als.pesos(vb,agac,false,dt); vsu=als.vs; giro_v=giro; als.gira(giro*dt if no_chao>.9 and bru<.01 and mov_n=="" else 0.,dt,als.mi>.4 or not visto,absf(tronco)+absf(giro*dt)); var S:=als.ciclo()*als.passada(); var cad:=clampf(vsu/maxf(S,.25),0.,2.1)*smoothstep(0.,.25,als.anda_k); var f0:=fz; fz=fposmod(fz+cad*dt,1.); vel_v=Vector2(vb.x,vb.z).length()
+	if als and pl_h>0. and vel_v>.04 and vel_v>vsu and absf(vb.x)>.6*vel_v: fz=.27 if vb.x<0. else .77 # saindo de lado, quem abre o passo é a perna do lado para onde vai: elas não se cruzam
+	
 	if cad>.05 and (floorf(f0*2.-.46)!=floorf(fz*2.-.46)): pisou+=1
 	for n in ["m1","lr","m2","c1","clr","c2","agi"]: pw[n]=0.
 	pw.w=als.anda_k; pw.agl=agac; pw.pr=bru; pw.pi=lerpf(pw.pi,clampf(Vector2(vb.x,vb.z).length()/.3,0.,1.),1.-exp(-7.*dt)); tr.set("parameters/tr_/scale",vsu/J.rasteja.vel*(-1. if vb.z>.1 else 1.)*bru)
@@ -217,7 +221,7 @@ func na_escada(): # cada mão e cada pé troca de degrau na sua vez: braço de u
 			var x:=esc_f+(o if m==0 else o+.5); var fl:=floorf(x); var fr:=x-fl; var sw:=smoothstep(.36,1.,fr); var y:=2.*S*(fl+sw-(o if m==0 else o+.5))+(1.846 if m==0 else .416); var ar_:=sin(clampf((fr-.36)/.64,0.,1.)*PI)
 			if m==0: leva(s,esc_p+ld*float(z[2])*1.15+up*(y+.03+ar_*.04)+esc_n*(.045+.07*ar_),esc_k,up*.85-esc_n*.5,-esc_n,ld*signf(float(z[2]))-up*.25+esc_n*.6)
 			else:
-				var f:=gb("foot_"+s); var al:=inv*(esc_p+ld*float(z[2])*.95+up*(y+.10+ar_*.03)+esc_n*(.115+.09*ar_)); var kn:=(gb("calf_"+s).origin-gb("thigh_"+s).origin).normalized(); perna(s,f.origin.lerp(al,esc_k),Quaternion.IDENTITY,kn.lerp((inv.basis*(ld*signf(float(z[2]))*.75-esc_n*.6+up*.2)).normalized(),esc_k))
+				var f:=gb("foot_"+s); var al:=inv*(esc_p+ld*float(z[2])*.66+up*(y+.10+ar_*.03)+esc_n*(.115+.09*ar_)); perna(s,f.origin.lerp(al,esc_k),Quaternion.IDENTITY,joelho(s).lerp((inv.basis*(ld*signf(float(z[2]))*.55-esc_n*.45+up*.5)).normalized(),esc_k)); torce(s)
 func arma_na_mao()->Transform3D: # onde a arma está se quem manda é a mão direita do clipe
 	var s:="r"; var h:=gb("hand_r"); var hr:Transform3D=rest["hand_r"]; var qs:Basis=quadro[s]; var R:=h.basis.orthonormalized()*hr.basis.orthonormalized().inverse(); var T:=R*qs; var g:=Transform3D(Basis(T.x,T.y,-T.z),h.origin+R*(qs.x*.078+qs.z*.022)); return (sk.global_transform.orthonormalized()*g*peg(arma_n,"d").affine_inverse()).orthonormalized()
 var ergue_a:=float(G.args.get("ergue","0")); const RETO:={"mosin":1.,"ak":1.}; var reto:=float(G.args.get("reto","-1"))
@@ -394,17 +398,58 @@ func leva_costas(L:Array): # quais armas o corpo carrega guardadas agora
 		for m:MeshInstance3D in g.find_children("*","MeshInstance3D",true,false):
 			m.cast_shadow=0; m.extra_cull_margin=2.
 			for i in m.mesh.get_surface_count(): m.set_surface_override_material(i,G.mat(m.mesh.surface_get_material(i).resource_name,"pele"))
-func perna(s:String,alvo_:Vector3,incl:Quaternion,joelho:=Vector3.ZERO): # dois ossos: leva o pé ao chão sem mudar o jeito do joelho
-	var a:=gb("thigh_"+s); var c:=gb("calf_"+s); var f:=gb("foot_"+s); var L1:=a.origin.distance_to(c.origin); var L2:=c.origin.distance_to(f.origin); var d:=alvo_-a.origin; var l:=clampf(d.length(),.15,(L1+L2)*.998); var dn:=d.normalized(); var x:=(L1*L1-L2*L2+l*l)/(2.*l); var hh:=sqrt(maxf(L1*L1-x*x,.00001))
-	var pole:=c.origin-a.origin; pole-=dn*pole.dot(dn); if pole.length()<.012: pole=sk.global_transform.basis.orthonormalized().inverse()*(-global_basis.z); pole-=dn*pole.dot(dn)
-	if joelho!=Vector3.ZERO: pole=joelho-dn*joelho.dot(dn) # na escada o joelho aponta sempre para o mesmo lado
-	var j:=a.origin+dn*x+pole.normalized()*hh; gira("thigh_"+s,Quaternion((c.origin-a.origin).normalized(),(j-a.origin).normalized())); c=gb("calf_"+s); var f2:=gb("foot_"+s); gira("calf_"+s,Quaternion((f2.origin-c.origin).normalized(),(a.origin+dn*l-c.origin).normalized())); sb("foot_"+s,Transform3D((Basis(incl)*f.basis).orthonormalized(),gb("foot_"+s).origin))
-var passa:=false; var passa_k:=0.; var topo:=0.; var face:=Vector3.ZERO; var rumo:=Vector3.ZERO; var apoio_k:=0. # transposição: topo e face da cerca, peso da mão apoiada
-func pes_cerca(): # recolhe a perna que cruza a cerca
-	var inv:=sk.global_transform.affine_inverse(); var up:=(inv.basis*Vector3.UP).normalized(); var es:=inv.basis.get_scale().x
+var dob_:={} # eixo de dobra do joelho no repouso, guardado no osso da coxa
+func eixo(s:String)->Vector3: # eixo da dobradiça do joelho, preso à coxa: é ele, e não o pé, que diz para que lado a perna dobra
+	if not dob_.has(s): var a:Vector3=rest["thigh_"+s].origin; var d:Vector3=(rest["calf_"+s].origin-a).normalized(); var fw:Vector3=rest["ball_"+s].origin-rest["foot_"+s].origin; fw.y=0.; dob_[s]=(rest["thigh_"+s] as Transform3D).basis.orthonormalized().inverse()*fw.normalized().cross(d).normalized()
+	return gb("thigh_"+s).basis.orthonormalized()*(dob_[s] as Vector3)
+func dobra(s:String)->float: # dobra do joelho em radianos; negativa = para trás
+	var a:=gb("thigh_"+s).origin; var c:=gb("calf_"+s).origin; var f:=gb("foot_"+s).origin; var u:=(c-a).normalized(); var v:=(f-c).normalized(); return atan2(u.cross(v).dot(eixo(s)),u.dot(v))
+func endireita(s:String): # joelho torcido de lado num clipe: coxa e canela giram em volta de si mesmas até dobrarem no mesmo eixo; joelho e pé ficam onde estão
+	var a:=gb("thigh_"+s); var c:=gb("calf_"+s); var f:=gb("foot_"+s); var u:=(c.origin-a.origin).normalized(); var v:=(f.origin-c.origin).normalized(); var ht:=eixo(s)
+	if not dob_.has("c"+s): dob_["c"+s]=(rest["calf_"+s] as Transform3D).basis.orthonormalized().inverse()*((rest["thigh_"+s] as Transform3D).basis.orthonormalized()*(dob_[s] as Vector3))
+	var hc:Vector3=c.basis.orthonormalized()*(dob_["c"+s] as Vector3); var w:=smoothstep(.17,.30,ht.angle_to(hc)); if w<=0.: torce(s); return
+	var n:=u.cross(v); var k:=smoothstep(.12,.75,n.length())*smoothstep(0.,.4,n.normalized().dot(ht)); n=(ht*(1.-k)+n.normalized()*k).normalized()
+	var r:=func(h:Vector3,e:Vector3)->Quaternion: var x:=(h-e*h.dot(e)).normalized(); var y:=(n-e*n.dot(e)).normalized(); return Quaternion(e,x.signed_angle_to(y,e)*w)
+	var qa:Quaternion=r.call(ht,u); var qc:Quaternion=r.call(hc,v); sb("thigh_"+s,Transform3D(Basis(qa)*a.basis,a.origin)); sb("calf_"+s,Transform3D(Basis(qc)*c.basis,c.origin)); sb("foot_"+s,f)
+	torce(s)
+func torce(s:String): # o tornozelo aguenta uns 28 graus de torção; o que passar disso sai do pé
+	var R:=func(b:String)->Basis: return gb(b).basis.orthonormalized()*(rest[b] as Transform3D).basis.orthonormalized().inverse()
+	var dc:Vector3=(rest["foot_"+s].origin-rest["calf_"+s].origin).normalized(); var C:Basis=R.call("calf_"+s); var q:Quaternion=(C.inverse()*(R.call("foot_"+s) as Basis)).get_rotation_quaternion(); var t:=wrapf(2.*atan2(Vector3(q.x,q.y,q.z).dot(dc),q.w),-PI,PI); var x:=t-clampf(t,-.49,.49); if absf(x)>.005: gira("foot_"+s,Quaternion((C*dc).normalized(),-x))
+	q=(C.inverse()*(R.call("foot_"+s) as Basis)).get_rotation_quaternion(); if q.w<0.: q=-q
+	if q.get_angle()>1.02: var e:=(C*q.get_axis()).normalized(); gira("foot_"+s,Quaternion(e,1.02-q.get_angle())) # nem dobra além de 58
+func sola(): # última conferência: a ponta da bota nunca fica dentro do chão, nem na ladeira, nem rolando, nem de bruços
+	if no_chao<.5 and mov_n=="" and bru<.5: return
+	var ss:=get_world_3d().direct_space_state; var iv:=sk.global_transform.affine_inverse()
 	for s in ["l","r"]:
-		var f:=mundo("foot_"+s).origin; var x:=(f-face).dot(rumo)-.07; var k:=1.-smoothstep(.12,.55,absf(x)); var falta:=minf(topo+.13,mundo("thigh_"+s).origin.y-.22)-f.y
-		if k>0. and falta>0.: perna(s,gb("foot_"+s).origin+up*falta*k*passa_k*es,Quaternion.IDENTITY)
+		var b:=mundo("ball_"+s).origin; var q:=PhysicsRayQueryParameters3D.create(b+Vector3.UP*.30,b+Vector3.DOWN*.05,1); var h:=ss.intersect_ray(q); if not h or h.normal.y<.6: continue
+		var fd:float=h.position.y+.012-b.y; if fd>.003: perna(s,gb("foot_"+s).origin+iv.basis*(Vector3.UP*fd),Quaternion.IDENTITY)
+func quadro_p(u:Vector3,n:Vector3)->Basis: var z:=(n-u*n.dot(u)).normalized(); return Basis(z,u,z.cross(u))
+func perna(s:String,alvo_:Vector3,incl:Quaternion,polo:=Vector3.ZERO): # dois ossos: leva o pé ao alvo; coxa e canela giram juntas e o joelho só dobra no próprio eixo
+	var a:=gb("thigh_"+s); var c:=gb("calf_"+s); var f:=gb("foot_"+s); var L1:=a.origin.distance_to(c.origin); var L2:=c.origin.distance_to(f.origin); var d:=alvo_-a.origin; var l:=clampf(d.length(),(L1+L2)*.36,(L1+L2)*.998); var dn:=d.normalized(); var x:=(L1*L1-L2*L2+l*l)/(2.*l); var hh:=sqrt(maxf(L1*L1-x*x,.00001))
+	var d0:=(f.origin-a.origin).normalized(); var p0:=joelho(s); var u0:=(c.origin-a.origin).normalized(); var pole:=(polo if polo!=Vector3.ZERO else Quaternion(d0,dn)*p0); pole-=dn*pole.dot(dn)
+	if pole.length()<.001: pole=Quaternion(d0,dn)*p0
+	pole=pole.normalized(); var j:=a.origin+dn*x+pole*hh; var u1:=(j-a.origin).normalized()
+	var R:=quadro_p(u1,pole.cross(dn))*quadro_p(u0,p0.cross(d0)).inverse(); gira("thigh_"+s,R.get_rotation_quaternion()); c=gb("calf_"+s); var f2:=gb("foot_"+s)
+	gira("calf_"+s,Quaternion((f2.origin-c.origin).normalized(),(a.origin+dn*l-c.origin).normalized())); sb("foot_"+s,Transform3D((Basis(incl)*f.basis).orthonormalized(),gb("foot_"+s).origin))
+var passa:=false; var passa_k:=0.; var topo:=0.; var face:=Vector3.ZERO; var rumo:=Vector3.ZERO; var apoio_k:=0. # transposição: topo e face da cerca, peso da mão apoiada
+func pes_cerca(): # recolhe a perna que cruza a cerca; em cerca alta o quadril sobe um pouco mais e o pé espera atrás dela até ter altura para passar
+	var inv:=sk.global_transform.affine_inverse(); var up:=(inv.basis*Vector3.UP).normalized(); var es:=inv.basis.get_scale().x; var dt:=minf(get_process_delta_time(),.05)
+	var hq:=mundo("pelvis").origin; var sb_:=clampf(topo+.20-mundo("thigh_l").origin.y,0.,.17)*passa_k*(1.-smoothstep(.22,.55,absf((hq-face).dot(rumo)-clampf((hq-face).dot(rumo),0.,grossa)))); var pv:=gb("pelvis"); pv.origin+=up*sb_*es; sb("pelvis",pv)
+	for s in ["l","r"]:
+		var f:=mundo("foot_"+s).origin; var t:=mundo("thigh_"+s).origin; var x0:=(f-face).dot(rumo); var hx:=(t-face).dot(rumo); var esp_:=1. if hx<.02 and x0>-.24 and t.y<topo+.10 and x0<.45 and grossa<.2 else 0.
+		pe_esp[s]=move_toward(pe_esp[s],esp_,dt*(9. if esp_>0. else 7.)); var rec:=-rumo*maxf(x0+.24,0.)*smoothstep(0.,1.,pe_esp[s]); f+=rec
+		var x:=(f-face).dot(rumo)-.07; x-=clampf(x,0.,grossa); var k:=1.-smoothstep(.16,.55,absf(x)); var falta:=maxf(minf(topo+.11,t.y-.16)-f.y,0.)
+		if k*falta>.001 or rec.length()>.001: perna(s,gb("foot_"+s).origin+up*falta*k*passa_k*es+inv.basis*rec,Quaternion.IDENTITY); torce(s)
+var sobe_:=false; var beira_x:=0.
+func pes_beira(dt:float): # subindo em laje ou bloco: enquanto uma bota está abaixo do topo ela fica do lado de fora da parede, e o corpo recua junto
+	var ne:=0.
+	for s in ["l","r"]:
+		for p:Vector3 in [mundo("ball_"+s).origin+rumo*.08,mundo("foot_"+s).origin]: if p.y<topo-.01: ne=maxf(ne,(p-face).dot(rumo)+.05)
+	beira_x=lerpf(beira_x,clampf(ne,0.,.65),1.-exp(-(26. if ne>beira_x else 9.)*dt)); var pv:=gb("pelvis"); pv.origin-=sk.global_transform.affine_inverse().basis*(rumo*beira_x); sb("pelvis",pv)
+	for s in ["l","r"]: # sobrou ponta de bota na quina: levanta o pé
+		var b:=mundo("ball_"+s).origin; var fd:=topo+.015-b.y; if (b-face).dot(rumo)>-.02 and fd>0. and fd<.22: perna(s,gb("foot_"+s).origin+sk.global_transform.affine_inverse().basis*(Vector3.UP*fd),Quaternion.IDENTITY)
+		torce(s)
+var pe_esp:={"l":0.,"r":0.}; var grossa:=0. # espessura do obstáculo
 func apoia(s:String,p:Vector3,k:float): # mão no topo da cerca
 	var inv:=sk.global_transform.affine_inverse(); var a:=gb("upperarm_"+s); var c:=gb("lowerarm_"+s); var f:=gb("hand_"+s); var L1:=a.origin.distance_to(c.origin); var L2:=c.origin.distance_to(f.origin); var t:=inv*p; var es:=inv.basis.get_scale().x
 	k*=1.-smoothstep(1.02,1.35,t.distance_to(a.origin)/(L1+L2)); if k<=.001: return
@@ -416,57 +461,65 @@ func apoia(s:String,p:Vector3,k:float): # mão no topo da cerca
 	if hb.determinant()>0.: sb("hand_"+s,Transform3D(Basis(f.basis.orthonormalized().get_rotation_quaternion().slerp(hb.orthonormalized().get_rotation_quaternion(),k)),f.origin))
 	for b in Q: var i:int=ix[b+s]; sk.set_bone_pose_rotation(i,(Q[b] as Quaternion).slerp(sk.get_bone_pose_rotation(i),kk)) # mistura junta a junta
 var tv_p:={"l":Vector3.ZERO,"r":Vector3.ZERO}; var tv_o:={"l":Vector3.ZERO,"r":Vector3.ZERO}; var tv_a:={"l":Vector3.ZERO,"r":Vector3.ZERO}; var tv:={"l":false,"r":false}; var trava_pe:bool=G.args.get("trava","1")=="1"
+func perna_l(s:String)->float: var c:=mundo("calf_"+s).origin; return mundo("thigh_"+s).origin.distance_to(c)+c.distance_to(mundo("foot_"+s).origin)
 func trava(s:String,dt:float)->Vector3: # pé de apoio fica preso no ponto do chão onde pisou; ao sair do chão a diferença some aos poucos
 	var b:=mundo("ball_"+s).origin; var ant:Vector3=tv_a[s]; tv_a[s]=b; var al:float=b.y-chao-pe_o[s]; var mv:=Vector2(b.x-ant.x,b.z-ant.z).length()/maxf(dt,.001); var o:Vector3=tv_o[s]
 	if not trava_pe or no_chao<.9 or mv>20.: tv[s]=false; tv_o[s]=Vector3.ZERO; return Vector3.ZERO
 	var fol:=clampf(vsu-1.2,0.,3.5); var pisa:bool=al<(.085 if tv[s] else .058)+fol*.004 and mv<(1.9 if tv[s] else 1.2)+fol*.42 # correndo o pé chega mais rápido ao chão
+	if pisa and tv[s] and Vector2(tv_p[s].x-b.x,tv_p[s].z-b.z).length()>.12 and mundo("thigh_"+s).origin.distance_to(mundo("foot_"+s).origin+tv_p[s]-b)>perna_l(s)*1.02: pisa=false # ficou longe demais para trás: solta e dá o passo
 	if pisa:
 		if not tv[s]: tv_p[s]=b+o
-		var q:Vector3=tv_p[s]-b; q.y=0.; var mx:=.17+fol*.022
+		var q:Vector3=tv_p[s]-b; q.y=0.; tv_m[s]=move_toward(tv_m[s],0.,dt*1.3); var mx:=maxf(.17+fol*.022,tv_m[s])
 		if q.length()>mx: q=q.normalized()*mx; tv_p[s]=b+q
 		o=q
 	else: o*=exp(-11.*dt)
-	tv[s]=pisa; o.y=0.; tv_o[s]=o; return o
+	tv[s]=pisa; o.y=0.; tv_o[s]=o
+	var sob:=0. if pisa or bru>.01 else .045*smoothstep(.7,1.8,mv)*(1.-smoothstep(.030,.065,al)); tv_l[s]=move_toward(tv_l[s],sob,dt*(.75 if sob>tv_l[s] else .55)) # pé que viaja sai do chão, mesmo quando a mistura de clipes o deixa rente
+	return o+Vector3.UP*float(tv_l[s])
+var tv_l:={"l":0.,"r":0.}
 # ---- parado: cada pé fica plantado no chão; quando o corpo gira ou o peso muda, um pé de cada vez dá um passo
-var pl:={}; var pl_k:=0.; var pl_t:=0.; var pl_var:=1.; var pl_prox:=9.; var pl_so:=0.; var pl_b:=Vector3.ZERO; var giro_v:=0.
+var beira:=false; var beira_t:=0.; var assenta:=0.; var ergue_q:=0.; var pl:={}; var pl_h:=0.; var vel_v:=0.; var tv_m:={"l":0.,"r":0.}; var pl_k:=0.; var pl_t:=0.; var pl_var:=1.; var pl_prox:=9.; var pl_so:=0.; var pl_b:=Vector3.ZERO; var giro_v:=0.
 func planta(dt:float,ok:bool,W:Dictionary): # W: posição do tornozelo no clipe, no mundo
 	if not ok:
-		pl_k=move_toward(pl_k,0.,dt*7.); pl_b=pl_b.lerp(Vector3.ZERO,1.-exp(-9.*dt)); if pl_k<=0.: pl={}
+		if pl_h>0. and pl.size()==2: # saiu andando: o pé continua preso onde estava até o clipe tirá-lo do chão
+			for s in ["l","r"]: var of_:Vector3=pl[s].p-W[s]; of_.y=0.; tv_o[s]=of_; tv[s]=pl[s].t>=1.; tv_p[s]=mundo("ball_"+s).origin+of_; tv_m[s]=of_.length()
+		pl_h=0.; pl_k=move_toward(pl_k,0.,dt*7.); pl_b=pl_b.lerp(Vector3.ZERO,1.-exp(-9.*dt)); if pl_k<=0.: pl={}
 		return
-	pl_k=move_toward(pl_k,1.,dt*7.); pl_t+=dt; var by:=global_rotation.y; var R:=Basis(Vector3.UP,by).x; var fw:=-Basis(Vector3.UP,by).z; var st:float=1.-pw.agl; var o0:=global_position; var D:={}
+	if pl_h<=0.: pl={} # parou agora: trava os dois pés onde estão e fecha a passada com passos de verdade, sem escorregar
+	pl_h=1.; pl_k=move_toward(pl_k,1.,dt*7.); pl_t+=dt; var by:=global_rotation.y; var R:=Basis(Vector3.UP,by).x; var fw:=-Basis(Vector3.UP,by).z; var st:float=1.-pw.agl; var o0:=global_position; var D:={}
 	pl_so=0. if absf(giro_v)>.15 else pl_so+dt
 	if pl_so>pl_prox: pl_var=-pl_var; pl_so=.9; pl_prox=pl_so+randf_range(7.,14.) # de tempos em tempos troca a perna que carrega o peso
 	for s in ["l","r"]:
 		var k:=-1. if s=="l" else 1.; var q:Vector3=W[s]-o0; var la:=q.dot(R); var fr:=q.dot(fw); la=k*clampf(absf(la),lerpf(.13,.125,st),lerpf(.24,.17,st)); fr+=st*k*pl_var*.055
 		D[s]=[o0+R*la+fw*fr,by-k*(.20 if k*pl_var<0. else .10)*st]
-		if not pl.has(s): pl[s]={"p":W[s],"y":by,"t":1.,"p0":W[s],"y0":by,"d":.3}
-		var g:Dictionary=pl[s]; if Vector2(g.p.x-W[s].x,g.p.z-W[s].z).length()>.55: g.p=W[s]; g.y=by; g.t=1.
-	var lim:=lerpf(1.,.34,smoothstep(.25,.8,pl_so)); var livre:bool=pl.l.t>=1. and pl.r.t>=1.
+		if not pl.has(s): pl[s]={"p":W[s]+(tv_o[s] as Vector3),"y":by,"t":1.,"p0":W[s],"y0":by,"d":.3,"h":.05}
+		var g:Dictionary=pl[s]; if Vector2(g.p.x-W[s].x,g.p.z-W[s].z).length()>.85: g.p=W[s]; g.y=by; g.t=1.
+	var lim:=1. if vel_v<=vsu+.05 or vel_v<.05 else 9.; var muda:bool=pw.agl>.02 and pw.agl<.97; var livre:bool=pl.r.t>=1. and (pl.l.t>=1. or muda and pl.l.t>.3) # muda: ajoelhando ou levantando; quem anda é a perna do joelho no chão (a direita), a outra fica
 	if livre:
 		var me:="";var mv_:=lim
 		for s in ["l","r"]:
 			var g:Dictionary=pl[s]; var e:=maxf(absf(wrapf(D[s][1]-g.y,-PI,PI))/.42,Vector2(g.p.x-D[s][0].x,g.p.z-D[s][0].z).length()/.11)
 			if (s=="l" and giro_v>.3) or (s=="r" and giro_v<-.3): e*=1.25 # abre primeiro o pé do lado do giro: as pernas não se cruzam
+			var fo_:float=(g.p-o0).dot(R)*(-1. if s=="l" else 1.); if fo_<.10 and absf(giro_v)>.3: e=maxf(e,1.+(.10-fo_)*12.) # o corpo girou por cima deste pé: é ele que anda
+			if muda: e*=2.5 if s=="r" else .3
 			if e>mv_: mv_=e; me=s
-		if me!="": var g:Dictionary=pl[me]; g.t=0.; g.p0=g.p; g.y0=g.y; g.d=lerpf(.40,.17,clampf(absf(giro_v)/4.,0.,1.))
+		if me!="": var g:Dictionary=pl[me]; g.t=0.; g.p0=g.p; g.y0=g.y; var ds:=Vector2(g.p.x-D[me][0].x,g.p.z-D[me][0].z).length(); g.h=lerpf(.022,.055,smoothstep(.08,.30,ds)); g.d=lerpf(.32 if muda else lerpf(.38,.30,smoothstep(.15,.35,ds)),.17,clampf(absf(giro_v)/4.,0.,1.)) # passo curto levanta pouco o pé
 	var ap_:=0.
 	for s in ["l","r"]:
 		var g:Dictionary=pl[s]
 		if g.t<1.:
 			g.t=minf(g.t+dt/g.d,1.); var u:=smoothstep(0.,1.,g.t); var pv:float=giro_v*float(g.d)*.55; var al:Vector3=D[s][0]-o0; al=o0+al.rotated(Vector3.UP,pv); var a0:Vector3=g.p0-o0; var a1:=al-o0; var r_:=lerpf(Vector2(a0.x,a0.z).length(),Vector2(a1.x,a1.z).length(),u); var an:=lerp_angle(atan2(a0.x,a0.z),atan2(a1.x,a1.z),u)
-			g.p=o0+Vector3(sin(an)*r_,0.,cos(an)*r_); var ou:Vector3=pl["r" if s=="l" else "l"].p; var af:=Vector3(g.p.x-ou.x,0,g.p.z-ou.z); if af.length()<.19: g.p=Vector3(ou.x,g.p.y,ou.z)+(af.normalized() if af.length()>.01 else a1.normalized())*.19 # um pé não passa por cima do outro
+			g.p=o0+Vector3(sin(an)*r_,0.,cos(an)*r_); var ou:Vector3=pl["r" if s=="l" else "l"].p; var af:=Vector3(g.p.x-ou.x,0,g.p.z-ou.z); if af.length()<.19: g.p=Vector3(ou.x,g.p.y,ou.z)+(af.normalized() if af.length()>.01 else a1.normalized())*lerpf(maxf(af.length(),.01),.19,u) # um pé não passa por cima do outro
 			g.y=lerp_angle(g.y0,D[s][1]+pv,u); ap_=(1. if s=="l" else -1.)*sin(g.t*PI)
 			if g.t>=1.: pisou+=1
-		var ey:=wrapf(g.y-by,-PI,PI); var le:=lerpf(.62,1.,st); if absf(ey)>le: # mouse muito rápido: o pé gira junto com o corpo, no lugar e no rumo, em vez de torcer a perna
+		var ey:=wrapf(g.y-by,-PI,PI); var le:=lerpf(.62,.78,st); if absf(ey)>le: # mouse muito rápido: o pé gira junto com o corpo, no lugar e no rumo, em vez de torcer a perna
 			var ex:=le*signf(ey)-ey; g.y+=ex; g.p=o0+(g.p-o0).rotated(Vector3.UP,ex); g.p0=o0+(g.p0-o0).rotated(Vector3.UP,ex); g.y0+=ex
-		var la2:float=(g.p-o0).dot(R)*(-1. if s=="l" else 1.); if la2<.125: g.p+=R*(-1. if s=="l" else 1.)*(.125-la2) # cada pé no seu lado: canela nunca cruza canela
-	var lat:float=(.012*sin(pl_t*.62)-pl_var*.016)*st+.026*ap_; var bx:Vector3=R*lat+fw*.006*sin(pl_t*.41+1.)*st+Vector3.DOWN*((.017+.003*sin(pl_t*1.3))*st+.010*absf(ap_)); pl_b=pl_b.lerp(bx,1.-exp(-7.*dt))
-func joelho(s:String,extra:=0.)->Vector3: # para onde o joelho dobra: nunca para trás
-	var a:=gb("thigh_"+s).origin; var c:=gb("calf_"+s).origin; var f:=gb("foot_"+s).origin; var d:=(f-a).normalized(); var p:=c-a; p-=d*p.dot(d); var fr:=gb("ball_"+s).origin-f; fr-=d*fr.dot(d); fr=fr.normalized(); var k:=p.dot(fr); var es:float=len_.l.x*.10
-	if k<es: p+=fr*(es-k)
-	return p.normalized() if extra<=0. else (p.normalized()*(1.-extra)+fr*extra).normalized()
-func joelho_ruim(s:String)->bool:
-	var a:=gb("thigh_"+s).origin; var c:=gb("calf_"+s).origin; var f:=gb("foot_"+s).origin; var d:=(f-a).normalized(); var p:=c-a; p-=d*p.dot(d); var fr:=gb("ball_"+s).origin-f; fr-=d*fr.dot(d); return p.dot(fr.normalized())<len_.l.x*.02
+		var la2:float=(g.p-o0).dot(R)*(-1. if s=="l" else 1.); if la2<(.125 if g.t<1. else .05) and (g.t<1. or absf(giro_v)>.3): g.p+=R*(-1. if s=="l" else 1.)*((.125 if g.t<1. else .05)-la2)*(smoothstep(0.,.8,g.t) if g.t<1. else minf(dt*12.,1.)) # cada pé no seu lado: canela nunca cruza canela
+	var lat:float=(.012*sin(pl_t*.62)-pl_var*.016)*st+.026*ap_; var bx:Vector3=R*lat+fw*.006*sin(pl_t*.41+1.)*st+Vector3.DOWN*((.004+.003*sin(pl_t*1.3))*st+.010*absf(ap_)); pl_b=pl_b.lerp(bx,1.-exp(-7.*dt))
+func joelho(s:String,extra:=0.)->Vector3: # para onde o joelho aponta: a frente da própria coxa; com a perna dobrada, o lado em que ela já está
+	var a:=gb("thigh_"+s).origin; var c:=gb("calf_"+s).origin; var f:=gb("foot_"+s).origin; var d:=(f-a).normalized(); var p:=c-a; p-=d*p.dot(d); var ff:=d.cross(eixo(s)).normalized(); var k:=smoothstep(.03,.10,p.length()/maxf(a.distance_to(f),.001))*smoothstep(0.,.35,p.normalized().dot(ff)); p=(ff*(1.-k)+p.normalized()*k).normalized()
+	if extra<=0.: return p
+	var fr:=gb("ball_"+s).origin-f; fr-=d*fr.dot(d); return p if fr.length()<.02*a.distance_to(f) else (p*(1.-extra)+fr.normalized()*extra).normalized()
 var som:={}
 var som_m:ShaderMaterial; var som_l:=[]
 func sombra_sol(): # sombra do corpo inteiro no chão, na direção do sol (as malhas são as mesmas, achatadas no plano do chão)
@@ -491,11 +544,22 @@ func sombra_pes(): # mancha de contato debaixo de cada sola: sem ela o pé parec
 		var a:=mundo("foot_"+s).origin; var b:=mundo("ball_"+s).origin; var y:float=chao+pe_o[s]; var h:=maxf(minf(b.y-.03,a.y-.10)-y,0.); var m:MeshInstance3D=som[s]; var f:=Vector3(b.x-a.x,0,b.z-a.z); var k:=clampf(1.-h/.20,0.,1.)*(1. if no_chao>.3 else 0.); m.visible=k>.02 and f.length()>.02
 		if m.visible: var ce:=(a+b)*.5+f*.12; var pn:Vector3=pe_n[s]; f=f.normalized(); f=(f-pn*f.dot(pn)).normalized(); var ds_:=Vector2(ce.x-a.x,ce.z-a.z); y-=(pn.x*ds_.x+pn.z*ds_.y)/pn.y+.11*(1./pn.y-1.); m.global_transform=Transform3D(Basis(pn.cross(-f).normalized()*(1.+h*3.),pn,-f*(1.+h*2.)),Vector3(ce.x,y,ce.z)+pn*.014); m.material_override.set_shader_parameter("k",k)
 func pes(dt:float): # pés acompanham degrau e ladeira
-	if not viva or not is_inside_tree(): pl_k=0.; pl={}; return
-	if mov_n!="" and not mov_n.begins_with("parede") and mov_n!="espera" or degrau: tv={"l":false,"r":false}; tv_o={"l":Vector3.ZERO,"r":Vector3.ZERO}; pe_o={"l":0.,"r":0.}; quad=0.; pl_k=0.; pl={}; return
-	if passa: pl_k=0.; pl={}; pes_cerca(); tv_o={"l":Vector3.ZERO,"r":Vector3.ZERO}; return
+	if not viva or not is_inside_tree(): pl_k=0.; pl_h=0.; pl={}; return
+	endireita("l"); endireita("r")
+	beira_t=.5 if beira else maxf(beira_t-dt,0.)
+	if beira_t>0.: # subindo na laje: assim que os dois pés passam da beira o corpo assenta nela, em vez de pairar
+		var me:=9.; for s in ["l","r"]: var b:=mundo("ball_"+s).origin; var hb:=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(b+Vector3.UP*.3,b+Vector3.DOWN*.75,1)); me=minf(me,b.y-hb.position.y-.012 if hb else -1.)
+		assenta=lerpf(assenta,maxf(me,0.),1.-exp(-10.*dt)); var pa:=gb("pelvis"); var iw:=sk.global_transform.affine_inverse(); pa.origin+=iw.basis*(Vector3.DOWN*assenta); sb("pelvis",pa)
+	else: assenta=0.
+	if mov_n!="" and not mov_n.begins_with("parede") and mov_n!="espera" or degrau:
+		tv={"l":false,"r":false}; tv_o={"l":Vector3.ZERO,"r":Vector3.ZERO}; pe_o={"l":0.,"r":0.}; quad=0.; pl_k=0.; pl_h=0.; pl={}
+		if mov_n.begins_with("als_"): sola()
+		return
+	if sobe_: pl_k=0.; pl_h=0.; pl={}; pes_beira(dt); tv_o={"l":Vector3.ZERO,"r":Vector3.ZERO}; return
+	beira_x=0.
+	if passa: pl_k=0.; pl_h=0.; pl={}; pes_cerca(); tv_o={"l":Vector3.ZERO,"r":Vector3.ZERO}; return
 	var ss:=get_world_3d().direct_space_state; var inv:=sk.global_transform.affine_inverse(); var up:=(inv.basis*Vector3.UP).normalized(); var baixo:=0.; var N:={}; var W:={"l":mundo("foot_l").origin,"r":mundo("foot_r").origin}
-	planta(dt,mov_n=="" and no_chao>.95 and vsu<.22 and bru<.01 and pw.esp<.02 and not(als and als.pa_w>.3),W)
+	planta(dt,mov_n=="" and no_chao>.95 and (vsu<.22 or (vel_v<.8 and vel_v<vsu-.05) or (pl_h>0. and vel_v<.45)) and bru<.01 and pw.esp<.02,W)
 	for s in ["l","r"]:
 		var p:Vector3=W[s]; if pl_k>0.: p=p.lerp(Vector3(pl[s].p.x,p.y,pl[s].p.z),pl_k)
 		var q:=PhysicsRayQueryParameters3D.create(Vector3(p.x,chao+.55,p.z),Vector3(p.x,chao-.55,p.z),1); var h:=ss.intersect_ray(q) if no_chao>.02 else {}
@@ -508,21 +572,28 @@ func pes(dt:float): # pés acompanham degrau e ladeira
 	var tl:=trava("l",dt); var tt:=trava("r",dt); var O:={"l":tl,"r":tt}
 	for s in ["l","r"]: O[s].y+=maxf(.012-(mundo("ball_"+s).origin.y-chao),0.)*no_chao # a ponta nunca entra no chão
 	if pl_k>0.: # parado: pés plantados, joelho solto, peso numa perna
-		for s in ["l","r"]: var g:Dictionary=pl[s]; var ho:=Vector3(g.p.x-W[s].x,0,g.p.z-W[s].z); O[s]=(O[s] as Vector3).lerp(ho+Vector3.UP*(O[s].y*pw.agl+(sin(g.t*PI)*.055 if g.t<1. else 0.)),pl_k)
+		for s in ["l","r"]: var g:Dictionary=pl[s]; var ho:=Vector3(g.p.x-W[s].x,0,g.p.z-W[s].z); O[s]=(O[s] as Vector3).lerp(ho+Vector3.UP*(sin(g.t*PI)*float(g.h) if g.t<1. else 0.),pl_h)
 		var pb:=gb("pelvis"); var F2:={"l":gb("foot_l"),"r":gb("foot_r")}; 
 		var ch_:float=pl_k*(1.-pw.agl)
 		for s in ["l","r"]: # sola chapada no chão: orientação e altura de quem está em pé, só o rumo vem do corpo
-			var rf:Transform3D=rest["foot_"+s]; var vr:Vector3=rest["ball_"+s].origin-rf.origin; var va:=gb("ball_"+s).origin-gb("foot_"+s).origin; var gy:=Quaternion(Vector3(vr.x,0,vr.z).normalized(),Vector3(va.x,0,va.z).normalized()); var fk:=F2[s] as Transform3D; fk.basis=Basis(fk.basis.get_rotation_quaternion().slerp(gy*rf.basis.get_rotation_quaternion(),ch_)).scaled(fk.basis.get_scale()); var vb:=fk.basis.orthonormalized()*rf.basis.orthonormalized().inverse()*vr; fk.origin.y-=minf(fk.origin.y-rf.origin.y,fk.origin.y+vb.y-(rest["ball_"+s] as Transform3D).origin.y)*pl_k; F2[s]=fk
-		pb.origin+=inv.basis*pl_b*pl_k; sb("pelvis",pb); var qv:=gb("pelvis"); qv.origin+=up*quad*es; sb("pelvis",qv)
+			var rf:Transform3D=rest["foot_"+s]; var vr:Vector3=rest["ball_"+s].origin-rf.origin; var fk:=F2[s] as Transform3D; fk.basis=Basis(fk.basis.get_rotation_quaternion().slerp(rf.basis.get_rotation_quaternion(),ch_)).scaled(fk.basis.get_scale()); var vb:=fk.basis.orthonormalized()*rf.basis.orthonormalized().inverse()*vr; fk.origin.y-=minf(fk.origin.y-rf.origin.y,fk.origin.y+vb.y-(rest["ball_"+s] as Transform3D).origin.y)*pl_k; F2[s]=fk
+		pb.origin+=inv.basis*pl_b*pl_k+up*quad*es; sb("pelvis",pb)
+		var fa:=.12*es; for s in ["l","r"]: var q_:=gb("thigh_"+s).origin; var ce:=gb("calf_"+s).origin; var L_:=q_.distance_to(ce)+ce.distance_to(gb("foot_"+s).origin); fa=minf(fa,L_*.978-q_.distance_to(F2[s].origin+up*(pe_o[s]+dif*no_chao)*es+inv.basis*Vector3(O[s].x,0.,O[s].z))) # quanto o quadril pode subir até a perna mais esticada ficar quase reta
+		ergue_q=lerpf(ergue_q,clampf(fa,-.08*es,.12*es)*ch_,1.-exp(-9.*dt)) if visto else 0.; pb=gb("pelvis"); pb.origin+=up*ergue_q; sb("pelvis",pb) # em pé e parado ninguém fica de joelho dobrado
 		for s in ["l","r"]:
-			var g:Dictionary=pl[s]; var n2:Vector3=(inv.basis*(pe_n[s] as Vector3)).normalized(); var gi:=Quaternion(up,wrapf(g.y-global_rotation.y,-PI,PI)*pl_k); sb("foot_"+s,Transform3D(F2[s].basis,gb("foot_"+s).origin)); var jo:=gi.slerp(Quaternion.IDENTITY,.5)*joelho(s,.6*pl_k)
-			perna(s,F2[s].origin+up*(pe_o[s]+dif*no_chao)*es+inv.basis*(O[s] as Vector3),Quaternion.IDENTITY.slerp(Quaternion(up,n2),no_chao)*gi,jo)
+			var g:Dictionary=pl[s]; var n2:Vector3=(inv.basis*(pe_n[s] as Vector3)).normalized(); var gi:=Quaternion(up,wrapf(g.y-global_rotation.y,-PI,PI)*pl_k); sb("foot_"+s,Transform3D(F2[s].basis,gb("foot_"+s).origin)); var jo:=gi.slerp(Quaternion.IDENTITY,.32)*joelho(s); var fh:Vector3=rest["ball_"+s].origin-rest["foot_"+s].origin; fh.y=0.; jo=jo.lerp(gi*fh.normalized()*.65+inv.basis.orthonormalized()*(-global_basis.z)*.35,ch_) # em pé, o joelho olha entre a ponta do pé plantado e a frente do corpo
+			perna(s,F2[s].origin+up*(pe_o[s]+dif*no_chao)*es+inv.basis*(O[s] as Vector3),Quaternion.IDENTITY.slerp(Quaternion(up,n2),no_chao)*gi,jo); torce(s)
 		return
-	for s in ["l","r"]: if no_chao>.5 and bru<.01 and joelho_ruim(s): perna(s,gb("foot_"+s).origin,Quaternion.IDENTITY,joelho(s))
-	if absf(quad)+absf(pe_o.l)+absf(pe_o.r)<.004 and absf(dif)<.004 and O.l.length()+O.r.length()<.002: return
-	var F:={"l":gb("foot_l").origin,"r":gb("foot_r").origin}; var pv:=gb("pelvis"); pv.origin+=up*quad*es; sb("pelvis",pv)
+	for s in ["l","r"]: if no_chao>.5 and bru<.01 and dobra(s)<.06: perna(s,gb("foot_"+s).origin,Quaternion.IDENTITY)
+	var ced:=0.
+	if visto and no_chao>.5 and bru<.01 and vsu<3.6: # andando: se o pé preso ficou longe, o quadril baixa um pouco em vez de a perna travar reta
+		for s in ["l","r"]: if tv[s]: ced=minf(ced,perna_l(s)*.975-mundo("thigh_"+s).origin.distance_to(mundo("foot_"+s).origin+(O[s] as Vector3)))
+	ergue_q=lerpf(ergue_q,maxf(ced,-.07)*es,1.-exp(-13.*dt))
+	if absf(ergue_q)<.002*es and absf(quad)+absf(pe_o.l)+absf(pe_o.r)<.004 and absf(dif)<.004 and O.l.length()+O.r.length()<.002: sola(); return
+	var F:={"l":gb("foot_l").origin,"r":gb("foot_r").origin}; var pv:=gb("pelvis"); pv.origin+=up*(quad*es+ergue_q); sb("pelvis",pv)
 	for s in ["l","r"]:
-		var n:Vector3=(inv.basis*(N[s] as Vector3)).normalized(); perna(s,F[s]+up*(pe_o[s]+dif*no_chao)*es+inv.basis*(O[s] as Vector3),Quaternion.IDENTITY.slerp(Quaternion(up,n),.75*no_chao),joelho(s) if bru<.01 else Vector3.ZERO)
+		var n:Vector3=(inv.basis*(N[s] as Vector3)).normalized(); perna(s,F[s]+up*(pe_o[s]+dif*no_chao)*es+inv.basis*(O[s] as Vector3),Quaternion.IDENTITY.slerp(Quaternion(up,n),.75*no_chao))
+	sola()
 
 var pr_q:=0.; var mi_q:=0.; var corre_a:=0. # pedidos do jogador: arma pronta, mirando, correndo com ela no peito
 func tronco_(): # depois de passo(): coluna, cabeça e, com o ALS, os braços na pose da arma
@@ -575,9 +646,26 @@ func pose(): # braços na arma, depois de corpo.alvo decidido
 	sombra_pes(); sombra_sol()
 	if mov_n=="nada_peito": # a pernada fica embaixo da água
 		for s in ["l","r"]: var fo:=mundo("foot_"+s).origin; var so2:=smoothstep(-.26,.10,fo.y)*(fo.y+.26)*.85; if so2>.002: perna(s,inv*(fo+Vector3.DOWN*so2),Quaternion.IDENTITY,inv.basis*(Vector3.DOWN-global_basis.z*.3))
+	if visto and mov_n=="" and (bru>.01 or deitando): mao_chao(inv)
 	if esc_k>.001: na_escada()
 	if porta_k>.001: var m_:="l" if arma else "r"; var fd:=-global_basis.z; fd.y=0.; fd=fd.normalized(); var fre:=smoothstep(.05,.35,(porta_p-global_position).dot(fd)); porta_k*=fre; leva(m_,porta_p-fd*.04,porta_k,Vector3.UP*.55+fd*.8,fd); fecha(m_,.25,0.)
 	if apoio_k>.001: var ld:=rumo.cross(Vector3.UP); for s in (["l"] if arma else ["l","r"]): apoia(s,Vector3(face.x,topo+.07,face.z)+rumo*.03+ld*(.24 if s=="r" else -.24),apoio_k)
+var deitando:=false # deitando ou levantando
+func mao_chao(inv:Transform3D): # a palma apoia no chão, nunca entra nele
+	var ss:=get_world_3d().direct_space_state; var up:=(inv.basis*Vector3.UP).normalized()
+	for s in ["l","r"]:
+		if arma and (s=="r" or ik>.5): continue
+		var h:=mundo("hand_"+s).origin; var m:=mundo("middle_01_"+s).origin; var e:=mundo("lowerarm_"+s).origin; var q:=PhysicsRayQueryParameters3D.create(Vector3(h.x,maxf(h.y,chao)+.6,h.z),Vector3(h.x,chao-.6,h.z),1); var r:=ss.intersect_ray(q); if not r: continue
+		var y:float=r.position.y; var fe:=y+.055-e.y; var a:=gb("upperarm_"+s).origin
+		if fe>0.: var ce:=gb("lowerarm_"+s).origin; gira("upperarm_"+s,Quaternion((ce-a).normalized(),(ce+up*fe*inv.basis.get_scale().x-a).normalized()))
+		h=mundo("hand_"+s).origin; var fh:=y+.045-h.y
+		if fh>0.: var el:=gb("lowerarm_"+s).origin; var ho:=gb("hand_"+s).origin; gira("lowerarm_"+s,Quaternion((ho-el).normalized(),(ho+up*fh*inv.basis.get_scale().x-el).normalized()))
+		h=mundo("hand_"+s).origin; m=mundo("middle_01_"+s).origin; var fm:=y+.022-m.y
+		if fm>0.: gira("hand_"+s,Quaternion((inv.basis*(m-h)).normalized(),(inv.basis*(m+Vector3.UP*fm-h)).normalized()))
+		var pd:=mundo("middle_03_"+s).origin; m=mundo("middle_01_"+s).origin
+		if pd.y<y+.012: # dedos abertos sobre o chão
+			var qd:=Quaternion((inv.basis*(pd-m)).normalized(),(inv.basis*(Vector3(pd.x,y+.014,pd.z)-m)).normalized())
+			for n in ["index_01_","middle_01_","ring_01_","pinky_01_"]: gira(n+s,qd)
 func olha_livre(dir:Vector3,up:Vector3): # parado e sem arma apontada, a cabeça passeia devagar
 	var dt:=minf(get_process_delta_time(),.05); vd_k=lerpf(vd_k,pl_k if mov_n=="" else 0.,1.-exp(-4.*dt)); if vd_k<.004: return
 	vd_t-=dt; if vd_t<0.: vd_t=randf_range(2.6,7.); vd_o=Vector2(randf_range(-.55,.55),randf_range(-.08,.05)) if randf()<.65 else Vector2.ZERO

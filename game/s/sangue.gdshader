@@ -1,0 +1,6 @@
+shader_type spatial; render_mode unshaded,fog_disabled,cull_disabled,depth_draw_never,blend_mix;
+// manchas de sangue no chão e nas paredes: atlas 4x2, molhado que seca, iluminado como o resto do mundo
+#include "res://s/dl.gdshaderinc"
+uniform sampler2D ta:filter_linear_mipmap_anisotropic,repeat_disable; uniform sampler2D lt:filter_linear,repeat_disable; varying vec3 wp; varying vec3 wn; varying vec4 cd; varying vec3 vl; varying vec4 fg;
+void vertex(){ cd=INSTANCE_CUSTOM; wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; wn=normalize(mat3(MODEL_MATRIX)*vec3(0.0,0.0,1.0)); vec3 l=lmdec(textureLod(lt,wp.xz/WS+0.5,0.0).rgb); vl=vec3(clamp(l.r/0.46,0.0,1.0),max(l.g*1.75,0.34),l.b*1.4+0.05); fg=fogv(wp,CAMERA_POSITION_WORLD); vec3 q=wp+normalize(CAMERA_POSITION_WORLD-wp)*min(0.05,0.004*distance(wp,CAMERA_POSITION_WORLD)+0.012); POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(q,1.0); UV=(UV+vec2(mod(cd.x,4.0),floor(cd.x/4.0+0.01)))*vec2(0.25,0.5); }
+void fragment(){ float a=texture(ta,UV).a; float bo=smoothstep(cd.w,cd.w+0.25,a); vec3 v=normalize(CAMERA_POSITION_WORLD-wp); vec3 n=normalize(wn+vec3(dFdx(a),0.0,dFdy(a))*0.9); vec3 alb=mix(vec3(0.13,0.004,0.003),vec3(0.055,0.010,0.006),cd.z)*(1.35-0.6*a); vec3 c=lit(alb,n,normalize(wn),v,mix(0.12,0.62,cd.z),0.0,vec3(vl.r*max(dot(wn,g_sun_dir),0.0),vl.g,vl.b),wp); ALBEDO=tone(mix(c,fg.rgb,fg.a)); ALPHA=bo*cd.y*min(a*1.4,0.96); }

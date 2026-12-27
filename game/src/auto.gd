@@ -37,7 +37,7 @@ func run():
 			"semz": for z in G.horde.pool: z.sleep(); 
 			"limpa": G.horde.all.clear(); for z in G.horde.pool: z.sleep()
 			"hora": m.hour=float(a[1])
-			"portao": G.world.muro.forca=float(a[1]); G.world.muro.aberto=float(a[2]) if a.size()>2 else G.world.muro.aberto # 1 abre, 0 fecha, -1 segue a noite
+			"portao": G.world.muro.forca=float(a[1]); G.world.muro.aberto=absf(float(a[2])-.002) if a.size()>2 else G.world.muro.aberto # 1 abre, 0 fecha, -1 segue a noite
 			"geme": G.world.muro.geme()
 			"luz": G.cfg.luz=int(a[1])
 			"bicho": var fy:=p.yaw+deg_to_rad(float(a[3]) if a.size()>3 else 0.); var q:=p.global_position+Vector3(-sin(fy),0,-cos(fy))*float(a[2]); q.y=m.w.h(q.x,q.z) if not m.fauna.B[a[1]].has("alt") else p.global_position.y+(float(a[4]) if a.size()>4 else 5.); var bb:Dictionary=m.fauna.poe(a[1],q,p.yaw+PI*.5); if a.size()>5: bb.est=a[5]; bb.t=20.
@@ -45,6 +45,47 @@ func run():
 			"guarda": p.equip(""); await wait(1.2)
 			"larga": p.equip("") # guarda sem esperar, para fotografar no meio
 			"maos": await maos(a[1],float(a[2]))
+			"monstro": var fm:=p.yaw+deg_to_rad(float(a[2]) if a.size()>2 else 0.); var qm:=p.global_position+Vector3(-sin(fm),0,-cos(fm))*float(a[1]); qm.y=m.w.floor_y(Vector3(qm.x,m.w.h(qm.x,qm.z),qm.z)); G.bando.solta(qm,p.global_position-qm) # monstro distância giro: solta um bicho perto
+			"bando": print(G.bando.info())
+			"semonstro": G.bando.limpa(); G.bando.fila=0; G.bando.prox=1e9
+			"mente": for mk in range(1,a.size()-1,2): for mo in G.bando.todos: mo.set(a[mk],float(a[mk+1])) # mente fome 1 certeza 1
+			"nasce": G.bando.nasce(int(a[1]))
+			"flagra": # flagra campo valor nome tempo: espera o bicho 0 entrar no modo/gesto/estado e fotografa
+				var tf:=0.; while tf<float(a[4]) and (G.bando.todos.is_empty() or str(G.bando.todos[0].get(a[1]))!=a[2]): await get_tree().process_frame; tf+=get_process_delta_time()
+				print("FLAGRA %s=%s em %.1f s "%[a[1],a[2],tf],"NAO" if tf>=float(a[4]) else "sim"," ",G.bando.todos[0].resumo() if G.bando.todos else ""); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://").path_join("../shots/%s.png"%a[3]))
+			"telhado": # sobe o jogador no telhado do prédio n mais próximo
+				var Bz:Array=m.w.W.buildings.duplicate(); Bz.sort_custom(func(u,v): return Vector2(u.x-p.global_position.x,u.z-p.global_position.z).length()<Vector2(v.x-p.global_position.x,v.z-p.global_position.z).length()); var bz:Dictionary=Bz[int(a[1])]; var hz:=p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(bz.x+.7,200,bz.z+.7),Vector3(bz.x+.7,-5,bz.z+.7),1)); p.global_position=hz.position+Vector3.UP*.05; p.reset_physics_interpolation(); print("TELHADO ",hz.position," solo ",m.w.h(bz.x,bz.z)," ",hz.normal)
+			"mirabicho": var vm:Vector3=G.bando.todos[0].centro()-(p.global_position+Vector3.UP*1.6); p.yaw=atan2(-vm.x,-vm.z); p.pit=atan2(vm.y,Vector2(vm.x,vm.z).length())
+			"osso": var om:Monstro=G.bando.todos[0]; var oq:Vector3=(om.sk.global_transform*om.sk.get_bone_global_pose(om.osso[a[1].replace("-","_")])).origin-p.cam.global_position; p.yaw=atan2(-oq.x,-oq.z); p.pit=atan2(oq.y,Vector2(oq.x,oq.z).length()) # aponta para um osso do bicho 0
+			"bala": # bala osso dano: tiro certeiro sem depender da mira
+				var om:Monstro=G.bando.todos[0]; var oq:Vector3=om.sk.global_transform*om.sk.get_bone_global_pose(om.osso[a[1].replace("-","_")]).origin; var od:Vector3=(oq-p.cam.global_position).normalized(); om.ferido(float(a[2]),oq-od*.4,od)
+			"ritmo": # ritmo nome segundos: média e pior quadro, sem fotografar
+				var rt:=[]; var r0:=Time.get_ticks_usec(); var ra:=r0; while ra-r0<float(a[2])*1e6: await get_tree().process_frame; var rb:=Time.get_ticks_usec(); rt.append((rb-ra)/1000.); ra=rb
+				rt.sort(); print("RITMO %s media %.1f ms pior %.0f %.0f %.0f proc %.1f fis %.1f"%[a[1],float(ra-r0)/1000./rt.size(),rt[-1],rt[-2],rt[-3],Performance.get_monitor(Performance.TIME_PROCESS)*1000.,Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000.])
+			"luta": # luta segundos osso [recua]: mira andando atrás do osso e atira em rajadas curtas, com o mouse de verdade
+				var lt:=0.; var lb:=0.; var ap_:=false; var ns:=a[2].replace("-","_"); var rec_:=a.size()>3; var recua:=false
+				while lt<float(a[1]) and G.bando.todos and not p.dead:
+					await get_tree().process_frame; var dt:=get_process_delta_time(); lt+=dt; lb-=dt; var om:Monstro=G.bando.todos[0]; var nn:=ns
+					if om.morto and om.morto_t>1.2: break
+					if om.fora.has(int(om.osso[nn])): nn="torax"
+					var oq:Vector3=(om.sk.global_transform*om.sk.get_bone_global_pose(om.osso[nn])).origin-p.cam.global_position; var y1:=atan2(-oq.x,-oq.z); var p1:=atan2(oq.y,Vector2(oq.x,oq.z).length()); var k:=1.-exp(-dt*7.)
+					var ey:=wrapf(y1-p.yaw,-PI,PI); p.yaw+=ey*k+sin(lt*3.1)*.0016; p.pit+=(p1-p.pit)*k+sin(lt*4.3)*.0012
+					var bom:=absf(ey)<.07 and absf(p1-p.pit)<.07
+					if ap_ and (lb<=0. or not p.GUN[p.cur].auto): ap_=false; mb(1,false); lb=randf_range(.25,.5)
+					elif not ap_ and bom and lb<=0. and p.guns[p.cur]>0: ap_=true; mb(1,true); lb=randf_range(.35,.75)
+					elif p.guns[p.cur]==0 and p.acao=="": key(KEY_R,true); await wait(.05); key(KEY_R,false)
+					if rec_: var perto_:=oq.length()<7.; if perto_!=recua: recua=perto_; key(KEY_S,recua)
+				if ap_: mb(1,false)
+				if recua: key(KEY_S,false)
+			"bandos": var tb:=Timer.new(); tb.wait_time=float(a[1]); tb.autostart=true; tb.timeout.connect(func(): print(G.bando.info())); add_child(tb)
+			"acelera": Engine.time_scale=float(a[1])
+			"relogio": G.cfg.hora_para=a[1]!="1"
+			"grava": # grava nome segundos: um quadro por imagem (usar com FX=30)
+				for gi in int(float(a[2])*30.): await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(ProjectSettings.globalize_path("res://").path_join("../shots/film/%s_%04d.jpg"%[a[1],gi]),.93); await get_tree().process_frame
+			"cheira": for mo in G.bando.todos: mo.alvo=p.global_position; mo.certeza=1.; mo.alvo_t=0.; mo.fome=1.; mo.raiva=.6 # já sabe onde o jogador está
+			"segue": G.bando.segue(int(a[1]),float(a[2]),float(a[3]),float(a[4])) # câmera de teste: qual giro altura distância
+			"vigia": # vigia N segundos de M em M: diário do bicho
+				var tv:=0.; while tv<float(a[1]): print("%.0f "%tv,G.bando.info()); await wait(float(a[2])); tv+=float(a[2])
 			"semfauna": m.fauna.ligado=false
 			"fauna": print(m.fauna.info())
 			"ar": # ar = contagens; ar prova 1 = pinta de vermelho; ar 0 / ar 1 = desliga / liga; ar 1.6 = quantidade; ar so po = só essa família
@@ -53,7 +94,7 @@ func run():
 				elif a.size()>1: G.cfg.part=float(a[1])
 				await wait(.1); print(m.ar.info())
 			"chuva": m.rain=float(a[1]); m.rain_to=float(a[1])
-			"deus": p.hp=1e6
+			"deus": p.hp=1e6; G.adm.vida=true
 			"peca": m.parts=["gasolina","bateria","ferram"]; m.radio_ok=true; m.mission()
 			"tela": m.hud.open(a[1])
 			"menu": m.on_pick("menu")
@@ -74,6 +115,18 @@ func run():
 				key(KEY_W,false); key(KEY_SHIFT,false); DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://").path_join("../shots/pisca"))
 				for k in im.size(): im[k].save_png(ProjectSettings.globalize_path("res://").path_join("../shots/pisca/%s_%02d.png"%[a[1],k]))
 			"filme": p.filme=Vector3(deg_to_rad(float(a[1])),float(a[2]),float(a[3]) if a.size()>3 else 1.1); p.third=float(a[2])>0.; p.filme_y=float(a[4]) if a.size()>4 else .95
+			"girad": gira(float(a[1]),float(a[2])) # gira sem esperar, para gravar junto
+			"cercad": cerca_d=a[4]; await cerca(a[1],int(a[2]),a[3]=="1",""); cerca_d=""
+			"ladeira": # sobe uma ladeira do mapa: ladeira graus
+				var ha:=func(x:float,z:float)->float: return m.w.h(x,z)
+				var al:=tan(deg_to_rad(float(a[1]))); var ach:=false
+				for gx in range(-380,381,12):
+					if ach: break
+					for gz in range(-380,381,12):
+						var g0:=Vector2(ha.call(gx+3,gz)-ha.call(gx-3,gz),ha.call(gx,gz+3)-ha.call(gx,gz-3))/6.; if absf(g0.length()-al)>.05 or ha.call(gx,gz)<1.5: continue
+						var gd:=g0.normalized(); var bom:=true; for k in [-5.,5.,10.]: var u:Vector2=Vector2(gx,gz)+gd*float(k); bom=bom and absf((ha.call(u.x+gd.x*2.,u.y+gd.y*2.)-ha.call(u.x-gd.x*2.,u.y-gd.y*2.))/4.-al)<.12
+						if bom and absf(m.w.floor_y(Vector3(gx,ha.call(gx,gz),gz))-ha.call(gx,gz))<.05: ach=true; p.poe(Vector3(gx,ha.call(gx,gz)+.05,gz)); p.yaw=atan2(-gd.x,-gd.y); p.byaw=p.yaw; p.pit=0.; p.filme.x=p.yaw+PI*.5; print("LADEIRA ",gx," ",gz); break
+			"denso": await denso(a[1],float(a[2])) # todos os quadros do trecho, com medida das pernas (tools/denso.sh)
 			"folha": await folha(a[1],int(a[2]),float(a[3]))
 			"balas": p.guns[p.cur]=int(a[1])
 			"punho": print("PUNHO %s %s d %.0f e %.0f"%[p.corpo.quem,p.cur,p.corpo.punho_ang("r"),p.corpo.punho_ang("l")]," antebraço na arma d ",p.corpo.ante("r")," e ",p.corpo.ante("l"))
@@ -91,7 +144,7 @@ func run():
 			"custo": await custo()
 			"fluidez": await fluidez(a[1],float(a[2]))
 			"achaescada": await achaescada()
-			"escada": var es:Dictionary=G.world.moveis.E[int(a[1])]; var cima:bool=a.size()>2 and a[2]=="cima"; var qe:Vector3=es.p+es.n*(.9 if not cima else -.9)+Vector3.UP*(es.h+.05 if cima else .05); p.poe(qe); p.yaw=atan2(es.n.x,es.n.z)+(PI if cima else 0.); p.byaw=p.yaw; p.pit=0.; if p.filme.y>0.: p.filme.x=p.yaw+PI*(.28 if not cima else .7)
+			"escada": var es:Dictionary=G.world.moveis.E[int(a[1])]; var cima:bool=a.size()>2 and a[2]=="cima"; var qe:Vector3=es.p+es.n*(.9 if not cima else -.9)+Vector3.UP*(es.h+.05 if cima else .05); p.poe(qe); p.yaw=atan2(es.n.x,es.n.z)+(PI if cima else 0.); p.byaw=p.yaw; p.pit=0.; pass
 			"folego": p.folego=100.; p.hp=100.
 			"porta": var pt:Dictionary=G.world.moveis.P[int(a[1])]; pt.ang=0.; pt.alvo=0.; pt.v=0.; pt.g.rotation.y=0.; pt.cs.disabled=false; var no_:Node3D=pt.no; var pz:=no_.transform*Vector3(pt.lar*.55,.05,-float(a[2])); p.poe(pz); var dz:Vector3=pt.c-pz; p.yaw=atan2(-dz.x,-dz.z); p.byaw=p.yaw; p.pit=-.05; if p.filme.y>0.: p.filme.x=p.yaw+.6
 			"quina": # encosta num contêiner a a[1] m da ponta (a[2]: 1 direita, -1 esquerda)
@@ -131,8 +184,8 @@ func casas(q:int,fo:bool,so:=""): # entra de verdade pela porta de cada modelo d
 		print("CASA %s entrou %d de %d %s"%[n,ok,q,falha])
 func foto(n:String): await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(ProjectSettings.globalize_path("res://").path_join("../shots/casa_%s.jpg"%n))
 func gira(g:float,s:float): # vira o olhar como quem move o mouse
-	var p:Player=G.player; var y0:=p.yaw; var t0:=Time.get_ticks_usec()
-	while Time.get_ticks_usec()-t0<s*1e6: p.yaw=y0+deg_to_rad(g)*smoothstep(0.,1.,(Time.get_ticks_usec()-t0)/s/1e6); await get_tree().process_frame
+	var p:Player=G.player; var y0:=p.yaw; var t:=0. # tempo do jogo, não do relógio: vale também na gravação quadro a quadro
+	while t<s: t+=get_process_delta_time(); p.yaw=y0+deg_to_rad(g)*smoothstep(0.,1.,t/s); await get_tree().process_frame
 func cercas(): # decisão do salto em todas as cercas e obstáculos do mapa
 	var R:={}
 	for x in m.w.W.props:
@@ -143,6 +196,7 @@ func cercas(): # decisão do salto em todas as cercas e obstáculos do mapa
 		poe_cerca(x,1.,{"sedan":1.5,"rock_set_0":2.3,"log":.6}.get(n,1.)); var p:Player=G.player; var ok:=p.tenta_transpor(); R[n]["nada" if not ok else ("sobe" if p.tr_sobe else "passa")]+=1; if ok: R[n].h.append(snappedf(p.tr_h-p.tr_a.y,.01))
 		p.trans=0.
 	for n in R: var h:Array=R[n].h; h.sort(); print("CERCA %s passa %d sobe %d nada %d altura %s"%[n,R[n].passa,R[n].sobe,R[n].nada,[h[0],h[h.size()/2],h[-1]] if h else []])
+var cerca_d:=""
 func cerca(n:String,i:int,corre:bool,fo:String): # pula de verdade: anda ou corre até a cerca e aperta espaço
 	n=n.replace("-","_")
 	var L:Array=m.w.W.props.filter(func(x): return x[0]==n); var x:Array=L[(i*37)%L.size()]; var p:Player=G.player; poe_cerca(x,1.,3.6 if corre else 1.6); var de:=Basis(Vector3.UP,p.yaw)*Vector3.FORWARD; p.folego=100.; await wait(.25)
@@ -150,7 +204,8 @@ func cerca(n:String,i:int,corre:bool,fo:String): # pula de verdade: anda ou corr
 	key(KEY_W,true); if corre: key(KEY_SHIFT,true)
 	var c:=Vector3(x[1],0,x[3]); var t0:=G.tm; while (c-p.global_position).dot(de)>(1.35 if corre else .75) and G.tm-t0<3.: await get_tree().process_frame
 	key(KEY_SPACE,true); await wait(.05); key(KEY_SPACE,false); var pegou:=p.trans>0.
-	if fo!="": await folha(fo,8,.17 if p.filme.y>0. else .2)
+	if cerca_d!="": await denso(cerca_d,2.4)
+	elif fo!="": await folha(fo,8,.17 if p.filme.y>0. else .2)
 	else: await wait(1.6)
 	key(KEY_W,false); key(KEY_SHIFT,false); t0=G.tm
 	while p.trans>0. and G.tm-t0<2.: await get_tree().process_frame
@@ -162,6 +217,31 @@ func folha(n:String,q:int,ps:float): # quadros seguidos do corpo numa folha só
 		while Time.get_ticks_usec()-t0<k*ps*1e6: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; var g:=get_viewport().get_texture().get_image(); g.convert(Image.FORMAT_RGB8); var s:=g.get_size(); g=g if fp else g.get_region(Rect2i(s.x/2-int(s.y*.3167),0,int(s.y*.6333),s.y)); g.resize(lg,300 if not fp else 214,Image.INTERPOLATE_BILINEAR); f.blit_rect(g,Rect2i(Vector2i.ZERO,g.get_size()),Vector2i(k*190,0) if not fp else Vector2i(k%4*380,k/4*214))
 	f.save_png(ProjectSettings.globalize_path("res://").path_join("../shots/%s.png"%n))
+func perna_mede(c:Corpo,s:String)->Array: # dobra do joelho (negativa = para trás), quebra lateral do joelho, torção do tornozelo, dobra do tornozelo, giro da coxa no quadril
+	var R:=func(b:String)->Basis: return c.gb(b).basis.orthonormalized()*(c.rest[b] as Transform3D).basis.orthonormalized().inverse()
+	var o:=func(b:String)->Vector3: return (c.rest[b] as Transform3D).origin
+	var dt:Vector3=(o.call("calf_"+s)-o.call("thigh_"+s)).normalized(); var dc:Vector3=(o.call("foot_"+s)-o.call("calf_"+s)).normalized(); var fw:Vector3=o.call("ball_"+s)-o.call("foot_"+s); fw.y=0.; var h:=fw.normalized().cross(dt).normalized()
+	var T:Basis=R.call("thigh_"+s); var C:Basis=R.call("calf_"+s); var F:Basis=R.call("foot_"+s); var Pv:Basis=R.call("pelvis"); var a:=T*dt; var b:=C*dc
+	var tw:=func(q:Quaternion,x:Vector3)->float: return rad_to_deg(wrapf(2.*atan2(Vector3(q.x,q.y,q.z).dot(x),q.w),-PI,PI))
+	return [rad_to_deg(atan2(a.cross(b).dot(T*h),a.dot(b))),rad_to_deg((T*h).angle_to(C*h)),tw.call((C.inverse()*F).get_rotation_quaternion(),dc),rad_to_deg((C.inverse()*F).get_rotation_quaternion().get_angle()),tw.call((Pv.inverse()*T).get_rotation_quaternion(),dt)]
+func denso(n:String,sec:float): # grava TODOS os quadros: pernas de perto (320x320) e corpo inteiro (um a cada dois); rode com FX=30 para o jogo esperar a gravação
+	var p:Player=G.player; var c:Corpo=p.corpo; var t:=0.; var I:=[]; var K:=[]; var M:=[]; var q:=0
+	while t<sec:
+		await RenderingServer.frame_post_draw; t+=get_process_delta_time(); var g:=get_viewport().get_texture().get_image(); g.convert(Image.FORMAT_RGB8)
+		var o:=p.get_global_transform_interpolated().origin; var ce:=o+Vector3.UP*.52; var z:=p.cam.global_position.distance_to(ce); var esc:=g.get_height()*.5/tan(deg_to_rad(p.cam.fov*.5))/z*(float(g.get_height())/get_viewport().get_visible_rect().size.y)
+		var tira:=func(w:Vector3,lx:float,ly:float,tx:int,ty:int)->Image: var u:Vector2=p.cam.unproject_position(w)*(float(g.get_height())/get_viewport().get_visible_rect().size.y); var r:=Image.create(int(lx*esc),int(ly*esc),false,Image.FORMAT_RGB8); r.blit_rect(g,Rect2i(int(u.x-lx*esc*.5),int(u.y-ly*esc*.5),int(lx*esc),int(ly*esc)),Vector2i.ZERO); r.resize(tx,ty,Image.INTERPOLATE_BILINEAR); return r
+		I.append(tira.call(ce,1.7,1.55,350,320)); if q%2==0: K.append(tira.call(o+Vector3.UP*.95,1.5,2.25,240,360))
+		var L:={"t":t,"v":p.hs,"m":c.mov_n+"|"+(c.als.ac_n if c.als else "")}
+		for s in ["l","r"]: L[s]=perna_mede(c,s).map(func(x): return snappedf(x,.1))+[snappedf(c.mundo("ball_"+s).origin.y-m.w.floor_y(c.mundo("ball_"+s).origin+Vector3.UP*.3),.001)]
+		var e:Vector3=c.mundo("ball_l").origin-c.mundo("ball_r").origin; L["d"]=snappedf(Vector2(e.x,e.z).length(),.01); L["pl"]=snappedf(c.pl_k,.01); var bw:={}; for s in ["l","r"]: var b_:=c.mundo("ball_"+s).origin; bw[s]=[snappedf(b_.x,.001),snappedf(b_.z,.001)]
+		L["w"]=bw; L["x"]=[snappedf(p.cro,.01),snappedf(c.pw.agl,.01),snappedf(c.mundo("pelvis").origin.y-c.chao,.001),snappedf(c.chao-p.global_position.y,.001),snappedf(c.no_chao,.01),snappedf(c.quad,.001),snappedf(c.pw.esp,.01),snappedf(c.mundo("foot_r").origin.y-c.chao,.001),snappedf(c.global_position.y-c.chao,.001)]; M.append(L); q+=1
+	var d:=ProjectSettings.globalize_path("res://").path_join("../shots/dn/")
+	for x in [["p",I,350,320,5,5],["c",K,240,360,8,4]]:
+		var A:Array=x[1]; var por:int=x[4]*x[5]
+		for f in ceili(A.size()/float(por)):
+			var S:=Image.create(x[2]*x[4],x[3]*x[5],false,Image.FORMAT_RGB8); for i in mini(por,A.size()-f*por): S.blit_rect(A[f*por+i],Rect2i(0,0,x[2],x[3]),Vector2i(i%int(x[4])*x[2],i/int(x[4])*x[3]))
+			S.save_png(d+"%s_%s%d.png"%[n,x[0],f])
+	var fo:=FileAccess.open(d+n+".json",FileAccess.WRITE); fo.store_string(JSON.stringify(M)); fo.close()
 func pernas(n:String,sec:float): # joelho (dobra e lado), distância entre as pernas, torção do pé e altura da sola
 	var c:Corpo=G.player.corpo; var t0:=Time.get_ticks_usec(); var dob:=[]; var tras:=0; var dm:=9.; var tor:=0.; var so:=[]; var q:=0; var gj:=0.; var ga:={}
 	while Time.get_ticks_usec()-t0<sec*1e6:

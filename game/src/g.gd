@@ -7,7 +7,7 @@ var world:World; var player:Player; var hud:HUD
 const CFG0:={"pers":"quantum","elenco":1,"sens":0.22,"vol":0.8,"vamb":0.8,"vpas":0.8,"varm":0.8,"escala":1.0,"fov":80.0,"tela":true,"vsync":true,"fps":0,"mfps":false,"qual":2,"auto":true,"aa":1,"nit":0.0,"arvores":40.0,"capim":45.0,"capd":1.0,"dist":1.0,"det":1.0,"part":1.0,
 "luz":0,"hora_para":false,"nevoa":1.0,"vento":1.0,"bri":1.0,"cont":1.0,"sat":1.0,"temp":0.0,"vin":0.0,"grao":0.0}
 var cfg:=CFG0.duplicate()
-var adm:={"vida":false,"mun":false,"folego":false,"vel":20.}
+var bando:Bando; var adm:={"monstros":true,"vida":false,"mun":false,"folego":false,"vel":20.}
 const AA:=["off","fxaa","msaa2","msaa2+fxaa","msaa4+fxaa"]; const LIM:=[0,30,60,75,120,144]
 const QUAL:=[{"escala":.7,"aa":1,"arvores":20.,"capim":25.,"capd":.8,"dist":.7,"det":.7,"part":.35,"auto":true},{"escala":.85,"aa":1,"arvores":30.,"capim":35.,"capd":1.,"dist":.85,"det":.85,"part":.7,"auto":true},{"escala":1.,"aa":1,"arvores":40.,"capim":45.,"capd":1.,"dist":1.,"det":1.,"part":1.,"auto":true},{"escala":1.,"aa":4,"arvores":60.,"capim":45.,"capd":1.35,"dist":1.4,"det":1.8,"part":1.6,"auto":false}]
 func qualidade(i:int):
@@ -37,7 +37,9 @@ func snd(n:String)->AudioStream:
 		if n.ends_with("_loop"): var s:AudioStreamWAV=sn[n]; s.loop_mode=AudioStreamWAV.LOOP_FORWARD; s.loop_end=int(s.get_length()*s.mix_rate)
 	return sn[n]
 func fl_off(): RenderingServer.global_shader_parameter_set("g_fl_pos",Vector4.ZERO); RenderingServer.global_shader_parameter_set("g_mz",Vector4.ZERO)
-func noise(p:Vector3,r:float,src=null): if horde: horde.noise(p,r,src)
+func noise(p:Vector3,r:float,src=null):
+	if horde: horde.noise(p,r,src)
+	if bando and src==null: bando.som(p,r)
 func skin(root:Node3D,alt:=""):
 	for m in root.find_children("*","MeshInstance3D",true,false):
 		for i in m.mesh.get_surface_count():
@@ -45,9 +47,9 @@ func skin(root:Node3D,alt:=""):
 			if alt!="": q=alt+q.substr(q.rfind("_"))
 			m.set_surface_override_material(i,mat(q,"prop"))
 var bmat:ShaderMaterial
-func blob(o:Node3D):
+func blob(o:Node3D)->MeshInstance3D:
 	if not bmat: bmat=ShaderMaterial.new(); bmat.shader=shader("blob"); bmat.render_priority=5
-	var e:=MeshInstance3D.new(); var p:=PlaneMesh.new(); p.size=Vector2(1.5,1.5); e.mesh=p; e.material_override=bmat; e.position.y=.05; e.cast_shadow=0; o.add_child(e)
+	var e:=MeshInstance3D.new(); var p:=PlaneMesh.new(); p.size=Vector2(1.5,1.5); e.mesh=p; e.material_override=bmat; e.position.y=.05; e.cast_shadow=0; o.add_child(e); return e
 func _ready():
 	process_mode=PROCESS_MODE_ALWAYS
 	for a in OS.get_cmdline_user_args(): var k:=a.split("=",true,1); args[k[0]]=k[1] if k.size()>1 else "1"

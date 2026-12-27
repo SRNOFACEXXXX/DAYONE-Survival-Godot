@@ -23,7 +23,7 @@ func monta(mundo:World):
 		for e in JSON.parse_string(FileAccess.get_file_as_string("res://w/escadas.json")): poe_escada(Vector3(e[0],e[1],e[2]),float(e[3]),float(e[4]))
 func poe_escada(q:Vector3,ang:float,h:float): # q: pé da escada, já afastado da parede; ang: para onde a parede olha
 	var n:=Vector3(sin(ang),0,cos(ang)); var e:={"p":q,"n":n,"h":h}; E.append(e); if not ResourceLoader.exists("res://a/props/escada_p.glb"): return
-	var m:=G.prop_mesh("escada_p",w.meta["escada_p"]); var alt:=h+.75; var y:=0.; var L:=2.574
+	var m:=G.prop_mesh("escada_p",w.meta["escada_p"]); var alt:=h+.10; var y:=0.; var L:=2.574
 	while y<alt-.3: # emenda de degrau inteiro: o espaçamento nunca quebra
 		var mi:=MeshInstance3D.new(); mi.mesh=m; mi.position=q+Vector3.UP*y; mi.rotation.y=ang; mi.scale=Vector3(1.18,1.,1.); mi.cast_shadow=0; mi.visibility_range_end=130.
 		if y+L>alt+.2: var pt:=ceilf((alt-y)/Movimento.PASSO)*Movimento.PASSO; mi.position.y=q.y+alt-L-fposmod(alt-L-y,Movimento.PASSO)

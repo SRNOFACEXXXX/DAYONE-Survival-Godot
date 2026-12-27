@@ -1,0 +1,162 @@
+{
+ "parado": {
+  "dur": 7.199999999999999,
+  "laco": true,
+  "vel": [
+   0.0,
+   0.0,
+   0
+  ],
+  "desloca": 0
+ },
+ "andar": {
+  "dur": 1.08,
+  "laco": true,
+  "vel": [
+   0.0,
+   1.1222443878576012,
+   0
+  ],
+  "desloca": 0
+ },
+ "correr": {
+  "dur": 0.44,
+  "laco": true,
+  "vel": [
+   0.0,
+   4.909819196877004,
+   0
+  ],
+  "desloca": 0
+ },
+ "re": {
+  "dur": 1.2,
+  "laco": true,
+  "vel": [
+   0.0,
+   -0.8016031341840008,
+   0
+  ],
+  "desloca": 0
+ },
+ "virar_esq": {
+  "dur": 1.08,
+  "laco": true,
+  "vel": [
+   0.0,
+   0.0,
+   0.9
+  ],
+  "desloca": 0
+ },
+ "virar_dir": {
+  "dur": 1.08,
+  "laco": true,
+  "vel": [
+   0.0,
+   0.0,
+   -0.9
+  ],
+  "desloca": 0
+ },
+ "lado_esq": {
+  "dur": 1.08,
+  "laco": true,
+  "vel": [
+   0.7515029382975007,
+   0.0,
+   0
+  ],
+  "desloca": 0
+ },
+ "lado_dir": {
+  "dur": 1.08,
+  "laco": true,
+  "vel": [
+   -0.7515029382975007,
+   0.0,
+   0
+  ],
+  "desloca": 0
+ },
+ "ferroada": {
+  "dur": 2.53,
+  "laco": false,
+  "vel": [
+   0.0,
+   0.0,
+   0
+  ],
+  "desloca": 0
+ },
+ "bote": {
+  "dur": 1.8399999999999999,
+  "laco": false,
+  "vel": [
+   0.0,
+   0.0,
+   0
+  ],
+  "desloca": 0
+ },
+ "grito": {
+  "dur": 4.08,
+  "laco": false,
+  "vel": [
+   0.0,
+   0.0,
+   0
+  ],
+  "desloca": 0
+ },
+ "dano": {
+  "dur": 1.125,
+  "laco": false,
+  "vel": [
+   0.0,
+   0.0,
+   0
+  ],
+  "desloca": 0
+ },
+ "morte": {
+  "dur": 4.16,
+  "laco": false,
+  "vel": [
+   0.0,
+   0.0,
+   0
+  ],
+  "desloca": 0
+ },
+ "pular": {
+  "dur": 2.7666666666666666,
+  "laco": false,
+  "vel": [
+   0.0,
+   0.0,
+   0
+  ],
+  "desloca": 0.0
+ },
+ "saltar": {
+  "dur": 2.6666666666666665,
+  "laco": false,
+  "vel": [
+   0.0,
+   0.0,
+   0
+  ],
+  "desloca": 7.615229774748006
+ },
+ "escalar": {
+  "dur": 10.866666666666667,
+  "laco": false,
+  "vel": [
+   0.0,
+   0.0,
+   0
+  ],
+  "desloca": 0
+ }
+}

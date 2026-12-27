@@ -96,3 +96,12 @@ Reduzidos, reassados ou recortados para o jogo.
 - Tecidos escaneados aplicados na roupa, Quixel Megascans, Fab Standard, fora do repositório público (`game/a/tex/dt_*.png`; sem eles a roupa aparece sem a trama fina): Cotton Twill Gray (b69fccb7), Cotton Plain Weave Green (fe3e060a), Military Trenches Sandbag Canvas (b57f711b), Leather Full Grain Brown (e54015f4), Wool Plain Weave Dark Brown (b9ad9534)
 - Movimento e poses de arma da 2.5: Advanced Locomotion System V4, Longmire Locomotion: Fab, https://www.fab.com/listings/ef9651a4-fb55-4866-a2d9-1b38b028f9c7 (convertido e adaptado; arquivos fora do repositório público)
 - Segundo personagem: Quantum Modular Character (Free Sample), Quantum Assets: Fab Standard, arquivos fora do repositório público. Colete com textura feita aqui
+
+## Monstro do ferrão (no jogo desde 2026-12-27)
+- Ritmo e desenho do passo: "Figeater Beetle (Cotinis mutabilis) - Rigged", Animal Animator: CC-BY 4.0, https://sketchfab.com/3d-models/a171973067f84514b260d82b439c108f (só o movimento das patas, adaptado)
+- Balanço da cauda parada: "Scorpion", anthonyvanoo: CC-BY 4.0, https://sketchfab.com/3d-models/4c0fd62d33ab4d2592ee0a1d985a480d (só o movimento, adaptado)
+- Pulo, salto, mordida, grito, ferroada, morte e escalada: feitos aqui
+- Clarões do disparo: pacote de muzzle flash, Splatchy Labs: CC-BY, https://www.fab.com/listings/d5afc31a-5c7a-4b37-90e4-f4881e4940d6 (recortado em atlas)
+- Passo mecânico: gravação de passo de robô, Lee Barkovich: CC-BY 3.0, http://www.archive.org/details/Berklee44Barkovich (misturada com outras camadas)
+- Voz: "Free Game Sound Effects - 300 SFX Sampler", Willosuna: Fab Standard, marcado pelo autor como gerado por IA, https://www.fab.com/listings/d1b36087-7ae3-4551-a53d-2202c588c9b5 (recortado, camadas e batidas montadas aqui; fora do repositório público)
+- Carne e sangue escaneados: Quixel Megascans, Fab Standard (fora do repositório público: `game/a/tex/gore_*.png`)

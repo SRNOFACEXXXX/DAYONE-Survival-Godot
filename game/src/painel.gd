@@ -23,7 +23,7 @@ func linhas():
 		match aba:
 			0: L=[["h","","Pegar arma (vem carregada e já na mão)"]]; for n in Player.ORDEM: L.append(["c","w:"+n,Player.GUN[n].nome,"Tecla %d"%(Player.ORDEM.find(n)+1)])
 			1: L=[["t","voo","Voo livre","F3 liga e desliga em qualquer momento. Ao desligar, o personagem fica no chão embaixo da câmera"],["s","vel","Velocidade do voo","Shift multiplica por quatro; a roda do mouse também muda",2.,120.,"m/s",5.],["h","","Ir para"]]; for i in h.m.w.W.places.size(): L.append(["c","p:%d"%i,h.m.w.W.places[i][0],"Voando, leva a câmera; a pé, leva o personagem"])
-			2: L=[["h","","Vida"],["t","vida","Não morrer","Sem dano, fome ou sede"],["t","folego","Fôlego sem fim","Corre sem cansar"],["b","cura","Curar tudo","Vida, fome, sede e fôlego cheios"],["h","","Itens (cada clique dá um)"]]; for k in ["faixa","kit","lata","racao","agua"]: L.append(["c","i:"+k,G.ITEMS[k][0],G.ITEMS[k][3]])
+			2: L=[["h","","Vida"],["t","vida","Não morrer","Sem dano, fome ou sede"],["t","folego","Fôlego sem fim","Corre sem cansar"],["t","monstros","Monstros à noite","Entram pelos portões quando escurece"],["b","cura","Curar tudo","Vida, fome, sede e fôlego cheios"],["h","","Itens (cada clique dá um)"]]; for k in ["faixa","kit","lata","racao","agua"]: L.append(["c","i:"+k,G.ITEMS[k][0],G.ITEMS[k][3]])
 		if aba==0: L+=[["c","enche","Munição cheia","Enche a arma e a reserva de todas"],["c","guarda","Guardar arma","Mãos livres (H)"],["t","mun","Munição de reserva sem fim","Ainda precisa recarregar, para testar a recarga"],["t","vida","Não morrer",""]]
 func alvo(k:String)->Dictionary: return G.adm if G.adm.has(k) else G.cfg
 func val(k:String): 

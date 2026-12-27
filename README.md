@@ -2,17 +2,17 @@
 
 <img src="docs/img/muralha_norte.jpg" alt="Muralha de concreto coberta de hera atrás da mata" width="100%">
 
-# DAYONE 2.5
+# DAYONE 2.6
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.1-478CBF?logo=godotengine&logoColor=white)
 ![Renderer](https://img.shields.io/badge/renderer-Compatibility%20(OpenGL%203.3)-lightgrey)
 ![Meta](https://img.shields.io/badge/alvo-30%20FPS%20em%20GT%20730-brightgreen)
-![Status](https://img.shields.io/badge/status-2.5.0--beta-orange)
+![Status](https://img.shields.io/badge/status-2.6.0--beta-orange)
 
 **Sobrevivência em mundo aberto, refeita do zero.**<br>
 Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para rodar em PC fraco.
 
-[O jogo](#o-jogo) · [Novidades da 2.5](#novidades-da-25) · [Novidades da 2.4](#novidades-da-24) · [Novidades da 2.3](#novidades-da-23) · [Novidades da 2.2](#novidades-da-22) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
+[O jogo](#o-jogo) · [Novidades da 2.6](#novidades-da-26) · [Novidades da 2.5](#novidades-da-25) · [Novidades da 2.4](#novidades-da-24) · [Novidades da 2.3](#novidades-da-23) · [Novidades da 2.2](#novidades-da-22) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
 
 </div>
 
@@ -28,9 +28,27 @@ Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para r
 | 2.2.0-beta (23/12/2026) | ramo `v2.2` | Acabamento: mãos, luz e atmosfera, partículas e 33 cenas do colapso |
 | 2.3.0-beta (24/12/2026) | ramo `v2.3` | A muralha: o vale inteiro cercado, dois portões que abrem à noite |
 | 2.4.0-beta (25/12/2026) | ramo `v2.4` | Movimento refeito, armas nas costas |
-| **2.5.0-beta** (26/12/2026) | este ramo, `v2.5` | Movimento e mãos nas armas refeitos, personagem novo com sombra no chão |
+| 2.5.0-beta (26/12/2026) | ramo `v2.5` | Movimento e mãos nas armas refeitos, personagem novo com sombra no chão |
+| **2.6.0-beta** (27/12/2026) | este ramo, `v2.6` | O monstro do ferrão: sai do portão à noite, caça como bicho e perde pedaços no tiro |
 
 A 1.0 e a 2.x têm históricos separados. Nada da 1.0 foi alterado.
+
+---
+
+## Novidades da 2.6
+
+| Área | O que mudou |
+|---|---|
+| **Monstro do ferrão** | 4 metros, cabeça que abre em pétalas, cauda com lâmina. Sai pelos portões à noite, fareja, espreita, ataca vilas e jogador, e volta ao amanhecer. Nada roteirizado: fome, medo, raiva e coragem decidem. |
+| **Escalada** | Sobe parede e telhado e salta sobre o alvo. |
+| **Dano** | Tiro abre ferida e arranca perna, braço, presa, pétala, cauda ou ferrão. Sem ferrão ele não ferroa; sem pernas, manca. |
+| **Disparo** | Clarão, faíscas, fumaça, poeira no chão e luz próprios de cada arma. |
+| **Som** | Rosnado grave em batidas, passos metálicos, carne e osso. Neste repositório público os sons e a pele do monstro não vêm, pela licença. |
+| **Movimento** | Joelho e tornozelo só dobram no próprio eixo, parado sem meio agachamento, bota não entra no chão. |
+
+<table>
+<tr><td width="50%"><img src="docs/img/ferrao.jpg" alt="Monstro do ferrão à noite na pista"></td><td width="50%"><img src="docs/img/ferrao_luta.jpg" alt="Monstro ferido, com a cabeça aberta, atacando"></td></tr>
+</table>
 
 ---
 
@@ -259,7 +277,7 @@ A partir da 2.2 a prioridade é a imagem, com média de 30 FPS neste computador.
 ## Como rodar
 
 ```bash
-git clone --single-branch --branch v2.5 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
+git clone --single-branch --branch v2.6 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
 ```
 
 1. Instale o **Godot 4.7.1**.

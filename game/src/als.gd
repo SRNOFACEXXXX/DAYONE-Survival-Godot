@@ -42,17 +42,19 @@ func poe_acao(sk:Skeleton3D,w:float):
 	if ac_n.contains("mantle"): var a:=quadril(ac_n,0.); p=Vector3(p.x,minf(p.y,a.y),a.z) # quem sobe é o jogador; aqui fica só o agachar do impulso
 	sk.set_bone_pose_position(ii[0],sk.get_bone_pose_position(ii[0]).lerp(p,w))
 # ---------- girar parado: o clipe anda junto com o ângulo que o corpo virou, então o pé não patina ----------
+var vk:=0.; var vk_t:=9. # agachado e virando: sai do joelho no chão e fica sobre os dois pés
 var gi_n:=""; var gi_t:=0.; var gi_w:=0.; var gi_a:=0.; var pa_n:=""; var pa_t:=1.; var pa_w:=0.; var movia:=false
 func gira(da:float,dt:float,mirando:bool,falta:float): # da: quanto o corpo virou neste quadro; falta: quanto ainda vai virar
-	var virando:=absf(da)>.0004 and anda_k<.25
+	vk_t=0. if absf(da)>.0004 else vk_t+dt; vk=move_toward(vk,1. if vk_t<.45 and anda_k<.25 else 0.,dt*(7. if vk_t<.45 else 2.6))
+	var virando:=absf(da)>.0004 and anda_k<.25 and agac<=.12 # agachado quem gira são os pés plantados
 	if virando:
 		var l:="l" if da>0. else "r"; var x:=("clf_" if agac>.5 else "n_")
 		if gi_n=="" or gi_t>=1. or not gi_n.contains("_"+l): gi_n=x+(("rotate_%s90"%l) if mirando else ("turnip_%s%d"%[l,180 if falta>2.2 else 90])); gi_t=0.; gi_a=0.
 		var tot:=PI if gi_n.ends_with("180") else PI*.5; gi_a+=absf(da); var u:=clampf(gi_a/tot,0.,1.); gi_t=maxf(gi_t,inv_yaw(gi_n,u))
 		if u>=1.: gi_a=0.; gi_t=1. if not mirando else 1.
 	elif gi_n!="": gi_t+=dt*(1.6 if mirando else 1.1)/float(C[gi_n].dur)*1.6 # parou de virar: termina o passo
-	if gi_t>=1. and not virando: gi_n=""
-	gi_w=move_toward(gi_w,1. if gi_n!="" and anda_k<.4 else 0.,dt*8.)
+	gi_w=move_toward(gi_w,1. if gi_n!="" and gi_t<1. and anda_k<.4 and agac<=.12 else 0.,dt*(8. if gi_t<1. else 4.)) # o clipe só sai de cena depois que o peso dele chega a zero: sair antes dava um tranco nas pernas
+	if gi_w<=0. and (gi_t>=1. or agac>.12): gi_n=""
 func inv_yaw(n:String,u:float)->float: # em que ponto do clipe a raiz já virou a fração u
 	var y:PackedFloat32Array=C[n].y; var m:=y.size(); var tot:=absf(y[m-1]-y[0])
 	if tot<.5: return u # alguns clipes de girar não trazem a raiz virando
@@ -89,7 +91,8 @@ func pesos(vb:Vector3,ag:float,parado:bool,dt:float): # decide a mistura do quad
 		elif z<-.12*v: tras=1.
 	tras_k=move_toward(tras_k,tras,dt*4.5); anda_k=lerpf(anda_k,smoothstep(.10,.55,v),1.-exp(-10.*dt)); corre_k=smoothstep(1.95,2.85,vs)*(1.-ag); disp=smoothstep(3.7,5.1,vs)*smoothstep(.5,.9,dir.x)*(1.-ag); trote=0.; if v>.6: movia=true
 	elif v<.2 and movia: movia=false; pa_n="" if ag>.4 else ("n_stop_l_down" if fposmod(fzp+.25,1.)<.5 else "n_stop_r_down"); pa_t=.06; pa_w=1.
-	if pa_n!="": pa_t+=dt/2.3333; pa_w=1.-smoothstep(.30,.50,pa_t); if pa_t>.5 or v>.5: pa_n=""; pa_w=0.
+	if pa_n!="": pa_t+=dt/2.3333; pa_w=minf(1.-smoothstep(.30,.50,pa_t),pa_w-dt*7. if v>.35 or ag>.2 else 1.); if pa_w<=0.: pa_n=""
+	if pa_n=="": pa_w=0. # sem isto o peso ficava preso em 1 depois de parar agachado, e os pés nunca mais eram plantados
 	resp=fposmod(resp+dt/5.4,1.)
 func ciclo()->float: # metros por volta completa do passo, na mistura atual
 	var f:=lerpf(lerpf(1.695,lerpf(2.75,3.55,disp),corre_k),1.62,agac); var j:=sqrt((dir.x-dir.y)*(dir.x-dir.y)+(dir.z-dir.w)*(dir.z-dir.w)); return maxf(f*maxf(j,.45),.3)
@@ -102,7 +105,7 @@ func corpo_(fz:float): # soma pernas e corpo, tudo do ALS
 		var m:=mi*ov; var g_:=gi_w*(1.-agac) if gi_n!="" else 0.; var p_:=pa_w*(1.-g_)*pe*(1.-m) if pa_n!="" else 0.
 		if g_>.002: soma(gi_n,gi_t,q*g_); q*=1.-g_
 		if p_>.002: soma(pa_n,pa_t,q*p_); q*=1.-p_
-		soma("n_secondarymotion",resp,q*pe*(1.-m)); soma("clf_pose",0.,q*agac); if m>.002: soma("props_pistol_1h_poses" if ov_n=="revolver" else "props_m4a1_poses",4./9. if ov_n=="revolver" else 4./12.,q*pe*m)
+		soma("n_secondarymotion",resp,q*pe*(1.-m)); soma("clf_pose",0.,q*agac*(1.-vk)); soma("clf_walkpose",0.,q*agac*vk); if m>.002: soma("props_pistol_1h_poses" if ov_n=="revolver" else "props_m4a1_poses",4./9. if ov_n=="revolver" else 4./12.,q*pe*m)
 	if a<.002: return
 	var F:=dir.x; var B:=dir.y; var L:=dir.z; var R:=dir.w; var t:=tras_k; var w:=a*pe*(1.-g); var r:=a*pe*g; var c:=a*agac
 	if w>.002: # andar: seis direções + pose de passo curto

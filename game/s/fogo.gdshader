@@ -1,0 +1,5 @@
+shader_type spatial; render_mode unshaded,fog_disabled,cull_disabled,depth_draw_never,blend_add;
+// fogo do disparo: o desenho do clarão vira temperatura (borda laranja escura, miolo quase branco)
+uniform sampler2D ta:filter_linear_mipmap,repeat_disable; uniform vec2 quadro=vec2(0.0); uniform vec2 grade=vec2(4.0,3.0); uniform float forca=1.0; uniform float corte=0.0; uniform float girado=0.0; uniform float bill=0.0; uniform float halo=0.0;
+void vertex(){ if(bill>0.5){ float s=length(MODEL_MATRIX[0].xyz); vec3 c=MODEL_MATRIX[3].xyz; vec2 r=vec2(cos(girado),sin(girado)); vec2 q=vec2(VERTEX.x*r.x-VERTEX.y*r.y,VERTEX.x*r.y+VERTEX.y*r.x)*s; POSITION=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(c,1.0)+vec4(q,0.06,0.0)); } }
+void fragment(){ float q; if(halo>0.5){ float d=length(UV*2.0-1.0); q=pow(clamp(1.0-d,0.0,1.0),2.4)*0.55; ALBEDO=vec3(1.0,0.46,0.14)*q*forca; } else { q=texture(ta,(clamp(UV,0.01,0.99)+quadro)/grade).a; q=clamp((q-corte)/(1.0-corte),0.0,1.0); vec3 c=mix(vec3(0.75,0.13,0.015),vec3(1.0,0.50,0.12),smoothstep(0.05,0.45,q)); c=mix(c,vec3(1.0,0.93,0.70),smoothstep(0.42,0.95,q)); ALBEDO=c*q*forca; } }

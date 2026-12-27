@@ -15,7 +15,7 @@ func _ready():
 	w=World.new(); w.process_mode=PROCESS_MODE_PAUSABLE; add_child(w); w.progress.connect(func(f,s): hud.load_p=f; hud.load_s=s); hud.load_s="LENDO O MAPA"; await get_tree().process_frame; await get_tree().process_frame
 	await w.build(); if not FOCO: w.nav_load()
 	hud.load_p=.92; hud.load_s="INFECTADOS"; await get_tree().process_frame
-	add_child(FX.new()); add_child(Horde.new()); G.horde.process_mode=PROCESS_MODE_PAUSABLE; G.fx.process_mode=PROCESS_MODE_PAUSABLE; mk_boat(); mk_rain(); fauna=Fauna.new(); fauna.process_mode=PROCESS_MODE_PAUSABLE; add_child(fauna); ar=Ar.new(); ar.process_mode=PROCESS_MODE_PAUSABLE; add_child(ar)
+	add_child(FX.new()); add_child(Horde.new()); G.horde.process_mode=PROCESS_MODE_PAUSABLE; G.fx.process_mode=PROCESS_MODE_PAUSABLE; mk_boat(); mk_rain(); fauna=Fauna.new(); fauna.process_mode=PROCESS_MODE_PAUSABLE; add_child(fauna); var bd_:=Bando.new(); bd_.process_mode=PROCESS_MODE_PAUSABLE; add_child(bd_); ar=Ar.new(); ar.process_mode=PROCESS_MODE_PAUSABLE; add_child(ar)
 	for n in ["vento_loop","noite_loop","chuva_loop","passaros_loop"]:
 		var a:=AudioStreamPlayer.new(); a.stream=G.snd(n); a.bus=&"Ambiente"
 		if a.stream is AudioStreamWAV: a.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD; a.stream.loop_end=int(a.stream.get_length()*a.stream.mix_rate)
@@ -42,6 +42,8 @@ func on_pick(id:String):
 	if id=="menu": clear(); to_menu()
 	if id=="sair": get_tree().quit()
 func clear():
+	if G.bando: G.bando.limpa()
+	if G.fx: G.fx.gore.limpa()
 	for i in G.items.duplicate(): i.remove()
 	G.items.clear(); G.marks=[]; if G.player: G.player.queue_free(); G.player=null
 	for z in G.horde.pool: z.sleep()

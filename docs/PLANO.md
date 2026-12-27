@@ -1,4 +1,5 @@
 # DAYONE 2.0 — plano de produção (fonte da verdade; 1 linha por fato)
+> Personagem por concept: ver docs/ESCULTOR.md (ferramenta do amigo do dono, 26/12/2026).
 ## Hardware medido (tests/fill.gd)
 i7-3770 · GT 730 (GF108/Fermi, SEM Vulkan → só OpenGL 3.3) · 1600x900. Tela vazia 2,6 ms · PBR completo 6,4 ms · com sombra em tempo real 8,3 ms · orçamento 16,6 ms.
 ## Decisões

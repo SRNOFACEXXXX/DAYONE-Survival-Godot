@@ -52,6 +52,16 @@ Página: https://www.fab.com/listings/ef9651a4-fb55-4866-a2d9-1b38b028f9c7
 
 `game/w/als_vigia.bin`
 
+## Texturas do monstro, carne e sangue escaneados (Megascans)
+
+
+`game/a/tex/ferrao_a.png` · `game/a/tex/ferrao_n.png` · `game/a/tex/gore_carne_a.png` · `game/a/tex/gore_carne_n.png` · `game/a/tex/gore_sangue.png`
+
+## Sons do monstro (300 SFX Sampler, Willosuna, e outros)
+Página: https://www.fab.com/listings/d1b36087-7ae3-4551-a53d-2202c588c9b5
+
+`game/a/som/fer_arranca_1.wav` · `game/a/som/fer_arranca_2.wav` · `game/a/som/fer_arranca_3.wav` · `game/a/som/fer_bala_1.wav` · `game/a/som/fer_bala_2.wav` · `game/a/som/fer_bala_3.wav` · `game/a/som/fer_bala_4.wav` · `game/a/som/fer_clique_1.wav` · `game/a/som/fer_clique_2.wav` · `game/a/som/fer_clique_3.wav` · `game/a/som/fer_crava.wav` · `game/a/som/fer_dor_1.wav` · `game/a/som/fer_dor_2.wav` · `game/a/som/fer_fareja_1.wav` · `game/a/som/fer_fareja_2.wav` · `game/a/som/fer_golpe.wav` · `game/a/som/fer_jorro_1.wav` · `game/a/som/fer_jorro_2.wav` · `game/a/som/fer_junta_1.wav` · `game/a/som/fer_junta_2.wav` · `game/a/som/fer_junta_3.wav` · `game/a/som/fer_junta_4.wav` · `game/a/som/fer_morde.wav` · `game/a/som/fer_morte.wav` · `game/a/som/fer_passo_1.wav` · `game/a/som/fer_passo_2.wav` · `game/a/som/fer_passo_3.wav` · `game/a/som/fer_passo_4.wav` · `game/a/som/fer_passo_5.wav` · `game/a/som/fer_passo_6.wav` · `game/a/som/fer_passo_7.wav` · `game/a/som/fer_passo_8.wav` · `game/a/som/fer_pedaco_1.wav` · `game/a/som/fer_pedaco_2.wav` · `game/a/som/fer_pedaco_3.wav` · `game/a/som/fer_queda.wav` · `game/a/som/fer_rosna_1.wav` · `game/a/som/fer_rosna_2.wav` · `game/a/som/fer_rosna_3.wav` · `game/a/som/fer_rugido_1.wav` · `game/a/som/fer_rugido_2.wav`
+
 ## Tecidos escaneados da roupa (Megascans)
 
 

@@ -41,9 +41,9 @@ func fim(mist:=.25): var modo_ant:=modo; modo=""; clipe=""; t=0.; p.corpo.mov(""
 const PASSO:=.286
 func sobe(e:Dictionary,cima:bool): # e: {p: pé da escada, n: para fora da parede, h: altura do teto}
 	if modo!="" or p.trans>0. or p.bt>0.: return
-	esc=e; modo="escada"; desce=cima; ent=0.; de=p.global_position; p.velocity=Vector3.ZERO; ev=0.; rumo=atan2(e.n.x,e.n.z); ey=clampf(e.h-1.02,0.,99.) if cima else 0.
+	esc=e; modo="escada"; desce=cima; ent=0.; de=p.global_position; p.velocity=Vector3.ZERO; ev=0.; rumo=atan2(e.n.x,e.n.z); ey=clampf(e.h-1.80,0.,99.) if cima else 0.
 	para=lugar_esc(); p.corpo.mov("escada",0.,.35); p.say("pega",-14.,.8); var d:=wrapf(p.yaw-rumo,-PI,PI); if absf(d)>1.9: p.yaw=rumo+d
-func lugar_esc()->Vector3: return (esc.p as Vector3)+(esc.n as Vector3)*.36+Vector3.UP*ey
+func lugar_esc()->Vector3: return (esc.p as Vector3)+(esc.n as Vector3)*.42+Vector3.UP*ey
 func fis_escada(dt:float,iv:Vector2,shift:bool):
 	var a:=p.global_position; altura(1.7); var pede:=-iv.y
 	if ent<1.:
@@ -54,12 +54,14 @@ func fis_escada(dt:float,iv:Vector2,shift:bool):
 		if absf(pede)<.1 and absf(ev)<.02: var al:=roundf(ey/PASSO)*PASSO; ey=lerpf(ey,al,1.-exp(-3.*dt)) # descansa com as mãos num degrau
 		if shift: p.folego=maxf(p.folego-5.*dt,0.)
 		if ey<=0. and ev<=0.: ey=0.; if pede<-.1: solta_esc(false); return
-		if ey>=esc.h-1.02 and pede>.1: ey=esc.h-1.02; topo(); return
+		if ey>=esc.h-1.80 and pede>.1: ey=esc.h-1.80; p.global_position=lugar_esc(); topo(); return
 		p.global_position=lugar_esc()
 		if Input.is_physical_key_pressed(KEY_SPACE) and not p.frozen: solta_esc(true); return
 	fase=ey/(2.*PASSO); p.velocity=Vector3.ZERO; p.v_ant=(p.global_position-a)/dt; p.hs=0.; p.corpo.mov("escada",fase*cl().dur("escada"))
 func solta_esc(pula:bool): var n:Vector3=esc.n; fim(.3); p.velocity=n*(1.6 if pula else .5)+Vector3.UP*(.6 if pula else 0.); p.salto=.5; p.reset_physics_interpolation() if false else null
 func topo(): # do último degrau para cima da laje, com o clipe de quem se puxa
+	if p.corpo.als: # mãos na beira da laje e o corpo sobe por cima dela: Mantle do ALS
+		var n:Vector3=esc.n; var q:Vector3=(esc.p as Vector3)-n*.62; q.y=esc.p.y+esc.h+.02; fim(.22); p.comeca(q,esc.p.y+esc.h,true,Vector3(esc.p.x,p.global_position.y,esc.p.z)-n*.1,-n); return
 	modo="topo"; t=0.; clipe=cl().nome("sobe_beira"); de=p.global_position; para=(esc.p as Vector3)-(esc.n as Vector3)*.62; para.y=esc.p.y+esc.h+.02; p.corpo.mov(clipe,0.,.3)
 func fis_topo(dt:float):
 	var a:=p.global_position; var D:float=cl().dur(clipe); var DT:=1.35; t+=dt; var u:=clampf(t/DT,0.,1.); var tc:=u*D*(.80 if clipe=="sobe_beira" else 1.)
@@ -124,7 +126,7 @@ func quadro(dt:float):
 	if not K: olha=olha.lerp(Vector2.ZERO,1.-exp(-9.*dt)); if olha.length()<.002: olha=Vector2.ZERO
 	quieto=quieto+dt if modo=="" and p.cur=="" and p.acao=="" and p.hs<.05 and p.cro<.05 and p.bt<=0. and p.trans<=0. and p.is_on_floor() and porta_t<0. and inc==0. else 0.
 	var c:=p.corpo
-	c.pende=inc*(1.-capa_k*.6); c.degrau=modo=="escada"
+	c.pende=inc*(1.-capa_k*.6); c.degrau=modo=="escada"; c.beira=modo=="topo"
 	if c.degrau: c.esc_p=esc.p; c.esc_n=esc.n; c.esc_f=fase; c.esc_y=ey; c.esc_k=smoothstep(0.,1.,ent) if not desce else smoothstep(.4,1.,ent)
 	c.esc_k=c.esc_k if c.degrau else move_toward(c.esc_k,0.,dt*5.)
 	var cp:="parede_e" if lado>0. else "parede" # de costas na parede, olhando para a ponta livre

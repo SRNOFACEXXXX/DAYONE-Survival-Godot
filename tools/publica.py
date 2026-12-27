@@ -2,7 +2,7 @@
 python tools/publica.py 2.5 [-v]   (-v: só mostra o que faria)"""
 import os,sys,re,shutil
 R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); os.chdir(R); V=sys.argv[1]; seco='-v' in sys.argv; ANT='versoes/2.4'; PUB='versoes/github'
-FECHADO=r'(^|/)(dt_[a-z]+\.png|mov_\w+_fab\.bin|als_\w+\.bin|pega_quantum\.json|quantum\.glb|q_(?!alca|colete|mochila)\w+\.png)(\.import)?$'
+FECHADO=r'(^|/)(dt_[a-z]+\.png|mov_\w+_fab\.bin|als_\w+\.bin|pega_quantum\.json|quantum\.glb|ferrao_[an]\.png|gore_\w+\.png|fer_\w+\.wav|q_(?!alca|colete|mochila)\w+\.png)(\.import)?$'
 def L(r,sem=()): return {os.path.relpath(os.path.join(d,f),r).replace('\\','/') for d,ds,fs in os.walk(r) for f in fs if '.godot' not in d and '.git' not in d.replace('\\','/').split('/') and '__pycache__' not in d}
 antes=L(ANT); pub0=L(PUB); fora={f for f in antes if f not in pub0} # o que já ficava de fora continua fora
 novo={'game/'+f for f in L('game')}|{'tools/'+f for f in L('tools') if not f.startswith('.')}|{f'docs/{f}' for f in os.listdir('docs') if f.endswith('.md')}|{'JOGAR.cmd'}

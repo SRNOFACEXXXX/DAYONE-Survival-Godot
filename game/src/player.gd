@@ -5,7 +5,10 @@ const GUN:={
 "ak":{"nome":"AK 7,62","mag":30,"dmg":62.,"t":.1,"auto":true,"v0":700.,"spr":.10,"rec":Vector3(.0,.021,.042),"ammo":"m762","snd":"tiro_ak_%d","peso":1.,"mira":Vector3(0,.0985,.17),"boca":Vector3(0,.0462,-.57),"janela":Vector3(.03,.062,-.11),"zoom":1.25,"hip":Vector3(.125,-.20,-.215)},
 "revolver":{"nome":"Revólver .357","mag":6,"dmg":70.,"t":.24,"auto":false,"v0":420.,"spr":.16,"rec":Vector3(.0,.052,.045),"ammo":"m357","snd":"tiro_revolver_%d","peso":.55,"mira":Vector3(0,.1005,.40),"boca":Vector3(0,.0798,-.182),"janela":Vector3(.02,.06,0),"zoom":1.15,"hip":Vector3(.10,-.185,-.36)}}
 const ORDEM:=["mosin","ak","revolver"]
-var hp:=100.; var food:=82.; var agua:=70.; var folego:=100.; var bleed:=0.
+var hp:=100.; var food:=82.; var agua:=70.; var bleed:=0.
+var folego:=100.: # tudo que cansa gasta 1/1,3: o fôlego rende 30% a mais
+	set(v): folego=v if v>=folego else folego-(folego-v)/1.3
+var mira_t:=false; var mira_q:=Vector2.ZERO # terceira pessoa: cano tapado por algo e onde a bala bateria na tela
 var inv:={"m762r":35,"m762":90,"m357":24,"agua":1,"lata":1,"faixa":1}; var guns:={"mosin":5,"ak":30,"revolver":6}; var cur:=""; var dead:=false; var busy:=0.; var cool:=0.
 var yaw:=0.; var pit:=0.; var third:=false; var ads:=0.; var fl:=false; var cro:=0.; var landv:=0.; var shake:=0.; var flash:=0.; var sup:=0. # sup: abalo de tiro perto
 var cam:Camera3D; var corpo:Corpo; var col:CollisionShape3D; var aim_n:Object=null; var hold:=0.; var snd:Array[AudioStreamPlayer]=[]; var frozen:=false; var kills:=0; var tplay:=0.; var auto_in:=Vector2.ZERO
@@ -163,23 +166,30 @@ func shoot():
 	var g:Dictionary=GUN[cur]; cool=g.t
 	if guns[cur]<=0 or (cur=="mosin" and cartucho): say("seco",-8); cool=.4; return
 	t_tiro=0.; guns[cur]-=1; var T:=corpo.alvo; var o:=T*(g.boca as Vector3); var d:=-T.basis.z.normalized(); var s:=deg_to_rad(g.spr); d=d.rotated(T.basis.x.normalized(),randfn(0,s)).rotated(T.basis.y.normalized(),randfn(0,s))
+	if third: var q3:=mira3(); var d3:=(q3-o).normalized(); if o.distance_to(q3)>1. and d3.dot(d)>.80: d=d3.rotated(T.basis.x.normalized(),randfn(0,s)).rotated(T.basis.y.normalized(),randfn(0,s)) # de fora, a bala vai para onde a mira da tela aponta
 	var den:bool=G.world.indoor(global_position); say(g.snd%(1+randi()%3),0,randf_range(.97,1.03)); say("tiro_longe_%d"%(1+randi()%3),-11 if den else -7,randf_range(.92,1.04)); G.noise(global_position,220.)
 	var r:Vector3=g.rec; var est:=lerpf(1.,.72,ads)*lerpf(1.,.75,cro)*lerpf(1.,.6,bt); angv+=Vector3(r.y*26.*est,randf_range(-.4,.55)*r.y*14.,randf_range(-.5,.5)*r.y*20.); posv+=Vector3(0,.0,r.z*22.*est); rec+=Vector2(randf_range(-.25,.35)*r.y,r.y*.62)*est; devol=minf(devol+r.y*.62*est*.6,.22); shake=maxf(shake,.10+r.y*2.6); flash=1.; corpo.coice=minf(corpo.coice+r.y*2.1,.30)
-	G.fx.muzzle(corpo,o,d,cur); balas.append({"p":o,"v":d*float(g.v0),"dmg":g.dmg,"t":0.}); corpo.gat=1.
+	G.fx.muzzle(corpo,o,d,cur); balas.append({"p":o,"v":d*float(g.v0),"dmg":g.dmg,"t":0.,"a":cur}); corpo.gat=1.
 	if cur=="mosin": cartucho=true
 	elif cur=="ak": G.fx.casing(T*(g.janela as Vector3),T.basis*Vector3(2.9,1.2,-1.8)+velocity)
 func ferrolho():
 	if acao=="" and cartucho: acao="ferrolho"; at=0.; adur=1.25; busy=adur; feito=0; say("ferrolho",-5)
+func mira3()->Vector3: # ponto do mundo no centro da tela, ignorando o que está entre a câmera e o personagem
+	var c:=cam.global_position; var d:=-cam.global_basis.z; var a:=c+d*maxf((global_position+Vector3.UP*1.4-c).dot(d)+.35,.2); var h:=ray(a,d,900.,1|4); return h.position if h else a+d*300.
+func confere_mira(): # o cano fica ao lado da câmera: avisa quando há parede na frente dele e não na frente da mira
+	mira_t=false; if not third or cur=="" or aponta<.5: return
+	var o:=corpo.alvo*(GUN[cur].boca as Vector3); var q:=mira3(); var L:=o.distance_to(q); if L<1.: return
+	var h:=ray(o,(q-o)/L,L,1|4); if h and h.position.distance_to(q)>.7 and not cam.is_position_behind(h.position): mira_t=true; mira_q=cam.unproject_position(h.position)
 func voa(dt:float): # projéteis com queda e tempo de voo
 	for b in balas.duplicate():
-		var n:Vector3=b.p+b.v*dt; var d:=n-(b.p as Vector3); var h:=ray(b.p,d.normalized(),d.length(),1|4); b.t+=dt; b.v+=Vector3(0,-9.8,0)*dt-b.v*(.55*dt)
+		var n:Vector3=b.p+b.v*dt; var d:=n-(b.p as Vector3); var h:=ray(b.p,d.normalized(),d.length(),1|4); b.t+=dt; b.v+=Vector3(0,-9.8,0)*dt-b.v*(.55*dt); G.fx.traco(b.p,h.position if h else n,b.a)
 		if h:
 			balas.erase(b)
 			if h.collider.has_method("hit"):
 				h.collider.hit(b.dmg*clampf(b.v.length()/600.,.4,1.1),h.position,b.v.normalized())
 				if not h.collider is Monstro.Parte: G.fx.gore.sangra(h.position,b.v.normalized(),.8,2)
-			else: G.fx.impact(h.position,h.normal,h.collider.get_meta("sup","terra"),b.v.normalized())
-		elif b.t>2.2: balas.erase(b)
+			else: G.fx.impact(h.position,h.normal,h.collider.get_meta("sup","terra"),b.v.normalized()); if h.collider.get_meta("sup","terra")!="madeira": G.fx.gore.faiscas(h.position+h.normal*.03,(h.normal+(b.v as Vector3).normalized().bounce(h.normal)*.6).normalized(),7,7.) # a carga traçante estoura em brasas
+		elif b.t>(4. if b.a=="mosin" else 2.2): balas.erase(b)
 		else: b.p=n
 func _physics_process(dt:float):
 	if dead: # desliza um pouco e para
@@ -429,7 +439,7 @@ func _process(dt:float):
 	var fo:=cam.global_position+b*Vector3(.18,-.16,0) if not third else olho+b*Vector3(.2,-.1,-.4)
 	RenderingServer.global_shader_parameter_set("g_fl_pos",Vector4(fo.x,fo.y,fo.z,1.5 if fl else 0.)); RenderingServer.global_shader_parameter_set("g_fl_dir",-b.z)
 	cor.volume_db=linear_to_db(clampf((45.-hp)/60.+prende*.12,.0001,.6))
-	G.world.follow(cam.global_position); interact(dt,olho,-b.z)
+	confere_mira(); G.world.follow(cam.global_position); interact(dt,olho,-b.z)
 static func pulso(t:float,a:float,b:float,c:float,d:float)->float: return smoothstep(a,b,t)*(1.-smoothstep(c,d,t))
 func apoio()->Array: # deslocamento da arma durante as ações
 	if acao=="recarga": var v:=pulso(at,0.,.35,adur-.4,adur); return [(Vector3(-.03,-.015,.045) if cur=="revolver" else Vector3(-.05,.055,-.05) if cur=="ak" else Vector3(-.05,-.075,-.035))*v,Vector3(.20,.12,.34 if cur!="revolver" else -.25)*v]

@@ -7,7 +7,7 @@ func rato(p:Vector2,r:Vector2): var e:=InputEventMouseMotion.new(); e.position=p
 func mbp(p:Vector2,d:bool): var e:=InputEventMouseButton.new(); e.button_index=1; e.pressed=d; e.position=p; e.global_position=p; Input.parse_input_event(e)
 func _ready(): # a janela de teste não recebe o mouse nem o teclado de quem está usando o computador
 	process_mode=PROCESS_MODE_ALWAYS; DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true); DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH,true); run()
-func wait(s:float): await get_tree().create_timer(s,true).timeout
+func wait(s:float): await get_tree().create_timer(s,true,false,true).timeout
 func run():
 	for c in G.args.auto.replace("_"," ").split(";"):
 		var a:PackedStringArray=c.strip_edges().split(" ",false); var p:Player=G.player
@@ -20,6 +20,9 @@ func run():
 			"espera": await wait(float(a[1]))
 			"tp": p.global_position=Vector3(float(a[1]),m.w.floor_y(Vector3(float(a[1]),m.w.h(float(a[1]),float(a[2])),float(a[2])))+.05,float(a[2])); p.reset_physics_interpolation(); p.velocity=Vector3.ZERO; p.deitado=0.; p.landv=0.; if a.size()>3: p.yaw=deg_to_rad(float(a[3])); p.byaw=p.yaw; p.pit=deg_to_rad(float(a[4]))
 			"olha": p.yaw=deg_to_rad(float(a[1])); p.pit=deg_to_rad(float(a[2]))
+			"criar": G.cria.call(a[1],a[2] if not a[2].is_valid_int() else int(a[2])) if a[1]!="item" else G.cria.item(a[2],1)
+			"horda": G.bando.horda(int(a[1]))
+			"tira": p.third=a[1]=="1"
 			"foto": await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://").path_join("../shots/%s.png"%a[1]))
 			"tecla": var k:=OS.find_keycode_from_string(a[1]); key(k,true); await wait(float(a[2]) if a.size()>2 else .1); key(k,false)
 			"segura": key(OS.find_keycode_from_string(a[1]),true)

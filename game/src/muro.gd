@@ -1,6 +1,6 @@
 class_name Muro extends Node3D
 # Muralha: quadrado de 1520 m por dentro, uns 150 m de altura (tools/muro.py), portões, holofotes, sirene e os gemidos do metal
-var J:Dictionary; var ms:={}; var m:ShaderMaterial; var mh:ShaderMaterial; var mp:ShaderMaterial; var fx:Array=[]; var portas:={}; var aberto:=0.; var alvo:=0.; var forca:=-1.; var prox:=25.; var ult:=-1; var feixes:Array=[]; var t:=0.
+var J:Dictionary; var ms:={}; var m:ShaderMaterial; var mh:ShaderMaterial; var mp:ShaderMaterial; var fx:Array=[]; var portas:={}; var pressa:=1.; var aberto:=0.; var alvo:=0.; var forca:=-1.; var prox:=25.; var ult:=-1; var feixes:Array=[]; var t:=0.
 const DEN:=[Vector3(0,0,1),Vector3(-1,0,0),Vector3(0,0,-1),Vector3(1,0,0)] # para dentro: N, L, S, O
 func malha(vb:PackedFloat32Array,ib:PackedInt32Array,r:Array)->ArrayMesh:
 	var v:=PackedVector3Array(); var n:=PackedVector3Array(); var u:=PackedVector2Array(); var w:=PackedVector2Array(); var a:=int(r[0]); var q:=int(r[1]); v.resize(q); n.resize(q); u.resize(q); w.resize(q)
@@ -82,7 +82,7 @@ func _process(dt:float):
 		alvo=na
 		for p in J.port: var x:=lugar(int(p[0]),float(p[1])); som("muro_sirene" if alvo>.5 else "muro_bate",x*Vector3(0,float(p[3])+90,12),6.,130.); som("muro_portao",x*Vector3(0,float(p[3])+16,4),8.,60.)
 	if absf(aberto-alvo)>.0005:
-		aberto=move_toward(aberto,alvo,dt/30.); var s:=smoothstep(0.,1.,clampf((aberto-.12)/.88,0.,1.))*float(J.vx)*.97
+		aberto=move_toward(aberto,alvo,dt*pressa/30.); var s:=smoothstep(0.,1.,clampf((aberto-.12)/.88,0.,1.))*float(J.vx)*.97
 		for k in portas:
 			for q in portas[k]: (q[0] as Node3D).transform=(q[2] as Transform3D)*Transform3D(Basis.IDENTITY,Vector3(q[1]*s,0,0))
 	var melhor:=1e9; var fe:=Vector4.ZERO

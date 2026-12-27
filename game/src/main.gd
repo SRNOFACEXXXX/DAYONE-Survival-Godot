@@ -15,7 +15,7 @@ func _ready():
 	w=World.new(); w.process_mode=PROCESS_MODE_PAUSABLE; add_child(w); w.progress.connect(func(f,s): hud.load_p=f; hud.load_s=s); hud.load_s="LENDO O MAPA"; await get_tree().process_frame; await get_tree().process_frame
 	await w.build(); if not FOCO: w.nav_load()
 	hud.load_p=.92; hud.load_s="INFECTADOS"; await get_tree().process_frame
-	add_child(FX.new()); add_child(Horde.new()); G.horde.process_mode=PROCESS_MODE_PAUSABLE; G.fx.process_mode=PROCESS_MODE_PAUSABLE; mk_boat(); mk_rain(); fauna=Fauna.new(); fauna.process_mode=PROCESS_MODE_PAUSABLE; add_child(fauna); var bd_:=Bando.new(); bd_.process_mode=PROCESS_MODE_PAUSABLE; add_child(bd_); ar=Ar.new(); ar.process_mode=PROCESS_MODE_PAUSABLE; add_child(ar)
+	add_child(FX.new()); add_child(Horde.new()); G.horde.process_mode=PROCESS_MODE_PAUSABLE; G.fx.process_mode=PROCESS_MODE_PAUSABLE; mk_boat(); mk_rain(); fauna=Fauna.new(); fauna.process_mode=PROCESS_MODE_PAUSABLE; add_child(fauna); add_child(Cria.new()); var bd_:=Bando.new(); bd_.process_mode=PROCESS_MODE_PAUSABLE; add_child(bd_); ar=Ar.new(); ar.process_mode=PROCESS_MODE_PAUSABLE; add_child(ar)
 	for n in ["vento_loop","noite_loop","chuva_loop","passaros_loop"]:
 		var a:=AudioStreamPlayer.new(); a.stream=G.snd(n); a.bus=&"Ambiente"
 		if a.stream is AudioStreamWAV: a.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD; a.stream.loop_end=int(a.stream.get_length()*a.stream.mix_rate)
@@ -42,6 +42,7 @@ func on_pick(id:String):
 	if id=="menu": clear(); to_menu()
 	if id=="sair": get_tree().quit()
 func clear():
+	hud.gelo.zera(); if G.cria: G.cria.zera()
 	if G.bando: G.bando.limpa()
 	if G.fx: G.fx.gore.limpa()
 	for i in G.items.duplicate(): i.remove()
@@ -89,7 +90,7 @@ func vai(i:int): # menu de administrador: leva até um lugar do mapa
 const TAB:={"casa":[["lata",.14],["agua",.12],["faixa",.10],["m357",.09]],"cozinha":[["lata",.42],["agua",.32]],"loja":[["lata",.09],["agua",.08],["racao",.03],["faixa",.03]],"militar":[["m762",.5],["racao",.2],["kit",.15],["m357",.15]],"ferramenta":[["m357",.35],["m762",.25],["faixa",.2]],"medico":[["kit",.5],["faixa",.5]]}
 func spawn_item(p:Vector3,k:String,n:int,id:int):
 	var it:Array=G.ITEMS[k]; var o:=MeshInstance3D.new(); o.mesh=G.prop_mesh(it[1],w.meta[it[1]]); o.scale=Vector3.ONE*it[2]; o.position=p; o.rotation.y=randf()*TAU; o.visibility_range_end=28.; o.cast_shadow=0; add_child(o)
-	var i:=Item.new(p+Vector3.UP*.1,it[0]+("" if n==1 else "  ×%d"%n),func(me:Item): G.player.add(k,n); G.player.say("pickup",-9); hud.toast(it[0]+("" if n==1 else " ×%d"%n)); taken[me.id]=1; me.remove(); if PN.has(k): parts.append(k); mission()); i.node=o; i.id=id; G.items.append(i)
+	var i:=Item.new(p+Vector3.UP*.1,it[0]+("" if n==1 else "  ×%d"%n),func(me:Item): G.player.add(k,n); G.player.say("pickup",-9); hud.toast(it[0]+("" if n==1 else " ×%d"%n)); taken[me.id]=1; me.remove(); if PN.has(k) and not FOCO: parts.append(k); mission()); i.node=o; i.id=id; G.items.append(i)
 func at(c:Vector2)->Vector3:
 	var b:=Vector3.INF; var bd:=1e9
 	for a in w.T.loot:

@@ -5,7 +5,7 @@ const INK:=Color(.90,.91,.88); const DIM:=Color(.90,.91,.88,.55); const GRN:=Col
 var mode:="carga"; var sel:=0; var ents:Array=[]; var rects:Array=[]; var back:="menu"; var fade:=1.; var load_p:=0.; var load_s:=""
 var aim:Object=null; var hold:=0.; var msg:="" ; var msgt:=0.; var hits:Array=[]; var mk:=0.; var obj:=""; var objt:=0.; var thumbs:={}; var mapt:Texture2D; var bar:=0.; var barmax:=0.; var hurtv:=0.; var stats:=""; var sub_:="" ; var subt:=0.; var hovx:={}
 signal pick(id:String)
-var m:Node; var pn:=Painel.new(self) # painel: opções e administrador
+var m:Node; var gelo:=Gelo.new(self); var pn:=Painel.new(self) # painel: opções e administrador
 var luneta:=0.; var mun:=""; var munt:=0.; var lun_t:ImageTexture
 func lun_tex()->ImageTexture: # máscara da luneta: borda macia e sombra de paralaxe
 	var s:=384; var i:=Image.create(s,s,false,Image.FORMAT_LA8)
@@ -16,7 +16,7 @@ func desenha_luneta(W:float,H:float):
 	var R:=H*.485; var p:=G.player; var d:=Vector2(p.ang.y,-p.ang.x)*H*.55 if p else Vector2.ZERO; var c:=Vector2(W,H)*.5+d; var B:=Color(0,0,0); var K:=Color(.02,.02,.02,.96)
 	draw_texture_rect(lun_t,Rect2(c-Vector2(R,R),Vector2(R,R)*2),false); draw_rect(Rect2(0,0,maxf(c.x-R+1,0),H),B); draw_rect(Rect2(c.x+R-1,0,W,H),B); draw_rect(Rect2(0,0,W,maxf(c.y-R+1,0)),B); draw_rect(Rect2(0,c.y+R-1,W,H),B)
 	draw_colored_polygon([c+Vector2(-4,R*.97),c+Vector2(4,R*.97),c+Vector2(4,7),c+Vector2(0,0),c+Vector2(-4,7)],K); draw_rect(Rect2(c.x-R*.97,c.y-3,R*.80,6),K); draw_rect(Rect2(c.x+R*.17,c.y-3,R*.80,6),K)
-func _ready(): set_anchors_preset(PRESET_FULL_RECT); mouse_filter=MOUSE_FILTER_IGNORE; G.hud=self; process_mode=PROCESS_MODE_ALWAYS; mapt=G.raw("res://w/mapa.pngb") if FileAccess.file_exists("res://w/mapa.pngb") else null
+func _ready(): set_anchors_preset(PRESET_FULL_RECT); mouse_filter=MOUSE_FILTER_IGNORE; G.hud=self; add_child(gelo); process_mode=PROCESS_MODE_ALWAYS; mapt=G.raw("res://w/mapa.pngb") if FileAccess.file_exists("res://w/mapa.pngb") else null
 func toast(s:String): msg=s; msgt=2.6
 func goal(s:String): obj=s; objt=9.
 var plc:=""; var plct:=0.
@@ -27,11 +27,15 @@ func mark(): mk=.12
 func hit(p:Vector3): hits.append([p,1.]); hurtv=1.
 func death(): await get_tree().create_timer(3.6).timeout; open("morte")
 func open(m:String):
-	mode=m; sel=0; rects=[]; hovx={}; get_tree().paused=m=="pausa"
+	if m in ["gelo","cria"] and mode=="jogo": luneta=0.
+	if m=="gelo": gelo.liga()
+	elif m!="cria": gelo.desliga()
+	mode=m; sel=0; rects=[]; hovx={}; get_tree().paused=m in ["pausa","cria"] or gelo.on
 	match m:
 		"menu": ents=([["cont","Continuar"]] if FileAccess.file_exists("user://save.json") else [])+[["novo","Nova partida"],["opc","Opções"],["sair","Sair"]]
 		"pausa": ents=[["volta","Voltar ao jogo"],["opc","Opções"],["menu","Salvar e ir ao menu"],["sair","Salvar e sair"]]
-		"opc","adm": ents=[]; pn.monta(m)
+		"gelo": ents=gelo.itens()
+		"opc","adm","cria": ents=[]; pn.monta(m)
 		"morte": ents=[["cont" if FileAccess.file_exists("user://save.json") else "novo","Tentar de novo"],["menu","Menu"]]
 		"fim": ents=[["menu","Menu"]]
 		_: ents=[]
@@ -42,10 +46,11 @@ func act(i:int):
 	var e:Array=ents[i]; blip("ui_click")
 	match e[0]:
 		"opc": back=mode; open("opc")
+		_ when mode=="gelo": gelo.faz(e[0])
 		_: pick.emit(e[0])
 func blip(n:String): var a:=AudioStreamPlayer.new(); a.stream=G.snd(n); a.volume_db=-14; add_child(a); a.play(); a.finished.connect(a.queue_free)
 func fecha(): # sai do painel e volta de onde veio
-	G.save_cfg(); blip("ui_click"); open(back if mode=="opc" else "jogo")
+	G.save_cfg(); blip("ui_click"); open(back if mode=="opc" else "gelo" if gelo.on else "jogo")
 func _input(e):
 	if mode=="carga": return
 	if e is InputEventKey and e.pressed and not e.echo and m and m.playing and G.player and not G.player.dead and e.physical_keycode in [KEY_F1,KEY_F2,KEY_F3] and mode in ["jogo","opc","adm"]:
@@ -54,7 +59,13 @@ func _input(e):
 		elif mode==q: fecha()
 		else: back="jogo"; open(q); blip("ui_click")
 		return
-	if mode in ["opc","adm"]: pn.entrada(e); return
+	if e is InputEventKey and e.pressed and not e.echo and m and m.playing and G.player and not G.player.dead and e.physical_keycode in [KEY_F4,KEY_F5] and mode in ["jogo","gelo","cria","opc","adm"]:
+		var q:="gelo" if e.physical_keycode==KEY_F4 else "cria"; get_viewport().set_input_as_handled(); blip("ui_click")
+		if mode==q: open("gelo" if q=="cria" and gelo.on else "jogo")
+		else: open(q)
+		return
+	if mode=="gelo" and gelo.entrada(e): get_viewport().set_input_as_handled(); return
+	if mode in ["opc","adm","cria"]: pn.entrada(e); return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_TAB,KEY_M,KEY_ESCAPE]:
 		var k:int=e.physical_keycode; get_viewport().set_input_as_handled()
 		if mode=="jogo":
@@ -75,6 +86,7 @@ func _input(e):
 			KEY_DOWN,KEY_S: sel=posmod(sel+1,ents.size())
 			KEY_ENTER,KEY_KP_ENTER,KEY_SPACE: if not e.echo: act(sel)
 func _process(dt:float):
+	if Engine.time_scale<1.: dt=minf(get_process_delta_time()/maxf(Engine.time_scale,.001),.05) if Engine.time_scale>0. else .03
 	msgt-=dt; plct-=dt; objt-=dt; mk-=dt; subt-=dt; hurtv=maxf(hurtv-dt*1.3,0); fade=move_toward(fade,0. if mode!="carga" else 1.,dt*.9)
 	for h in hits: h[1]-=dt*.9
 	hits=hits.filter(func(h): return h[1]>0.)
@@ -95,10 +107,25 @@ func _draw():
 		"inv": play_(W,H); inv_(W,H)
 		"mapa": map_(W,H)
 		"menu","pausa","morte","fim": menu_(W,H)
-		"opc","adm": if mode=="adm" and G.player: play_(W,H)
-	if mode in ["opc","adm"]: pn.desenha(W,H)
-	if G.cfg.mfps and not mode in ["opc","adm"]: pn.medidor(Vector2(W-40,34))
+		"gelo": if not gelo.some: gelo_(W,H)
+		"opc","adm","cria": if mode=="adm" and G.player: play_(W,H)
+	if mode=="cria": alvo_(Vector2(W,H)*.5)
+	if mode in ["opc","adm","cria"]: pn.desenha(W,H)
+	if G.cfg.mfps and not mode in ["opc","adm","cria"] and not (mode=="gelo" and gelo.some): pn.medidor(Vector2(W-40,34))
 	if fade>0.: draw_rect(Rect2(0,0,W,H),Color(.02,.022,.024,fade))
+func alvo_(c:Vector2): # onde a peça vai cair
+	draw_arc(c,9,0,TAU,28,Color(0,0,0,.5),3.4,true); draw_arc(c,9,0,TAU,28,INK,1.6,true); draw_circle(c,2,INK); if msgt>0.: tx(f2,c+Vector2(22,7),msg,20,Color(INK,clampf(msgt*2,0,1)))
+func gelo_(W:float,H:float):
+	shade(0,W*.42,.78,0.); tx(f3,Vector2(72,H*.30),"Universo congelado",58,INK); tx(f1,Vector2(74,H*.30+34),"Nada se mexe, só a sua câmera",21,DIM); var y:=H*.30+100; rects=[]
+	for i in ents.size(): var k:float=hovx.get(i,0.); draw_rect(Rect2(74,y-20,2,26),Color(INK,k)); tx(f2,Vector2(74+k*16,y),ents[i][1],25,DIM.lerp(INK,k)); rects.append(Rect2(60,y-28,430,40)); y+=42
+	tx(f1,Vector2(74,H-62),"Segure o botão direito para olhar    W A S D voar    Espaço sobe    Ctrl desce    Shift rápido",18,DIM); tx(f1,Vector2(74,H-36),"Roda do mouse: %s m/s    H esconde o menu    F4 descongela"%("%.1f"%gelo.vel).replace(".",","),18,DIM)
+func mira_(p:Player,c:Vector2): # mira de terceira pessoa: abre com movimento e coice, fecha mirando
+	if p.acao in ["troca","recarga"] or p.mv.modo!="" or p.trans>0. or p.dead: return
+	var ab:=clampf(p.hs*2.4+p.corpo.coice*70.+p.angv.length()*5.,0.,26.); mirv=lerpf(mirv,6.+(1.-p.ads)*6.+ab,.35); var al:=lerpf(.50,.95,p.aponta); var g:=mirv; var L:=lerpf(13.,10.,p.ads)
+	for d in [Vector2(1,0),Vector2(-1,0),Vector2(0,1),Vector2(0,-1)]: draw_line(c+d*(g-1.),c+d*(g+L+1.),Color(0,0,0,.55*al),4.); draw_line(c+d*g,c+d*(g+L),Color(1,1,1,al),2.)
+	draw_circle(c,2.4,Color(0,0,0,.55*al)); draw_circle(c,1.4,Color(1,1,1,al))
+	if p.mira_t: var q:=p.mira_q; for d in [Vector2(1,1),Vector2(1,-1)]: draw_line(q-d*6.,q+d*6.,Color(0,0,0,.6),4.,true); draw_line(q-d*5.,q+d*5.,RED,2.,true)
+var mirv:=10.
 func menu_(W:float,H:float):
 	shade(0,W*.62,.86 if mode!="menu" else .72,0.)
 	var y:=H*.36
@@ -108,7 +135,7 @@ func menu_(W:float,H:float):
 	for i in ents.size():
 		var e:Array=ents[i]; var k:float=hovx.get(i,0.); var c:=DIM.lerp(INK,k); draw_rect(Rect2(100,y-22,2,28),Color(INK.r,INK.g,INK.b,k)); tx(f2,Vector2(100+k*18,y),e[1],30,c); rects.append(Rect2(80,y-32,420,46))
 		y+=50
-	if mode=="menu": tx(f1,Vector2(102,H-48),"2.6 beta",17,Color(1,1,1,.35))
+	if mode=="menu": tx(f1,Vector2(102,H-48),"2.7 beta",17,Color(1,1,1,.35))
 func icon(c:Vector2,k:String,v:float):
 	var col:=RED if v<.16 else AMB if v<.36 else GRN; var pul:=1. if v>.16 else .6+.4*sin(G.tm*7.); col.a=pul; draw_circle(c,21,Color(.02,.025,.02,.62)); draw_arc(c,20,-PI/2,-PI/2+TAU,40,Color(1,1,1,.10),2,true); draw_arc(c,20,-PI/2,-PI/2+TAU*clampf(v,0.001,1),40,col,2.2,true)
 	match k:
@@ -142,6 +169,7 @@ func play_(W:float,H:float):
 		if chv!=mun or p.acao!="": mun=chv; munt=2.6
 		munt-=get_process_delta_time(); var al:=clampf(munt*2.,0,1)
 		if al>0.: tx(f3,Vector2(W-250,H-34),str(n),46,Color(INK,al) if n>g.mag*.25 else Color(AMB,al),HORIZONTAL_ALIGNMENT_RIGHT,150); tx(f1,Vector2(W-90,H-34),str(p.inv.get(g.ammo,0)),24,Color(DIM,al)); tx(f1,Vector2(W-250,H-84),g.nome,18,Color(DIM,al),HORIZONTAL_ALIGNMENT_RIGHT,204)
+	if p.third and p.cur!="" and mode=="jogo": mira_(p,c)
 	if mk>0.: for d in [Vector2(1,1),Vector2(-1,1),Vector2(1,-1),Vector2(-1,-1)]: draw_line(c+d*5,c+d*10,Color(1,1,1,.85),1.6)
 	if aim and mode=="jogo":
 		var s:String=aim.label; var w:=f2.get_string_size(s,0,-1,22).x; var q:=Vector2(c.x-w*.5-18,c.y+92); draw_arc(q-Vector2(6,7),15,0,TAU,32,Color(1,1,1,.35),1.5,true); if hold>0.: draw_arc(q-Vector2(6,7),15,-PI/2,-PI/2+TAU*hold/aim.t,32,INK,2.4,true)

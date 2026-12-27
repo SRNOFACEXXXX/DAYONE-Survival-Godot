@@ -26,13 +26,31 @@ func _ready():
 	for i in 3: fum.append(tex_fumo(i+2))
 	for i in 64: puffs.append([quad(fum[i%3],true),0.,Vector3.ZERO,1.,Color.WHITE,1.,0.,0.]); puffs[-1][0].material_override.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES; puffs[-1][0].rotation.z=randf()*TAU
 	for i in 48: var e:=quad(fum[1],false); e.material_override.albedo_color=Color(.03,.028,.025,.95); holes.append(e)
-	gore=Gore.new(); add_child(gore); var tc:=G.tex("clarao"); var livre:=tc==null; if livre: tc=tex_fogo(1,false)
+	gore=Gore.new(); add_child(gore); tm=gore.tira(NT,"traco",true,false); (gore.get_child(gore.get_child_count()-1) as MultiMeshInstance3D).material_override.render_priority=61; tA.resize(NT); tB.resize(NT); tl.resize(NT); tk.resize(NT)
+	var tc:=G.tex("clarao"); var livre:=tc==null; if livre: tc=tex_fogo(1,false)
 	for i in 6: # 0 estrela, 1-3 línguas de fogo, 4 miolo, 5 halo
 		var e:=MeshInstance3D.new(); e.mesh=QuadMesh.new(); var m:=ShaderMaterial.new(); m.shader=G.shader("fogo"); m.set_shader_parameter("ta",tc); m.set_shader_parameter("grade",Vector2.ONE if livre else Vector2(4,3)); m.set_shader_parameter("bill",1. if i in [0,4,5] else 0.); m.set_shader_parameter("halo",1. if i==5 else 0.); m.render_priority=64; e.material_override=m; e.cast_shadow=0; e.visible=false; e.custom_aabb=AABB(Vector3(-2,-2,-2),Vector3(4,4,4)); e.physics_interpolation_mode=PHYSICS_INTERPOLATION_MODE_OFF; e.set_meta("livre",livre); add_child(e); fl.append(e)
 	var cm:=CylinderMesh.new(); cm.top_radius=.0052; cm.bottom_radius=.0058; cm.height=.045; cm.radial_segments=7; cm.rings=1; var mt:=StandardMaterial3D.new(); mt.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color=Color(.46,.33,.13); mt.disable_fog=true
 	for i in 16: var e:=MeshInstance3D.new(); e.mesh=cm; e.material_override=mt; e.cast_shadow=0; e.visible=false; e.physics_interpolation_mode=PHYSICS_INTERPOLATION_MODE_OFF; add_child(e); cas.append([e,Vector3.ZERO,Vector3.ZERO,0.,0])
 	var bm:=BoxMesh.new(); bm.size=Vector3(.012,.007,.02)
 	for i in 28: var e:=MeshInstance3D.new(); e.mesh=bm; var k:=mt.duplicate(); e.material_override=k; e.cast_shadow=0; e.visible=false; e.physics_interpolation_mode=PHYSICS_INTERPOLATION_MODE_OFF; add_child(e); las.append([e,Vector3.ZERO,0.])
+const TR:={"mosin":[2.2,.024,Color(1.,.27,.07)],"ak":[.11,.013,Color(1.,.55,.16)],"revolver":[.13,.014,Color(1.,.60,.22)]}; const NT:=300
+var tm:MultiMesh; var ti:=0; var tv:=0; var tA:=PackedVector3Array(); var tB:=PackedVector3Array(); var tl:=PackedFloat32Array(); var tk:=[]
+func traco(a:Vector3,b:Vector3,arma:String): # um pedaço do caminho da bala; no fuzil ele fica aceso por mais de um segundo e mostra a curva da queda
+	var L:=a.distance_to(b); if L<.05: return
+	var c:=get_viewport().get_camera_3d().global_position; if L>4. and a.distance_to(c)<25.: var m:=a.lerp(b,.5 if L<12. else .28); traco(a,m,arma); traco(m,b,arma); return # perto da câmera o risco vai em pedaços curtos para afinar com a distância
+	tA[ti]=a; tB[ti]=b; tk[ti]=arma; tl[ti]=TR[arma][0]; ti=(ti+1)%NT; tv=1
+func tracos(dt:float):
+	if tv==0: return
+	var cm:=get_viewport().get_camera_3d(); if cm==null: return
+	tv=0; var c:=cm.global_position; var px:=2.*tan(deg_to_rad(cm.fov*.5))/maxf(get_viewport().get_visible_rect().size.y,1.)
+	for i in NT:
+		if tl[i]<=0.: continue
+		var k:Array=TR[tk[i]]; var q:=1.-tl[i]/float(k[0]); tl[i]-=dt
+		if tl[i]<=0.: tm.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ZERO),Vector3.ZERO)); continue
+		tv=1; var a:=tA[i]; var b:=tB[i]; var dl:=Geometry3D.get_closest_point_to_segment(c,a,b).distance_to(c); var quente_:=pow(1.-q,1.25)
+		var larg:=maxf(float(k[1])*(.55+.45*quente_),dl*px*(2.4+3.2*quente_+(5. if tl[i]>float(k[0])-.05 else 0.))); gore.risca(tm,i,(a+b)*.5,b-a,larg,a.distance_to(b)*1.01,c)
+		var co:Color=k[2]; co.a=(quente_ if q<.9 else quente_*(1.-q)*10.); tm.set_instance_color(i,co)
 func luz()->Color: # cor ambiente para a fumaça não brilhar no escuro
 	if G.env_now.is_empty(): return Color.WHITE
 	var a:Vector3=G.env_now[1]*.75+G.env_now[0]*.12; a*=float(G.env_now[5])*1.5; a=a.lerp(Vector3.ONE*(a.x*.3+a.y*.5+a.z*.2),.6); if G.player and G.player.fl: a+=Vector3(.30,.29,.26) # lanterna acesa clareia a fumaça na frente
@@ -79,6 +97,7 @@ func fio(p:Vector3,dt:float): # depois dos tiros o cano solta um fio de fumaça 
 	if tfio<=0. and quente<2.2: tfio=.075; puff(p,Vector3(sin(jt*3.1)*.10,.30,cos(jt*2.3)*.10),Color(.74,.74,.75,.42*clampf(quente,0.,1.)),.10+.10*randf(),1.5,.34)
 func casing(p:Vector3,v:Vector3,esc:=1.): var a:Array=cas[ci]; ci=(ci+1)%cas.size(); a[0].position=p; a[1]=v+Vector3(randf_range(-.3,.3),randf_range(-.2,.3),randf_range(-.2,.2)); a[2]=Vector3(randf_range(-25,25),randf_range(-9,9),randf_range(-25,25)); a[3]=7.; a[4]=0; a[0].scale=Vector3.ONE*esc; a[0].visible=true; var lz:=luz(); (a[0].material_override as StandardMaterial3D).albedo_color=Color(.46*lz.r+.10,.33*lz.g+.06,.13*lz.b+.015)
 func _process(dt:float):
+	tracos(dt)
 	if ft>0.:
 		ft-=dt
 		for e in fl: if e.visible: (e.material_override as ShaderMaterial).set_shader_parameter("forca",float(e.get_meta("f"))*clampf(ft/cl_tot*1.6,0.,1.)); e.visible=ft>0.

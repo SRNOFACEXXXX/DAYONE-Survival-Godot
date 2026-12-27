@@ -1,6 +1,6 @@
 class_name Gore extends Node3D
 # Sangue e carne: gotas em voo, manchas que ficam no chão e na parede, poças que crescem, nacos e pedaços inteiros do bicho com peso.
-const MAX_M:=320; const MAX_G:=170
+const MAX_M:=640; const MAX_G:=460
 var mm:MultiMesh; var mi:=0; var cresce:Array=[]; var espera:Array=[]; var secas:=PackedFloat32Array(); var ts:=0.
 var gm:MultiMesh; var gp:=PackedVector3Array(); var gv:=PackedVector3Array(); var gl:=PackedFloat32Array(); var gs:=PackedFloat32Array(); var gc:=PackedColorArray(); var gchao:=PackedFloat32Array(); var gi:=0; var vivas:=0
 var fm:MultiMesh; var fp:=PackedVector3Array(); var fv:=PackedVector3Array(); var fl:=PackedFloat32Array(); var fi:=0; var fviv:=0
@@ -60,7 +60,7 @@ func jato(p:Vector3,d:Vector3,q:int,vel:float,abre:float,tam:=.018): # leque de 
 func nevoa(p:Vector3,d:Vector3,f:float): # nuvem vermelha que o impacto levanta
 	var fx:FX=G.fx; fx.puff(p,d*2.6,Color(.42,.03,.025,.85),.55*f,.34); fx.puff(p+d*.1,d*4.6+Vector3.UP*.3,Color(.34,.02,.018,.6),.95*f,.55); fx.puff(p,-d*1.4+Vector3.UP*.5,Color(.40,.03,.025,.6),.45*f,.4)
 func sangra(p:Vector3,d:Vector3,f:=1.,carne_:=0): # bala entrando em corpo: d é a direção da bala
-	nevoa(p,d,.8+.35*f); jato(p,-d,int(7*f),3.2,.5); jato(p+d*.12,d,int(15*f),7.5,.30,.021)
+	nevoa(p,d,.8+.35*f); jato(p,-d,int(9*f),3.4,.5); jato(p+d*.12,d,int(18*f),7.5,.30,.021)
 	for i in carne_: naco(p,(d*randf_range(-.5,1.)+Vector3(randfn(0,.5),randf_range(.2,1.1),randfn(0,.5)))*randf_range(1.6,4.6),randf_range(.022,.055)*(.8+.35*f))
 	var h:=ray(p+d*.3,p+d*7.5) # o que atravessa suja o que está atrás
 	if h: espera.append([.05+p.distance_to(h.position)*.02,h.position,h.normal,randf_range(.7,1.25)*(.7+.35*f),randi()%3,Vector3.UP if absf(h.normal.y)<.6 else d])
@@ -89,7 +89,7 @@ func faiscas(p:Vector3,d:Vector3,q:int,vel:float):
 	for i in q: var k:=fi; fi=(fi+1)%70; fp[k]=p+d*randf()*.12; fv[k]=(d+Vector3(randfn(0,.16),randfn(0,.16),randfn(0,.16))).normalized()*vel*randf_range(.25,1.); fl[k]=randf_range(.07,.34)
 	fviv=1
 func risca(m:MultiMesh,i:int,p:Vector3,v:Vector3,larg:float,comp:float,cam:Vector3): var y:=v.normalized(); var x:=y.cross(cam-p); x=x.normalized() if x.length()>.001 else Vector3.RIGHT; m.set_instance_transform(i,Transform3D(Basis(x*larg,y*comp,x.cross(y)),p))
-func pinga(i:int): if gp[i].y<gchao[i]+.05 and gs[i]>.03 and gc[i].g<.02: mancha(Vector3(gp[i].x,gchao[i],gp[i].z),Vector3.UP,gs[i]*randf_range(5.,9.),3)
+func pinga(i:int): if gp[i].y<gchao[i]+.05 and gs[i]>.024 and gc[i].g<.02: mancha(Vector3(gp[i].x,gchao[i],gp[i].z),Vector3.UP,gs[i]*randf_range(5.,9.),3)
 func _process(dt:float):
 	dt=minf(dt,.06); var cm:=get_viewport().get_camera_3d(); if cm==null: return
 	var cam:=cm.global_position
@@ -100,7 +100,7 @@ func _process(dt:float):
 			if gl[i]<=0.: continue
 			gl[i]-=dt; gv[i]+=Vector3(0,-9.8*dt,0); gv[i]*=exp(-dt*1.1); gp[i]+=gv[i]*dt
 			if gl[i]<=0. or gp[i].y<gchao[i]: gl[i]=0.; gm.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ZERO),Vector3.ZERO)); pinga(i)
-			else: vivas+=1; var pe:=clampf(cam.distance_to(gp[i])*.9-.35,.0,1.); risca(gm,i,gp[i],gv[i],gs[i]*pe,(gs[i]+gv[i].length()*.014)*pe,cam); gm.set_instance_color(i,gc[i])
+			else: vivas+=1; var pe:=clampf(cam.distance_to(gp[i])*.9-.35,.0,1.); risca(gm,i,gp[i],gv[i],gs[i]*pe,(gs[i]*1.2+gv[i].length()*.022)*pe,cam); gm.set_instance_color(i,gc[i])
 	if fviv>0:
 		fviv=0
 		for i in 70:

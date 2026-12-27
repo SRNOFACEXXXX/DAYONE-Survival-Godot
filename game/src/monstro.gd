@@ -4,7 +4,7 @@ class_name Monstro extends Node3D
 # Corpo: anda colado na superfície, sobe parede, salta. As seis patas são resolvidas aqui, com o pé preso onde pisou.
 const PE0:={"p1_l":Vector3(.867,.012,.86),"p2_l":Vector3(1.055,.012,-.368),"p3_l":Vector3(.767,.012,-1.362),"p1_r":Vector3(-.867,.012,.86),"p2_r":Vector3(-1.055,.012,-.368),"p3_r":Vector3(-.767,.012,-1.362)}
 const TURMA:={"p1_l":0.,"p2_r":.03,"p3_l":.06,"p1_r":.5,"p2_l":.53,"p3_r":.56} # três patas no ar, três no chão
-const VIDA:=1500.; const PASSO_ALTO:=1.9; const GRAV:=14.
+const VIDA:=1725.; const PASSO_ALTO:=1.9; const GRAV:=14.
 static var info:={}
 class Parte extends AnimatableBody3D: # onde a bala acerta
 	var dono:Monstro; var k:=1.; var osso:=-1; var des:=Vector3.ZERO
@@ -18,6 +18,8 @@ var hp:=VIDA; var morto:=false; var morto_t:=0.; var fome:=.7; var medo:=0.; var
 var alvo:=Vector3.ZERO; var certeza:=0.; var alvo_t:=99.; var pista:=Vector3.INF; var pista_f:=0.; var estado:="ronda"; var est_t:=0.; var destino:=Vector3.INF; var frust:=0.; var ts:=0.; var td:=0.; var t:=0.; var visto_lugar:={}; var giro:=1.; var tc:=1.; var toca:=Vector3.INF; var sai_t:=0.; var fim:=false; var d_pl:=999.; var notas:={}
 # carne
 static var PT:={}; static var mfer:={}
+var jorros:=[]; var fet:=PackedFloat32Array(); var tpg:=0.; var tpo:=0.; var horda:=false; var posto:=0; var ac:=0.; var pula:=0; var conta:=0; var fino:=true
+func atica(): horda=true; coragem=rng.randf_range(.8,1.); fome=1.; raiva=.6; certeza=1.; alvo=G.player.global_position; alvo_t=0. # solto pela horda ou pelo menu: sabe onde o jogador está e vem, seja noite ou dia
 var mat:ShaderMaterial; var fer:=PackedVector4Array(); var nf:=0; var fora:={}; var pdano:={}; var cortes:={}; var sang:=0.; var perdidas:=0; var petalas:=3; var tem_ferrao:=true; var trf:=Vector2.ZERO; var trfv:=Vector2.ZERO; var trt:=Vector2.ZERO; var trtv:=Vector2.ZERO; var ult_m:=Vector3.ZERO; var poca:=0
 # baba
 var babas:Array=[]; var fios:Array=[]; var bm:ImmediateMesh; var bn:MeshInstance3D; var ar_t:=0.; var babasang:=0.; var pa:Array[AudioStreamPlayer3D]=[]; var pai:=0; var tj:=0.
@@ -59,7 +61,13 @@ func som(n:String,k:=1,vol:=0.,tom:=1.):
 	if s: boca.stream=s; boca.volume_db=vol; boca.pitch_scale=tom*rng.randf_range(.94,1.06); boca.play()
 # ---------- quadro a quadro ----------
 func _process(dt:float):
-	var dtt:=minf(dt,.6); var np:=ceili(dtt/.05); dt=minf(dt,.05); t+=dtt; var pl:Player=G.player
+	if pula>0: # longe ou no fundo do bando: pensa e anima em quadros alternados e desliza no meio
+		ac+=dt; conta+=1
+		if conta<=pula:
+			if modo=="chao" and not morto and visible: global_position+=Basis(xq).z*v*dt
+			return
+		dt=ac
+	conta=0; ac=0.; var dtt:=minf(dt,.6); var np:=ceili(dtt/(.05 if pula==0 else .11)); dt=minf(dt,.05 if pula==0 else .2); t+=dtt; var pl:Player=G.player
 	if pl==null: return
 	d_pl=pl.global_position.distance_to(p)
 	if morto: morre_(dt); return
@@ -235,6 +243,7 @@ func ouve(q:Vector3,r:float,quem:=""): # vibração: perto é certeira, longe é
 func sente(pl:Player):
 	var c:=cabeca(); var q:=peito(pl); var L:=c.distance_to(q); var vp:=Vector2(pl.velocity.x,pl.velocity.z).length(); pista=Vector3.INF; pista_f=0.
 	if pl.voo: return
+	if horda and d_pl>14.: alvo=pl.global_position; certeza=maxf(certeza,.9); alvo_t=0.; cansaco=minf(cansaco,.35)
 	var parado_:=clampf(vp/1.5,0.,1.); var R:=lerpf(lerpf(17.,9.5,pl.cro),5.,pl.bt)+13.*parado_ # estalo: quem fica quieto e baixo some
 	if L<R and (L<4. or fr.dot((q-c).normalized())>-.25) and ray(c,q).is_empty(): alvo=pl.global_position; certeza=minf(certeza+.45+.4*float(L<9.),1.); alvo_t=0.; if certeza>.9: notas["achou"]=t
 	elif L<3.6: alvo=pl.global_position; certeza=maxf(certeza,.8); alvo_t=0.
@@ -274,6 +283,7 @@ func decide(pl:Player,noite:float):
 		N["investiga"]=j.call(.34+certeza*.35 if certeza>.12 and certeza<.62 else 0.)
 		N["rastro"]=j.call(pista_f*(.5+.35*fome)+.06 if pista!=Vector3.INF and certeza<.75 else 0.)
 	elif alvo_t<240. and d_pl<60.: N["come"]=j.call(fome*1.1)
+	if horda: N.erase("volta"); if N.has("caca"): N.caca+=(1.-noite)*.5+.3
 	if N.has(estado): N[estado]+=.11
 	var m:=estado; var mv:=-9.
 	for k in N: if N[k]>mv: mv=N[k]; m=k
@@ -347,14 +357,15 @@ func ferido(d:float,at:Vector3,dir:Vector3):
 	if A.is_empty(): return
 	var n:String=A[0]; var w:Vector3=A[2]; if G.args.has("auto"): print("TIRO ",n," %.0f hp %.0f"%[d,hp])
 	var cab:=n.begins_with("cab") or n.begins_with("pet") or n.begins_with("presa") or n.begins_with("palpo"); var tronco:=n in ["torax","pescoco","quadril"] or n.begins_with("abdome"); var fo:=d/100.
-	abre(A[1],lerpf(.075,.135,clampf(d/120.,0.,1.))*(1. if tronco or cab else .72)); G.fx.gore.sangra(w,dir,fo,3+int(d/22.)); G.fx.som("fer_bala_%d"%(1+rng.randi()%4),w,3.,9.)
+	abre(A[1],lerpf(.075,.135,clampf(d/120.,0.,1.))*(1. if tronco or cab else .72)); fura(n,A[1],dir,fo)
+	G.fx.gore.sangra(w,dir,fo*1.35,3+int(d/22.)); G.fx.som("fer_bala_%d"%(1+rng.randi()%4),w,3.,9.)
 	var l:=Basis(xq).inverse()*dir; var im:=Vector2(l.z,-l.x)*(2.2+3.4*fo); if n.begins_with("cauda") or n=="ferrao" or n.begins_with("abdome"): trtv+=im*1.5
 	else: trfv+=im*(1.5 if cab else 1.)
 	if morto: morto_t=minf(morto_t,4.2)
 	var c:=corte_de(n)
 	if c: # parte que aguenta tanto e se solta
 		pdano[c[0]]=float(pdano.get(c[0],0.))+d
-		if float(pdano[c[0]])>=float(c[2])*(.55 if morto else 1.): pdano[c[0]]=0.; corta(c[1],dir)
+		if float(pdano[c[0]])>=float(c[2])*1.15*(.55 if morto else 1.): pdano[c[0]]=0.; corta(c[1],dir)
 	if morto: return
 	hp-=d*(1.8 if cab else 1. if tronco else .4); sang=minf(sang+fo*1.2,14.); var i:=d/130.; medo+=i*.28*(1.25-coragem); raiva+=i*.22*(.5+coragem); certeza=maxf(certeza,.7); alvo=at-dir*minf(d_pl,40.); alvo.y=G.world.h(clampf(alvo.x,-766,766),clampf(alvo.z,-766,766)); alvo_t=0.; frust=0.; td=minf(td,.15)
 	if t-float(notas.get("gemeu",-9.))>.45: notas["gemeu"]=t; som("dor",2,2.)
@@ -390,6 +401,23 @@ func acha(at:Vector3,dir:Vector3)->Array: # onde a bala entrou: [osso, ponto no 
 func abre(q:Vector3,r:float): # cratera: tiro repetido no mesmo lugar cava mais fundo
 	for i in mini(nf,24): if Vector3(fer[i].x,fer[i].y,fer[i].z).distance_to(q)<fer[i].w*.6: fer[i].w=minf(fer[i].w*1.22,.26); mat.set_shader_parameter("fer",fer); return
 	fer[nf%24]=Vector4(q.x,q.y,q.z,r); nf+=1; mat.set_shader_parameter("fer",fer); mat.set_shader_parameter("nfer",mini(nf,24))
+	if fet.is_empty(): fet.resize(24)
+	fet[(nf-1)%24]=t; mat.set_shader_parameter("fet",fet)
+func fura(n:String,q:Vector3,dir:Vector3,fo:float): # o buraco da bala vira torneira: esguicha no ritmo do coração, depois escorre e pinga
+	var b:int=osso[n]; var B:=(sk.global_transform.basis*sk.get_bone_global_pose(b).basis).orthonormalized()
+	jorros.append({"b":b,"q":q-(R0[n] as Vector3),"d":(B.transposed()*(-dir+Vector3.UP*.25)).normalized(),"t":0.,"dura":rng.randf_range(7.,12.)*(.7+.3*fo),"f":clampf(fo,.6,1.6),"g":rng.randf()*.1,"w":rng.randf()*TAU})
+	if jorros.size()>9: jorros.pop_front()
+func jorra(dt:float):
+	if d_pl>60. or jorros.is_empty(): return
+	var S:=sk.global_transform; var piso:=p.y-.04; var frio:=clampf(1.-maxf(morto_t-1.5,0.)/6.,0.,1.) # morto, a pressão acaba
+	for j:Dictionary in jorros:
+		if fora.has(j.b): continue
+		j.t+=dt; j.g-=dt; if j.g>0. or j.t>45.: continue
+		var X:=S*sk.get_bone_global_pose(j.b); var o:Vector3=X*(j.q as Vector3); var d:Vector3=X.basis.orthonormalized()*(j.d as Vector3); var pu:=pow(maxf(sin(t*6.8+float(j.w)),0.),.7)*clampf(1.-float(j.t)/float(j.dura),0.,1.)*float(j.f)*frio
+		if pu>.12: j.g=.030; for i in 8: G.fx.gore.gota(o+d*(1.2+4.6*pu)*rng.randf()*maxf(dt,.03),d*(1.2+4.6*pu)*rng.randf_range(.82,1.08)+Vector3(randfn(0,.26),.35+randfn(0,.2),randfn(0,.26)),.009+.026*rng.randf()*rng.randf(),1.6,Color(.23,.007,.005,.97),piso)
+		else: j.g=rng.randf_range(.10,.32)+float(j.t)*.02; G.fx.gore.gota(o,Vector3(randfn(0,.08),-.3,randfn(0,.08)),rng.randf_range(.031,.044),1.6,Color(.18,.006,.004,.97),piso)
+	tpg-=dt # o que escorreu junta na barriga e pinga
+	if sang>.8 and tpg<=0. and not morto: tpg=.55/clampf(sang,1.,9.); var j:Dictionary=jorros[rng.randi()%jorros.size()]; if not fora.has(j.b): var o:Vector3=S*sk.get_bone_global_pose(j.b)*(j.q as Vector3); o.y=minf(o.y,p.y+rng.randf_range(.85,1.25)); G.fx.gore.gota(o+Vector3(randfn(0,.12),0,randfn(0,.12)),Vector3(0,-.4,0),rng.randf_range(.031,.046),1.4,Color(.18,.006,.004,.97),piso)
 func corte_de(n:String)->Array: # [quem soma o dano, onde parte, quanto aguenta]
 	var s:=n.split("_")
 	if n.length()>1 and n[0]=="p" and n[1] in ["1","2","3"]: return ["%s_%s"%[s[0],s[2]],"%s_%d_%s"%[s[0],clampi(int(s[1]),2,3),s[2]],125.]
@@ -440,9 +468,11 @@ func manca()->float: return [1.,.80,.58,.38,.24,.15,.09][perdidas]*(.7 if hp<VID
 func sangrando(dt:float): # sangue perdido enfraquece e deixa trilha
 	if sang>.05: hp-=sang*dt; sang*=exp(-dt*.075)
 	else: hp=minf(hp+dt*1.5,VIDA)
-	if (sang>.4 or hp<VIDA*.45) and p.distance_to(ult_m)>(1.0 if sang>5. else 2.1) and d_pl<150. and modo in ["chao","parede"]:
+	if (sang>.4 or hp<VIDA*.45) and p.distance_to(ult_m)>(.60 if sang>5. else 1.15) and d_pl<150. and modo in ["chao","parede"]:
 		ult_m=p; if modo=="parede": G.fx.gore.mancha(p,up,rng.randf_range(.5,.9),[0,2,6][rng.randi()%3],Vector3.UP)
-		else: G.fx.gore.chao(p-fr*.5+Basis(xq).x*rng.randf_range(-.45,.45),rng.randf_range(.45,.95),6 if perdidas>2 else [3,3,2,5][rng.randi()%4],fr,0.,.95)
+		else: G.fx.gore.chao(p-fr*.5+Basis(xq).x*rng.randf_range(-.45,.45),rng.randf_range(.55,1.05),6 if perdidas>2 else [3,3,2,3][rng.randi()%4],fr,0.,.95); G.fx.gore.chao(p-fr*rng.randf_range(0.,.8)+Basis(xq).x*randfn(0,.22),rng.randf_range(.12,.42),4+rng.randi()%2,fr,0.,.95)
+	if sang>2. and absf(v)<.35 and modo=="chao" and d_pl<70.: # parado sangrando: a poça cresce embaixo dele
+		tpo-=dt; if tpo<=0.: tpo=2.6; G.fx.gore.chao(p+Basis(xq).z*rng.randf_range(-.3,.9)+Basis(xq).x*randfn(0,.3)+Vector3.UP*.2,rng.randf_range(1.,1.7),4+rng.randi()%2,fr,6.)
 	if hp<=0. and not morto: morre()
 func tocos(dt:float):
 	for n in cortes:
@@ -564,7 +594,8 @@ func patas(dt:float):
 			f.s+=dt/float(f.ts); f.t2+=dt
 			if f.t2>.07 and d_pl<90.: f.t2=0.; f.ap=apoio(X*r0+vv*(ts_*.5+maxf(1.-float(f.s),0.)*float(f.ts)))
 			var s:=clampf(f.s,0.,1.); var e:=s*s*(3.-2.*s)*.55+s*.45; var un:Vector3=X.basis.y; f.p=(f.de as Vector3).lerp(f.ap[0],e)+un*float(f.alto)*pow(sin(PI*s),.8); f.n=(f.n as Vector3).lerp(f.ap[1],e).normalized() if (f.n as Vector3).dot(f.ap[1])>-.9 else f.ap[1]
-			if f.s>=1.: f.s=-1.; f.p=f.ap[0]; f.n=f.ap[1]; pisou=true; if v>4. and modo=="chao" and d_pl<45.: G.fx.puff(f.p,Vector3(0,.5,0),Color(.40,.36,.30,.35),.45,.7,.05)
+			if f.s>=1.: f.s=-1.; f.p=f.ap[0]; f.n=f.ap[1]; pisou=true; if sang>1.5 and d_pl<80. and rng.randf()<.55: G.fx.gore.mancha(f.p,f.n,rng.randf_range(.13,.26),7 if rng.randf()<.5 else 3,fr) # pata suja carimba o chão
+			if f.s==-1. and v>4. and modo=="chao" and d_pl<45.: G.fx.puff(f.p,Vector3(0,.5,0),Color(.40,.36,.30,.35),.45,.7,.05)
 		f["x"]=f.p
 		if ergue>0. and k[1]=="1": f.x=(f.p as Vector3).lerp(X*(r0+Vector3(signf(r0.x)*.16,.95+.05*sin(t*7.),.42)),ergue)
 	if pisou and d_pl<130. and not morto:
@@ -605,10 +636,12 @@ func pose(dt:float):
 			var l:=global_transform.affine_inverse()*peito(G.player); var a:=clampf(atan2(l.x,l.z),-.45,.45)*smoothstep(.3,.9,gt)*(1.-smoothstep(1.4,2.,gt)) if gt<.95 else float(notas.get("cy",0.))*(1.-smoothstep(1.4,2.,gt)); if gt<.95: notas["cy"]=a
 			gira_osso("abdome_1",Vector3(0,a*.5,0)); gira_osso("abdome_3",Vector3(0,a*.5,0))
 	treme(dt)
-	if perto: var c:=get_viewport().get_camera_3d().global_position.distance_to(xp); var pt:=c<38.; perto.visible=pt; longe.visible=not pt
+	if perto: var c:=get_viewport().get_camera_3d().global_position.distance_to(xp); var pt:=c<38. and fino; perto.visible=pt; longe.visible=not pt
 	var inv:=sk.global_transform.affine_inverse()
 	for k in pes: perna(k,inv*(pes[k].get("x",pes[k].p) as Vector3),(inv.basis*(pes[k].n as Vector3)).normalized())
-	tocos(dt); baba_(dt)
+	tocos(dt); jorra(dt); bn.visible=fino
+	if fino: baba_(dt)
+	if nf>0: mat.set_shader_parameter("tempo",t)
 	if d_pl<160.: for q in partes: var g:=sk.global_transform*sk.get_bone_global_pose(q.osso); q.global_position=g*q.des
 func quadro(e:Vector3,k:Vector3)->Basis: return Basis(e,k,e.cross(k))
 func perna(k:String,F:Vector3,n:Vector3): # coxa vira para o pé, fêmur e tíbia dobram para fora, ponta fica de pé no piso

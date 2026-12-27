@@ -2,17 +2,17 @@
 
 <img src="docs/img/muralha_norte.jpg" alt="Muralha de concreto coberta de hera atrás da mata" width="100%">
 
-# DAYONE 2.6
+# DAYONE 2.7
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.1-478CBF?logo=godotengine&logoColor=white)
 ![Renderer](https://img.shields.io/badge/renderer-Compatibility%20(OpenGL%203.3)-lightgrey)
 ![Meta](https://img.shields.io/badge/alvo-30%20FPS%20em%20GT%20730-brightgreen)
-![Status](https://img.shields.io/badge/status-2.6.0--beta-orange)
+![Status](https://img.shields.io/badge/status-2.7.0--beta-orange)
 
 **Sobrevivência em mundo aberto, refeita do zero.**<br>
 Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para rodar em PC fraco.
 
-[O jogo](#o-jogo) · [Novidades da 2.6](#novidades-da-26) · [Novidades da 2.5](#novidades-da-25) · [Novidades da 2.4](#novidades-da-24) · [Novidades da 2.3](#novidades-da-23) · [Novidades da 2.2](#novidades-da-22) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
+[O jogo](#o-jogo) · [Novidades da 2.7](#novidades-da-27) · [Novidades da 2.6](#novidades-da-26) · [Novidades da 2.5](#novidades-da-25) · [Novidades da 2.4](#novidades-da-24) · [Novidades da 2.3](#novidades-da-23) · [Novidades da 2.2](#novidades-da-22) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
 
 </div>
 
@@ -29,9 +29,28 @@ Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para r
 | 2.3.0-beta (24/12/2026) | ramo `v2.3` | A muralha: o vale inteiro cercado, dois portões que abrem à noite |
 | 2.4.0-beta (25/12/2026) | ramo `v2.4` | Movimento refeito, armas nas costas |
 | 2.5.0-beta (26/12/2026) | ramo `v2.5` | Movimento e mãos nas armas refeitos, personagem novo com sombra no chão |
-| **2.6.0-beta** (27/12/2026) | este ramo, `v2.6` | O monstro do ferrão: sai do portão à noite, caça como bicho e perde pedaços no tiro |
+| 2.6.0-beta (27/12/2026) | ramo `v2.6` | O monstro do ferrão: sai do portão à noite, caça como bicho e perde pedaços no tiro |
+| **2.7.0-beta** (27/12/2026) | este ramo, `v2.7` | Mais sangue, balas traçantes, mira em terceira pessoa, congelar o mundo, criar peças e horda de 15 |
 
 A 1.0 e a 2.x têm históricos separados. Nada da 1.0 foi alterado.
+
+---
+
+## Novidades da 2.7
+
+| Área | O que mudou |
+|---|---|
+| **Sangue** | Cada ferida esguicha no ritmo do coração, escorre pelo corpo e pinga. O monstro ferido deixa rastro e pegada, e parado forma poça. |
+| **Balas traçantes** | Todas as armas. No Mosin o risco fica aceso mais tempo e mostra a queda da bala. |
+| **Mira em terceira pessoa** | Abre com movimento e coice, fecha ao mirar. Um X vermelho avisa quando há algo na frente do cano. |
+| **F4, congelar** | Tudo para, menos a câmera, que voa pela cena. Dá para avançar um instante ou soltar em câmera lenta. |
+| **F5, criar** | Armas, itens, 44 objetos, animais e monstros no ponto do centro da tela. |
+| **Horda** | 15 monstros saem do portão mais perto do jogador, de dia ou de noite. |
+| **Equilíbrio** | Monstro 15% mais resistente, fôlego 30% maior. |
+
+<table>
+<tr><td width="50%"><img src="docs/img/sangue27.jpg" alt="Monstro ferido esguichando sangue"></td><td width="50%"><img src="docs/img/horda27.jpg" alt="Vários monstros cercando o jogador à noite"></td></tr>
+</table>
 
 ---
 
@@ -277,7 +296,7 @@ A partir da 2.2 a prioridade é a imagem, com média de 30 FPS neste computador.
 ## Como rodar
 
 ```bash
-git clone --single-branch --branch v2.6 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
+git clone --single-branch --branch v2.7 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
 ```
 
 1. Instale o **Godot 4.7.1**.
@@ -294,6 +313,7 @@ git clone --single-branch --branch v2.6 https://github.com/SRNOFACEXXXX/DAYONE-S
 | Mouse | olhar, atirar, mirar |
 | V / B | trocar de câmera / trocar as peças de roupa |
 | F1 / F2 / F3 | administrador / opções / voo livre |
+| F4 / F5 | congelar o mundo / criar itens, objetos e monstros |
 
 ## Estrutura
 

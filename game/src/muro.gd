@@ -74,15 +74,16 @@ func luzes(): # holofotes nas vigias da crista e sobre os portões, varrendo o v
 	for v in J.vig: xs.append(lugar(int(v[0]),float(v[1]))*Transform3D(Basis.IDENTITY,Vector3(3.55,float(v[2])+17.2,-12.6)))
 	var o:=(G.world as World).mm(q,xs,[],self); o.material_override=mb; o.extra_cull_margin=60.
 func noite()->float: return float(G.env_now[7]) if G.env_now.size()>7 else 0.
+func pela_hora()->bool: var m_=G.hud.m; return m_!=null and m_.playing and (m_.hour>=21. or m_.hour<4.) # abre às 21 h, começa a fechar às 4 h
 func abre(v:float): forca=v # -1 volta a seguir a noite
 func _process(dt:float):
 	t+=dt; var n:=noite(); var c:=get_viewport().get_camera_3d(); if c==null: return
-	var na:=(1. if n>.55 else 0.) if forca<0. else forca
+	var na:=(1. if pela_hora() else 0.) if forca<0. else forca; var rit:=pressa*(.4 if na<.5 and forca<0. else 1.) # de manhã fecha devagar: das 4 às 5
 	if na!=alvo:
 		alvo=na
 		for p in J.port: var x:=lugar(int(p[0]),float(p[1])); som("muro_sirene" if alvo>.5 else "muro_bate",x*Vector3(0,float(p[3])+90,12),6.,130.); som("muro_portao",x*Vector3(0,float(p[3])+16,4),8.,60.)
 	if absf(aberto-alvo)>.0005:
-		aberto=move_toward(aberto,alvo,dt*pressa/30.); var s:=smoothstep(0.,1.,clampf((aberto-.12)/.88,0.,1.))*float(J.vx)*.97
+		aberto=move_toward(aberto,alvo,dt*rit/30.); var s:=smoothstep(0.,1.,clampf((aberto-.12)/.88,0.,1.))*float(J.vx)*.97
 		for k in portas:
 			for q in portas[k]: (q[0] as Node3D).transform=(q[2] as Transform3D)*Transform3D(Basis.IDENTITY,Vector3(q[1]*s,0,0))
 	var melhor:=1e9; var fe:=Vector4.ZERO

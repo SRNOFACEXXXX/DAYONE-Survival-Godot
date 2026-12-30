@@ -231,3 +231,11 @@ Falta: 1) revisor separado; 2) rótulo "2.4.1 beta" em hud.gd:111, fotos novas, 
 - Testes: sempre 11 h, sem chuva e no Ultra (`novo` em auto.gd); a janela de teste não recebe o mouse nem o teclado do dono.
 - Quantum: `bl_quantum.py` → `bl_q_anim.py -- quantum` → `mov_clips.py` → `als_clips.py` → `pega.py` → `q_tex.py`.
 - Depois: texturas do Fab no mapa (`tiles_troca.py fab`), criatura, labirinto.
+
+## Otimização (30/12/2026), entra na 2.8
+- Personagem: `su_jogo.gd` grava dois níveis (até 1,5 m e além), manga separada do tronco; pelos olhos o tronco só é desenhado quando aparece. Cabelo em `fiodenso.gdshader`. Menu "Personagem de perto" devolve o modelo inteiro.
+- `tools/su_borda.py`: tira o fundo preto das costuras das texturas (roda sozinho no `su_pele.py -t`).
+- Descarte do que está escondido: `oclusao()` e `tapa_fora()` em world.gd. Mexeu em casa, terreno ou muralha: rodar com `grava_ocl=1`. Conferir com `ocl 230` no roteiro (compara com e sem).
+- Abertura: `G.adianta()` abre modelos e texturas em paralelo pela lista `w/carga.json` (refazer com `grava_carga=1`); sons entram na abertura.
+- Medidores em auto.gd: `par familia`, `ab pasta`, `cfg chave valor`, `pecas`, `ritmo`.
+- Reprovado por medição: desligar o passe de profundidade, variante do prop sem opções, textureLod no terreno.

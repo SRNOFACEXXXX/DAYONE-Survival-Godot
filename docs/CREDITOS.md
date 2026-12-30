@@ -105,3 +105,7 @@ Reduzidos, reassados ou recortados para o jogo.
 - Passo mecânico: gravação de passo de robô, Lee Barkovich: CC-BY 3.0, http://www.archive.org/details/Berklee44Barkovich (misturada com outras camadas)
 - Voz: "Free Game Sound Effects - 300 SFX Sampler", Willosuna: Fab Standard, marcado pelo autor como gerado por IA, https://www.fab.com/listings/d1b36087-7ae3-4551-a53d-2202c588c9b5 (recortado, camadas e batidas montadas aqui; fora do repositório público)
 - Carne e sangue escaneados: Quixel Megascans, Fab Standard (fora do repositório público: `game/a/tex/gore_*.png`)
+
+## Sobrevivente (2.8)
+
+Personagem principal modelada para o projeto no Escultor 3D, com tecidos Quixel Megascans (Fab Standard). Por causa dos tecidos, o modelo e as texturas não vão no repositório público.

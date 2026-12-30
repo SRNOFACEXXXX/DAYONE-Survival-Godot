@@ -55,9 +55,10 @@ func build():
 	H=FileAccess.get_file_as_bytes("res://w/height.bin").to_float32_array(); W=js("res://w/world.json"); T=js("res://w/town.json"); meta=js("res://a/props.json")
 	G.hm=ImageTexture.create_from_image(Image.create_from_data(N,N,false,Image.FORMAT_RF,H.to_byte_array())); G.lt=G.raw("res://w/lm_ter.pngb"); var i2:Image=G.ltimg.duplicate(); i2.resize(1024,1024,Image.INTERPOLATE_TRILINEAR); i2.clear_mipmaps(); G.lts=ImageTexture.create_from_image(i2); G.lm=G.raw("res://w/lm_town.pngb"); G.ct=G.raw("res://w/ctrl.pngb"); G.gm=G.raw("res://w/grass.pngb"); G.nm=G.raw("res://w/nrm.pngb"); t=tick("dados",t)
 	progress.emit(.2,"TERRENO"); await get_tree().process_frame; terrain(); mark("terreno",0); t=tick("terreno",t)
-	progress.emit(.35,"PORTO TAUÁ"); await get_tree().process_frame; var k:=get_child_count(); town(); mark("cidade",k); t=tick("cidade",t)
+	ocl_g=G.args.has("grava_ocl"); progress.emit(.35,"PORTO TAUÁ"); await get_tree().process_frame; var k:=get_child_count(); town(); mark("cidade",k); t=tick("cidade",t)
 	progress.emit(.6,"DESTROÇOS"); await get_tree().process_frame; k=get_child_count(); props(); mark("props",k); moveis=Moveis.new(); add_child(moveis); moveis.monta(self); t=tick("props",t)
-	progress.emit(.8,"MATA"); await get_tree().process_frame; k=get_child_count(); trees(); mark("arvores",k); k=get_child_count(); grass(); mark("capim",k); k=get_child_count(); wires(); backdrop(); mark("fundo",k); k=get_child_count(); muro=Muro.new(); add_child(muro); mark("muralha",k); guarda(); t=tick("mata",t); print("MUNDO ms ",step_ms)
+	progress.emit(.8,"MATA"); await get_tree().process_frame; k=get_child_count(); trees(); mark("arvores",k); k=get_child_count(); grass(); mark("capim",k); k=get_child_count(); wires(); backdrop(); mark("fundo",k); k=get_child_count(); muro=Muro.new(); add_child(muro); mark("muralha",k); guarda(); if not G.args.has("semocl"): oclusao()
+	t=tick("mata",t); print("MUNDO ms ",step_ms)
 func mm(mesh:Mesh,xf:Array,cust:Array=[],par:Node=self)->MultiMeshInstance3D:
 	var m:=MultiMesh.new(); m.transform_format=MultiMesh.TRANSFORM_3D; m.use_custom_data=true; m.use_colors=true; m.mesh=mesh; m.instance_count=xf.size()
 	for i in xf.size(): m.set_instance_transform(i,xf[i]); m.set_instance_color(i,Color.WHITE); m.set_instance_custom_data(i,cust[i] if cust else Color(1,1,1))
@@ -97,6 +98,85 @@ func terrain():
 	var s:=HeightMapShape3D.new(); s.map_width=N; s.map_depth=N; var q:=H.duplicate(); 
 	for i in q.size(): q[i]/=1.5
 	s.map_data=q; var b:=StaticBody3D.new(); ter=b; b.set_meta("sup","terra"); var c:=CollisionShape3D.new(); c.shape=s; c.scale=Vector3.ONE*1.5; b.add_child(c); add_child(b)
+var ocl_v:=PackedVector3Array(); var ocl_i:=PackedInt32Array(); var ocl_c:={}
+func grande(f:PackedVector3Array)->PackedVector3Array: # só pano grande de parede com as duas faces: de um lado sem desenho a vista atravessa, então ele não pode esconder nada
+	var T:=[]; var o:=PackedVector3Array(); var g:={}
+	for t in range(0,f.size(),3):
+		var x:=(f[t+1]-f[t]).cross(f[t+2]-f[t])
+		if x.length()<.12: continue
+		var n:=x.normalized(); T.append([f[t],f[t+1],f[t+2],n,x.length()>=.3]); g.get_or_add(Vector3i((n*3.).round()),[]).append(T.size()-1)
+	for a in T:
+		if not a[4]: continue
+		var n:Vector3=a[3]; var L:=[]; var c0:=Vector3i((-n*3.).round())
+		for dx in range(-1,2):
+			for dy in range(-1,2):
+				for dz in range(-1,2): L.append_array(g.get(c0+Vector3i(dx,dy,dz),[]))
+		var m:Vector3=(a[0]+a[1]+a[2])/3.; var ok:=true
+		for p:Vector3 in [m,m.lerp(a[0],.75),m.lerp(a[1],.75),m.lerp(a[2],.75)]:
+			var achou:=false
+			for q in L:
+				var u:Array=T[q]; if (u[3] as Vector3).dot(n)>-.9: continue
+				var d:=(u[3] as Vector3).dot(p-(u[0] as Vector3)); if absf(d)<.004 or absf(d)>.9: continue
+				var r:Vector3=p-(u[3] as Vector3)*d
+				if ((u[1]-u[0]) as Vector3).cross(r-u[0]).dot(u[3])*sg>=-.02 and ((u[2]-u[1]) as Vector3).cross(r-u[1]).dot(u[3])*sg>=-.02 and ((u[0]-u[2]) as Vector3).cross(r-u[2]).dot(u[3])*sg>=-.02: achou=true; break
+			if not achou: ok=false; break
+		if ok: o.append(a[0]); o.append(a[1]); o.append(a[2])
+	return o
+const sg:=1.
+var ocl_g:=false
+func tapa_junta(f:PackedVector3Array,x:Transform3D):
+	for t in range(0,f.size(),3):
+		var k:=ocl_v.size(); ocl_v.append(x*f[t]); ocl_v.append(x*f[t+1]); ocl_v.append(x*f[t+2]); ocl_i.append(k); ocl_i.append(k+1); ocl_i.append(k+2)
+var fora:=[]; var fora_o:={}; var fora_i:=0
+func tapa_fora(n:String,ms:Mesh,x:Transform3D): # visto de fora, a casa inteira esconde o que está atrás, mesmo com parede de uma face só
+	if not fora_o.has(n):
+		var v:=PackedVector3Array(); var ix:=PackedInt32Array(); var F:=opaco(ms)
+		for t in range(0,F.size(),3):
+			if (F[t+1]-F[t]).cross(F[t+2]-F[t]).length()<.3: continue
+			for k in 3: ix.append(v.size()); v.append(F[t+k])
+		var o:=ArrayOccluder3D.new(); o.set_arrays(v,ix); fora_o[n]=[o,ms.get_aabb()]
+	var e:=OccluderInstance3D.new(); e.occluder=fora_o[n][0]; e.transform=x; add_child(e); fora.append([e,(x*(fora_o[n][1] as AABB)).grow(3.5)])
+func _process(_dt:float): # dentro ou encostado nela, valem só as paredes de duas faces
+	var c:=get_viewport().get_camera_3d(); if c==null or fora.is_empty(): return
+	var p:=c.global_position
+	for a in fora:
+		var v:=not (a[1] as AABB).has_point(p)
+		if a[0].visible!=v: a[0].visible=v
+func opaco(ms:Mesh)->PackedVector3Array:
+		var F:=PackedVector3Array()
+		for i in ms.get_surface_count():
+			var mt:=ms.surface_get_material(i) as ShaderMaterial
+			if mt==null or mt.shader!=G.shader("prop") or float(mt.get_shader_parameter("glass") if mt.get_shader_parameter("glass")!=null else 0.)>0.: continue
+			var A:=ms.surface_get_arrays(i); var v:PackedVector3Array=A[0]
+			for k:int in A[Mesh.ARRAY_INDEX]: F.append(v[k])
+		return F
+func tapa_casa(n:String,ms:Mesh,x:Transform3D):
+	if not ocl_c.has(n):
+		var F:=opaco(ms); ocl_c[n]=grande(F); print("TAPA %s %d de %d"%[n,ocl_c[n].size()/3,F.size()/3])
+	tapa_junta(ocl_c[n],x)
+func oclusao(): # o que está todo atrás de casa, morro ou muralha nem vai para a placa. As paredes saem prontas de w/ocl.bin (refazer com grava_ocl=1 depois de mexer no mapa)
+	if ocl_g:
+		var fo:=FileAccess.open("res://w/ocl.bin",FileAccess.WRITE); fo.store_buffer(ocl_v.to_byte_array()); fo.close()
+	elif FileAccess.file_exists("res://w/ocl.bin"):
+		ocl_v=FileAccess.get_file_as_bytes("res://w/ocl.bin").to_vector3_array(); ocl_i.resize(ocl_v.size())
+		for i in ocl_i.size(): ocl_i[i]=i
+	const P:=6; var q:=(N-1)/P+1; var base:=ocl_v.size()
+	for j in q:
+		for i in q:
+			var lo:=1e9; var ci:=mini(i*P,N-1); var cj:=mini(j*P,N-1)
+			for b in range(maxi(cj-P,0),mini(cj+P,N-1)+1,2):
+				for a in range(maxi(ci-P,0),mini(ci+P,N-1)+1,2): lo=minf(lo,H[b*N+a])
+			ocl_v.append(Vector3(ci*1.5-HS,lo-.25,cj*1.5-HS))
+	for j in q-1:
+		for i in q-1: var k:=base+j*q+i; ocl_i.append_array([k,k+1,k+q,k+1,k+q+1,k+q])
+	var esp:=float(muro.J.esp)
+	for l in muro.J.lajes:
+		var x:=muro.lugar(int(l[0])); var y0:=float(l[5]); var y1:=float(l[3])-2.5; var z:=float(l[4])+esp*-.5
+		if y1<y0+2.: continue
+		var k:=ocl_v.size()
+		for p in [Vector3(l[1]+.05,y0,z),Vector3(l[2]-.05,y0,z),Vector3(l[2]-.05,y1,z),Vector3(l[1]+.05,y1,z)]: ocl_v.append(x*p)
+		ocl_i.append_array([k,k+1,k+2,k,k+2,k+3])
+	var o:=ArrayOccluder3D.new(); o.set_arrays(ocl_v,ocl_i); var e:=OccluderInstance3D.new(); e.occluder=o; add_child(e); print("OCLUSAO triângulos ",ocl_i.size()/3); ocl_v=PackedVector3Array(); ocl_i=PackedInt32Array(); ocl_c.clear()
 func town():
 	for f in ResourceLoader.list_directory("res://a/build"):
 		if not f.ends_with(".glb"): continue
@@ -109,6 +189,7 @@ func town():
 		if f[0]=="d": e.visibility_range_end=62.
 		elif f[0]=="i": e.visibility_range_end=75.
 		else: e.visibility_range_end=VIS
+		if ocl_g and f[0]!="d" and f[0]!="i": tapa_junta(grande(fc),Transform3D.IDENTITY)
 		var s:=ConcavePolygonShape3D.new(); s.set_faces(fc); var c:=CollisionShape3D.new(); c.shape=s; var col:=StaticBody3D.new(); col.set_meta("sup","reboco"); add_child(col); col.add_child(c)
 const PAINT:=[Color(.72,.70,.66),Color(.60,.13,.09),Color(.20,.30,.42),Color(.78,.55,.18),Color(.16,.17,.18),Color(.36,.44,.34),Color(.74,.72,.62),Color(.45,.20,.12),Color(.52,.58,.60)]
 const NOCOL:=["poca","corpo_coberto","corpo_saco","morto_a","morto_b","morto_c","morto_d","morto_senta","morto_senta_b","morto_senta_c","cans","crowbar","cardboard","trashbag","fern","medbox","water","aircon","food_a","lona_a","lona_b","varal_a","varal_b","cova_a","cova_b","cova_c","fogueira","letra_s","letra_o","cartaz_a","cartaz_b","soro","freada","rastro","cinza","papeis","mala_a","mala_b","mala_c","roupas","leito"]
@@ -154,10 +235,12 @@ func props():
 		G2[k][0].append(x); var c:Color=PAINT[rng.randi()%PAINT.size()]; c.a=1. if ace.has(li) and a[1]==0 else 0.; G2[k][1].append(c.srgb_to_linear())
 		if n in NOCOL or n.begins_with("v_"): continue
 		var d:Array=meta[n].d; var bk:=Vector2i(k[1],k[2])
-		if not bodies.has(bk): var sb:=StaticBody3D.new(); sb.set_meta("sup","metal"); add_child(sb); bodies[bk]=sb
+		if not bodies.has(bk): var sb:=StaticBody3D.new(); sb.set_meta("sup","metal"); bodies[bk]=sb
 		var s:=BoxShape3D.new(); s.size=Vector3(maxf(d[0]*.94,.08),d[1],maxf(d[2]*.94,.08))*float(p[5]); var cs:=CollisionShape3D.new(); 
 		if n.begins_with("c_"): # construções do Fab: colisão na própria malha
 			var ms:=G.prop_mesh(n,meta[n]); if not tri.has(n): tri[n]=ms.create_trimesh_shape()
+			if ocl_g: tapa_casa(n,ms,x)
+			elif not G.args.has("semocl"): tapa_fora(n,ms,x)
 			cs.shape=tri[n]; cs.transform=x; bodies[bk].add_child(cs); continue
 		if n in ["pole","lamp"]: s.size=Vector3(.28,d[1]*p[5],.28)
 		if n=="tower" or n=="watertower": s.size=Vector3(2.6,d[1],2.6) if n=="tower" else Vector3(.5,d[1],.5)
@@ -166,6 +249,7 @@ func props():
 		if n in ["caminhao","sedan","pickup","hilux","carro_scan","policia","sucata2"]: # carroceria + cabine
 			s.size.y*=.62; cs.position=x.origin+Vector3(0,s.size.y*.5+.12,0); var s2:=BoxShape3D.new(); s2.size=Vector3(1.9,.4,1.3); var c2:=CollisionShape3D.new(); c2.shape=s2; c2.transform=Transform3D(x.basis,x.origin+x.basis*Vector3(.25 if n!="pickup" else -.3,.9,0)); bodies[bk].add_child(c2)
 		cs.shape=s; cs.basis=x.basis.orthonormalized(); bodies[bk].add_child(cs)
+	for b in bodies.values(): add_child(b)
 	for k in G2:
 		var d:Array=meta[k[0]].d; var big:=maxf(maxf(d[0],d[1]),d[2]); var o:=mm(G.prop_mesh(k[0],meta[k[0]]),G2[k][0],G2[k][1]); o.set_meta("n",("mob_" if k[3]==1 else "")+k[0]); var r:=clampf(big*50.,26.,170.)+(0. if k[3]!=1 else -8.)
 		if k[3]==1: r=minf(r,17.)-C*.35
@@ -258,8 +342,9 @@ func trees():
 			if not imp.has(n): imp[n]=[[],[]]
 			imp[n][0].append(x); imp[n][1].append(cu); tree_pos.append(x.origin)
 			var s:=CylinderShape3D.new(); s.radius=.24*t[5]; s.height=5.; var c:=CollisionShape3D.new(); c.shape=s; c.position=x.origin+Vector3(0,2.3,0); var bk:=Vector2i(floori(t[1]/96.),floori(t[3]/96.))
-			if not bods.has(bk): var sb:=StaticBody3D.new(); sb.set_meta("sup","madeira"); add_child(sb); bods[bk]=sb
+			if not bods.has(bk): var sb:=StaticBody3D.new(); sb.set_meta("sup","madeira"); bods[bk]=sb
 			bods[bk].add_child(c)
+	for b in bods.values(): add_child(b) # corpo pronto entra de uma vez: somar forma por forma no mundo refazia tudo a cada tronco
 	for k in cells:
 		var n:String=k[0]
 		if n in TREE: continue

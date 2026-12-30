@@ -2,6 +2,11 @@
 
 A licença Fab Standard permite usar o item dentro do jogo, mas não redistribuir o arquivo. Por isso os itens abaixo ficam de fora. São gratuitos na loja: baixe pela página, converta com os scripts de `tools/` e grave nos caminhos indicados.
 
+## Sobrevivente (modelo próprio com tecidos Megascans)
+
+
+`game/a/char/sobrevivente.glb` · `game/a/char/sobrevivente_jogo.scn` · `game/a/tex/su_alca_a.png` · `game/a/tex/su_alca_n.png` · `game/a/tex/su_botaD_a.png` · `game/a/tex/su_botaD_n.png` · `game/a/tex/su_botaE_a.png` · `game/a/tex/su_botaE_n.png` · `game/a/tex/su_bracadeira_a.png` · `game/a/tex/su_bracadeira_n.png` · `game/a/tex/su_bracoD_a.png` · `game/a/tex/su_bracoD_n.png` · `game/a/tex/su_bracoE_a.png` · `game/a/tex/su_bracoE_n.png` · `game/a/tex/su_cabeca_a.png` · `game/a/tex/su_cabeca_n.png` · `game/a/tex/su_cabelo_a.png` · `game/a/tex/su_cabelo_n.png` · `game/a/tex/su_calcaD_a.png` · `game/a/tex/su_calcaD_n.png` · `game/a/tex/su_calcaE_a.png` · `game/a/tex/su_calcaE_n.png` · `game/a/tex/su_camisa_a.png` · `game/a/tex/su_camisa_n.png` · `game/a/tex/su_cantil_a.png` · `game/a/tex/su_cantil_n.png` · `game/a/tex/su_capuz_a.png` · `game/a/tex/su_capuz_n.png` · `game/a/tex/su_cinta_a.png` · `game/a/tex/su_cinta_n.png` · `game/a/tex/su_coldre_a.png` · `game/a/tex/su_coldre_n.png` · `game/a/tex/su_couro_a.png` · `game/a/tex/su_couro_n.png` · `game/a/tex/su_faca_a.png` · `game/a/tex/su_faca_n.png` · `game/a/tex/su_jaquetaD_a.png` · `game/a/tex/su_jaquetaD_n.png` · `game/a/tex/su_jaquetaE_a.png` · `game/a/tex/su_jaquetaE_n.png` · `game/a/tex/su_joelheiras_a.png` · `game/a/tex/su_joelheiras_n.png` · `game/a/tex/su_lenco_a.png` · `game/a/tex/su_lenco_n.png` · `game/a/tex/su_luvaD_a.png` · `game/a/tex/su_luvaD_n.png` · `game/a/tex/su_luvaE_a.png` · `game/a/tex/su_luvaE_n.png` · `game/a/tex/su_metal_a.png` · `game/a/tex/su_metal_n.png` · `game/a/tex/su_mochila_a.png` · `game/a/tex/su_mochila_n.png` · `game/a/tex/su_olho_a.png` · `game/a/tex/su_olho_n.png` · `game/a/tex/su_pano_a.png` · `game/a/tex/su_pano_n.png` · `game/a/tex/su_regata_a.png` · `game/a/tex/su_regata_n.png` · `game/a/tex/su_rolo_a.png` · `game/a/tex/su_rolo_n.png` · `game/w/ocl.bin` · `game/w/pega_sobrevivente.json`
+
 ## WWII British Soldier (base do Elias)
 Página: https://www.fab.com/listings/fcb951be-af2e-402f-96d7-2e190e27121b
 
@@ -20,7 +25,7 @@ Página: https://www.fab.com/listings/fcb951be-af2e-402f-96d7-2e190e27121b
 ## Animações do Fab (lista em docs/CREDITOS.md)
 
 
-`game/w/mov_fazendeiro_fab.bin` · `game/w/mov_jaqueta_fab.bin` · `game/w/mov_moca_fab.bin` · `game/w/mov_quantum_fab.bin` · `game/w/mov_vigia_fab.bin`
+`game/w/mov_fazendeiro_fab.bin` · `game/w/mov_jaqueta_fab.bin` · `game/w/mov_moca_fab.bin` · `game/w/mov_quantum_fab.bin` · `game/w/mov_sobrevivente_fab.bin` · `game/w/mov_vigia_fab.bin`
 
 ## Modern Female Character (Alpen wolf)
 
@@ -50,7 +55,7 @@ Página: https://www.fab.com/listings/d14e05e8-553a-409a-8df0-7c9a8d2c69f4
 ## Advanced Locomotion System V4 (movimento da 2.5)
 Página: https://www.fab.com/listings/ef9651a4-fb55-4866-a2d9-1b38b028f9c7
 
-`game/w/als_vigia.bin`
+`game/w/als_sobrevivente.bin` · `game/w/als_vigia.bin`
 
 ## Texturas do monstro, carne e sangue escaneados (Megascans)
 

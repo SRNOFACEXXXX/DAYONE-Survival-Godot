@@ -10,11 +10,11 @@ func linhas():
 	L=[]; hov={}; ult[qual]=aba
 	if qual=="opc":
 		match aba:
-			0: L=[["h","","Qualidade"]]+["Baixa","Média","Alta","Ultra"].map(func(n): var i:int=["Baixa","Média","Alta","Ultra"].find(n); return ["c","q:%d"%i,n,["Para sobrar desempenho","Equilíbrio","Recomendada para este PC","Só para olhar e tirar foto: passa dos 60 FPS neste PC"][i]])+[
+			0: L=[["h","","Qualidade"]]+["Baixa","Média","Alta","Ultra"].map(func(n): var i:int=["Baixa","Média","Alta","Ultra"].find(n); return ["c","q:%d"%i,n,["Para sobrar desempenho","Equilíbrio","Recomendada para este PC","Tudo no máximo, para quem prefere imagem a velocidade"][i]])+[
 				["s","escala","Resolução interna","Nitidez geral. É o que mais pesa na placa",.5,1.,"%",.05],["t","auto","Resolução automática","Baixa a resolução e a distância das árvores sozinha para segurar 60 FPS"],
 				["o","aa","Antisserrilhado","FXAA é leve; MSAA alisa melhor as bordas e pesa mais",["desligado","FXAA","MSAA 2x","MSAA 2x + FXAA","MSAA 4x + FXAA"]],["s","nit","Nitidez extra","Realça o detalhe depois do antisserrilhado",0.,1.,"%",.05],
 				["s","arvores","Árvores completas até","Além dessa distância a árvore vira imagem",15.,60.,"m",5.],["s","capim","Capim até","Distância do capim em volta de você",0.,45.,"m",5.],["s","capd","Densidade do capim","Quanto capim nasce",.2,1.6,"%",.1],
-				["s","dist","Distância dos objetos","Até onde cercas, carros e casas aparecem",.5,1.6,"%",.1],["s","det","Detalhe dos modelos","Distância em que o modelo completo troca pelo leve",.5,2.,"%",.1],["s","part","Partículas","Poeira, folhas ao vento, insetos, fumaça, cinza e bruma. Zero desliga",0.,1.6,"%",.1],["s","fov","Campo de visão","Abertura da câmera",60.,100.,"°",1.],
+				["s","dist","Distância dos objetos","Até onde cercas, carros e casas aparecem",.5,1.6,"%",.1],["s","det","Detalhe dos modelos","Distância em que o modelo completo troca pelo leve",.5,2.,"%",.1],["o","pdet","Personagem de perto","Automático usa a versão ajustada pela distância, com a mesma aparência. Completo desenha os 6 milhões de triângulos do estúdio e derruba o FPS",["automático","completo"]],["s","part","Partículas","Poeira, folhas ao vento, insetos, fumaça, cinza e bruma. Zero desliga",0.,1.6,"%",.1],["s","fov","Campo de visão","Abertura da câmera",60.,100.,"°",1.],
 				["o","fps","Limite de FPS","",["livre","30","60","75","120","144"]],["t","vsync","Sincronia vertical","Evita a imagem rasgada"],["t","tela","Tela cheia",""],["t","mfps","Mostrar FPS no jogo",""]]
 			1: L=[["h","","Tipo de luz"]]; for i in Luz.L.size(): L.append(["c","l:%d"%i,Luz.L[i].n,Luz.L[i].d])
 			2: L=[["h","","Controles e som"],["s","sens","Sensibilidade do mouse","",.05,.8,"%",.05],["s","vol","Volume geral","",0.,1.,"%",.05],["s","vamb","Ambiente","Vento, pássaros, grilos e chuva",0.,1.,"%",.05],["s","vpas","Passos e respiração","",0.,1.,"%",.05],["s","varm","Armas e impactos","",0.,1.,"%",.05],["h","","Teclas"]]+[["W A S D","andar"],["Shift","correr"],["Ctrl ou C","agachar"],["Z","deitar e rastejar"],["Espaço","pular, passar por cima"],["1 2 3","Mosin, AK, revólver"],["R","recarregar"],["H","guardar arma"],["F","lanterna"],["V","terceira pessoa"],["B","trocar equipamento"],["M","mapa"],["F1","administrador"],["F2","opções"],["F3","voo livre"],["F4","congelar tudo"],["F5","criar"]].map(func(k): return ["i","",k[0],k[1]])
@@ -29,9 +29,9 @@ func linhas():
 				L=[["c","cx:apaga","Apagar o último","Tira a última peça criada"],["c","cx:zera","Apagar tudo","Tira tudo que foi criado por este menu"]]
 				for g in Cria.O: L.append(["h","",g]); for o in Cria.O[g]: L.append(["c","co:%s:%s"%o,o[1],"Aparece no ponto do centro da tela, de frente para você"])
 			2:
-				L=[["h","","Horda"],["b","cm:horda","Soltar uma horda de 15 monstros","O portão mais perto de você abre e os 15 vêm atrás de você, de dia ou de noite"],["h","","Monstro no ponto do centro da tela"],["c","cm:1","1 monstro","Já nasce sabendo onde você está"],["c","cm:3","3 monstros",""],["c","cm:6","6 monstros",""],["b","cm:limpa","Tirar todos os monstros","Vivos e mortos, e cancela a horda"],["h","","Animais"]]
+				L=[["h","","Horda"],["b","cm:horda","Soltar uma horda de 15 monstros","O portão mais perto de você abre e os 15 vêm atrás de você, de dia ou de noite"],["h","","Monstro no ponto do centro da tela"],["c","cm:t0","3 metros","Já nasce sabendo onde você está"],["c","cm:t1","5 metros",""],["c","cm:t2","7,5 metros",""],["c","cm:3","3 misturados",""],["c","cm:6","6 misturados",""],["b","cm:limpa","Tirar todos os monstros","Vivos e mortos, e cancela a horda"],["h","","Animais"]]
 				for k in [["cervo","Corço"],["raposa","Raposa"],["coelho","Coelho"],["corvo","Corvo"],["gaviao","Gavião"]]: L.append(["c","cf:"+k[0],k[1],"Foge se você chegar perto"])
-				L+=[["h","","Cena"],["c","ch:22","Noite","Os portões abrem sozinhos"],["c","ch:11","Dia",""],["t","vida","Não morrer",""],["t","mun","Munição de reserva sem fim",""]]
+				L+=[["h","","Cena"],["s","dia","Noite do ciclo","De 1 a 30: cada noite os monstros têm 3% a mais de vida",1.,30.,"",1.],["c","ch:22","Noite","Os portões abrem sozinhos"],["c","ch:11","Dia",""],["t","vida","Não morrer",""],["t","mun","Munição de reserva sem fim",""]]
 	else:
 		match aba:
 			0: L=[["h","","Pegar arma (vem carregada e já na mão)"]]; for n in Player.ORDEM: L.append(["c","w:"+n,Player.GUN[n].nome,"Tecla %d"%(Player.ORDEM.find(n)+1)])
@@ -41,11 +41,13 @@ func linhas():
 func alvo(k:String)->Dictionary: return G.adm if G.adm.has(k) else G.cfg
 func val(k:String): 
 	if k=="hora": return h.m.hour
+	if k=="dia": return h.m.dia
 	if k=="voo": return G.player!=null and G.player.voo
 	return alvo(k)[k]
 func poe(l:Array,v:float):
 	var k:String=l[1]; var p:float=l[7]; v=clampf(snappedf(v,p) if p<5. or k!="vel" else roundf(v),l[4],l[5]); if is_equal_approx(v,float(val(k))): return
 	if k=="hora": h.m.hour=v; G.cfg.luz=0; return
+	if k=="dia": h.m.dia=int(v); return
 	alvo(k)[k]=v; mudou(k)
 func mudou(k:String):
 	if G.QUAL[0].has(k): G.cfg.qual=-1
@@ -85,6 +87,7 @@ func aciona(i:int,dir:=1):
 				"cm":
 					if a[1]=="horda": h.fecha(); if h.mode=="gelo": h.open("jogo")
 					if a[1]=="horda": G.bando.horda(15)
+					elif a[1][0]=="t": G.cria.monstro(1,int(a[1].substr(1)))
 					elif a[1]=="limpa": G.bando.limpa(); h.toast("Sem monstros")
 					else: G.cria.monstro(int(a[1]))
 				"p": h.m.vai(int(a[1]))

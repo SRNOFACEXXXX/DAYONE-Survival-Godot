@@ -4,7 +4,7 @@ var args:={}
 var tx:={}; var mats:={}; var sh:={}; var meshes:={}
 var lt:Texture2D; var lm:Texture2D; var hm:Texture2D; var ct:Texture2D; var gm:Texture2D; var nm:Texture2D
 var world:World; var player:Player; var hud:HUD
-const CFG0:={"pers":"quantum","elenco":1,"sens":0.22,"vol":0.8,"vamb":0.8,"vpas":0.8,"varm":0.8,"escala":1.0,"fov":80.0,"tela":true,"vsync":true,"fps":0,"mfps":false,"qual":2,"auto":true,"aa":1,"nit":0.0,"arvores":40.0,"capim":45.0,"capd":1.0,"dist":1.0,"det":1.0,"part":1.0,
+const CFG0:={"pers":"sobrevivente","pdet":0,"elenco":1,"sens":0.22,"vol":0.8,"vamb":0.8,"vpas":0.8,"varm":0.8,"escala":1.0,"fov":80.0,"tela":true,"vsync":true,"fps":0,"mfps":false,"qual":2,"auto":true,"aa":1,"nit":0.0,"arvores":40.0,"capim":45.0,"capd":1.0,"dist":1.0,"det":1.0,"part":1.0,
 "luz":0,"hora_para":false,"nevoa":1.0,"vento":1.0,"bri":1.0,"cont":1.0,"sat":1.0,"temp":0.0,"vin":0.0,"grao":0.0}
 var cfg:=CFG0.duplicate()
 var bando:Bando; var cria:Cria; var adm:={"mochila":false,"monstros":true,"vida":false,"mun":false,"folego":false,"vel":20.}
@@ -56,7 +56,7 @@ func _ready():
 	var f:=ConfigFile.new()
 	if f.load("user://cfg.ini")==OK:
 		for k in cfg: cfg[k]=f.get_value("c",k,cfg[k])
-		if int(f.get_value("c","pv",0))<25: cfg.pers=CFG0.pers # 2.5: o Quantum entra uma vez como principal para quem já tinha configuração; depois vale a escolha do menu
+		if int(f.get_value("c","pv",0))<28: cfg.pers=CFG0.pers # 2.8: a Sobrevivente entra uma vez como principal para quem já tinha configuração; depois vale a escolha do menu
 	if args.has("neutro"): for k in ["nevoa","vento","bri","cont","sat","temp","vin","grao","nit"]: cfg[k]=CFG0[k] # testes de luz com os ajustes de fábrica
 	canais(); monta_tela(); dyn=2 if cfg.auto else 0; rgpu=0.; apply_cfg()
 const CANAL:={"vamb":"Ambiente","vpas":"Corpo","varm":"Armas"}
@@ -67,12 +67,13 @@ func canal(n:String)->StringName: return &"Corpo" if n.begins_with("passo") or n
 func save_cfg():
 	var f:=ConfigFile.new()
 	for k in cfg: f.set_value("c",k,cfg[k])
-	f.set_value("c","pv",25)
+	f.set_value("c","pv",28)
 	f.save("user://cfg_teste.ini" if args.has("auto") else "user://cfg.ini") # os testes não mexem na configuração do jogador
 func apply_cfg():
 	for k in ["vol","vamb","vpas","varm","vsync","tela","fps","aa","escala","nit"]: aplica(k)
 func aplica(k:String): # muda só o que a opção pede, na hora
 	match k:
+		"pdet": if player and player.corpo: player.muda_corpo()
 		"pers": if player and player.corpo and player.corpo.quem!=cfg.pers: player.muda_corpo()
 		"vol": AudioServer.set_bus_volume_db(0,linear_to_db(maxf(cfg.vol,.0001)))
 		"vamb","vpas","varm": AudioServer.set_bus_volume_db(AudioServer.get_bus_index(CANAL[k]),linear_to_db(maxf(cfg[k]/.8,.0001)))
@@ -92,7 +93,7 @@ var vps:Array[SubViewport]=[]; var suave:TextureRect; var vp:SubViewport; var vc
 func monta_tela():
 	if vp: return
 	for k in DYN.size(): # um quadro pronto por degrau de resolução: trocar de degrau não aloca nada, não dá tranco
-		var v:=SubViewport.new(); v.own_world_3d=false; v.render_target_update_mode=SubViewport.UPDATE_DISABLED; v.render_target_clear_mode=SubViewport.CLEAR_MODE_NEVER; v.positional_shadow_atlas_size=0; add_child(v)
+		var v:=SubViewport.new(); v.own_world_3d=false; v.use_occlusion_culling=not args.has("semocl"); v.render_target_update_mode=SubViewport.UPDATE_DISABLED; v.render_target_clear_mode=SubViewport.CLEAR_MODE_NEVER; v.positional_shadow_atlas_size=0; add_child(v)
 		var c:=Camera3D.new(); c.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF; v.add_child(c); c.make_current(); RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(),true); vps.append(v)
 	vp=vps[2]; vcam=vp.get_child(0)
 	var cl:=CanvasLayer.new(); cl.layer=-10; suave=TextureRect.new(); suave.texture=vp.get_texture(); suave.set_anchors_preset(Control.PRESET_FULL_RECT); suave.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; suave.mouse_filter=Control.MOUSE_FILTER_IGNORE; suave.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
@@ -200,7 +201,8 @@ const CLARO:={"f_cont_a":1.7,"f_cont_b":1.35,"f_tanque":1.45,"f_heli":1.35,"f_mi
 func mat(n:String,kind:String,cut:=false)->ShaderMaterial:
 	var k:=kind+n
 	if mats.has(k): return mats[k]
-	var m:=ShaderMaterial.new(); m.shader=shader("propmix" if n in ["marcas","avisos"] else kind+"cut" if cut else kind); m.set_shader_parameter("nz",tex("noise_n")); m.set_shader_parameter("lt",lts if lts and kind!="pele" else lt); m.set_shader_parameter("lm",lm)
+	var m:=ShaderMaterial.new(); m.shader=shader("fiodenso" if n=="su_cabelo" else "propmix" if n in ["marcas","avisos"] else kind+"cut" if cut else kind); m.set_shader_parameter("nz",tex("noise_n")); m.set_shader_parameter("lt",lts if lts and not kind.begins_with("pele") else lt); m.set_shader_parameter("lm",lm)
+	if n=="avisos": m.render_priority=1 # papel sempre por cima da mancha: na mesma parede os dois trocavam de ordem sozinhos
 	if n.begins_with("int_"): # interior das casas: luz assada por vértice (tools/bl_porta.py)
 		m.set_shader_parameter("interno",1.); n=n.trim_prefix("int_"); m.set_shader_parameter("tinta",1. if n in ["plaster_in","plaster_old"] else 0.)
 		if n=="vidro": m.set_shader_parameter("interno",2.); m.set_shader_parameter("solid",1.); m.set_shader_parameter("col",Color(.8,.85,.88)); mats[k]=m; return m
@@ -212,7 +214,8 @@ func mat(n:String,kind:String,cut:=false)->ShaderMaterial:
 	else: m.set_shader_parameter("ta",tex(n+"_a")); m.set_shader_parameter("tn",tex(n+"_n"))
 	if (cut or n=="hera_p") and tex(n+"_a")==null and not PANO.has(n) and not SOLID.has(n): # recorte sem o arquivo (cópia pública): some, em vez de virar placa branca
 		var vz:=Image.create(1,1,false,Image.FORMAT_RGBA8); m.set_shader_parameter("ta",ImageTexture.create_from_image(vz))
-	if n in ["sv_pele","q_corpo","q_cabeca","jaq_cabeca","moca_pele","moca_cabeca","faz_pele","eli_mao","eli_cabeca","eli_peito","vig_rosto"]: m.set_shader_parameter("sss",1.)
+	if n in ["sv_pele","q_corpo","q_cabeca","jaq_cabeca","moca_pele","moca_cabeca","faz_pele","eli_mao","eli_cabeca","eli_peito","vig_rosto","su_cabeca","su_bracoD","su_bracoE"]: m.set_shader_parameter("sss",1.)
+	if n in ["su_cabelo","su_pano","su_metal"]: m.set_shader_parameter("vc",1.)
 	if n.begins_with("plaster") and kind=="tile": m.set_shader_parameter("reboco",1.)
 	if n in ["lamp_1","lamp_2"]: m.set_shader_parameter("lume",6. if n=="lamp_1" else .35)
 	if VELHO.has(n): m.set_shader_parameter("velho",VELHO[n])
@@ -228,6 +231,26 @@ func mat(n:String,kind:String,cut:=false)->ShaderMaterial:
 	if kind=="prop" and n in TOM: m.set_shader_parameter("paint",3.)
 	if n.ends_with("_lod"): m.set_shader_parameter("paint",4.) # atlas de longe (tools/bl_junta.py): alfa = onde a fachada varia de tom
 	mats[k]=m; return m
+var pedidos:=PackedStringArray()
+func adianta(): # abre modelos e texturas do mapa em vários núcleos ao mesmo tempo, enquanto o mundo é montado
+	if args.has("semcarga") or not FileAccess.file_exists("res://w/carga.json"): return
+	for p:String in JSON.parse_string(FileAccess.get_file_as_string("res://w/carga.json")):
+		if ResourceLoader.exists(p) and ResourceLoader.load_threaded_request(p)==OK: pedidos.append(p)
+var guarda_s:=[]; var pedidos_s:=PackedStringArray()
+func adianta_som(): # passo, respiração e tiro prontos na memória: antes cada som novo lia o disco no meio do jogo e travava um quadro
+	for f in ResourceLoader.list_directory("res://a/som"):
+		if f.ends_with(".wav") and ResourceLoader.load_threaded_request("res://a/som/"+f)==OK: pedidos_s.append(f.get_basename())
+func adiantado(): # devolve os pedidos; quem ficou em uso continua guardado em meshes e tx
+	for p in pedidos: ResourceLoader.load_threaded_get(p)
+	pedidos.clear()
+	for n in pedidos_s:
+		var r:=ResourceLoader.load_threaded_get("res://a/som/%s.wav"%n); guarda_s.append(r)
+		if r and not sn.has(n): snd(n)
+	pedidos_s.clear()
+	if args.has("grava_carga"): # refazer a lista depois de mudar peças do mapa
+		var l:=[]; for k in meshes: if ResourceLoader.exists(k): l.append(k)
+		for k in tx: if tx[k]: l.append("res://a/tex/%s.png"%k)
+		FileAccess.open("res://w/carga.json",FileAccess.WRITE).store_string(JSON.stringify(l)); print("CARGA ",l.size())
 func mesh(p:String)->Mesh:
 	if meshes.has(p): return meshes[p]
 	if not ResourceLoader.exists(p): # cópia pública sem este modelo: um triângulo enterrado no lugar, e o resto do mundo monta

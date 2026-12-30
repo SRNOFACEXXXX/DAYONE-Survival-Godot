@@ -56,7 +56,7 @@ func objeto(n:String,nome:=""):
 func bicho(k:String): # fauna
 	var f:Fauna=get_parent().fauna; var q:=ponto(1.); if Fauna.B[k].has("alt"): q.y+=25.
 	f.poe(k,q,frente()); G.hud.toast({"cervo":"Corço","raposa":"Raposa","coelho":"Coelho","corvo":"Corvo","gaviao":"Gavião"}[k])
-func monstro(n:int):
+func monstro(n:int,tp:=-1): # tp -1 mistura os tamanhos
 	var b:Bando=G.bando; if not b.tem: G.hud.toast("O modelo do monstro não está nesta cópia"); return
-	for i in n: var q:=ponto(2.6,70.); var m:=b.solta(q,G.player.global_position-q); m.atica(); feitos.append([Node.new(),q,2.6]); feitos[-1][0].queue_free()
+	for i in n: var k:=tp if tp>=0 else randi()%3; var r:=2.6*sqrt(float(Monstro.TIPOS[k].alt)/4.); var q:=ponto(r,70.); var m:=b.solta(q,G.player.global_position-q,k); m.atica(); feitos.append([Node.new(),q,2.6]); feitos[-1][0].queue_free()
 	feitos=feitos.filter(func(f): return f[0] is Item or (is_instance_valid(f[0]) and not f[0].is_queued_for_deletion())); G.hud.toast("Monstro solto" if n==1 else "%d monstros soltos"%n)

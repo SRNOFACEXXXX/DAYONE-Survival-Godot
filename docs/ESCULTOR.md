@@ -33,3 +33,6 @@ Quem faz não julga; medir antes de achar; forma antes da tinta; no máximo 3 co
 - O autor dá nota 8 para gente vestida, mão e rosto; corpo nu e rosto em close são o ponto fraco. Godot ele não testou.
 - Sai um material só; as peças do nosso personagem têm vários. Resolver na conversão.
 - `pesos.js` traz 24 ossos: faltam dedos e torções, que são nossos.
+
+## Versão 0.5.0 e a sobrevivente
+Kit novo em `.tools/escultor-3d-novo/plugins/escultor-3d/kit` (antes de usar: `source tools/esc_env.sh`). Peça em `escultor/sobrevivente/rosto`: `CORPO=1 [RAPIDO=1] [SO=peças] node monta.mjs saida.glb v6.glb` (sem CORPO sai o busto); barro com `prova_corpo.mjs`. Entrega em `escultor/sobrevivente/entrega`. Não publicar: leva tecido do Fab e a cor do rosto vem da concept.

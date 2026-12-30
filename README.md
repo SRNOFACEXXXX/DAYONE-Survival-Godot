@@ -1,191 +1,101 @@
 <div align="center">
 
-<img src="docs/img/muralha_norte.jpg" alt="Muralha de concreto coberta de hera atrás da mata" width="100%">
-
-# DAYONE 2.7
+<img src="docs/img/capa28.jpg" alt="DAYONE: sobrevivente atirando à noite, com a lanterna ligada, no monstro do ferrão" width="100%">
 
 ![Godot](https://img.shields.io/badge/Godot-4.7.1-478CBF?logo=godotengine&logoColor=white)
 ![Renderer](https://img.shields.io/badge/renderer-Compatibility%20(OpenGL%203.3)-lightgrey)
 ![Meta](https://img.shields.io/badge/alvo-30%20FPS%20em%20GT%20730-brightgreen)
-![Status](https://img.shields.io/badge/status-2.7.0--beta-orange)
+![Status](https://img.shields.io/badge/status-2.8.0--beta-orange)
 
-**Sobrevivência em mundo aberto, refeita do zero.**<br>
-Floresta fria, vilas abandonadas, uma base militar e um aeródromo. Feito para rodar em PC fraco.
+**Sobrevivência em mundo aberto, num vale cercado por uma muralha.**<br>
+De dia você anda pela mata e pelas vilas. À noite os portões abrem.
 
-[O jogo](#o-jogo) · [Novidades da 2.7](#novidades-da-27) · [Novidades da 2.6](#novidades-da-26) · [Novidades da 2.5](#novidades-da-25) · [Novidades da 2.4](#novidades-da-24) · [Novidades da 2.3](#novidades-da-23) · [Novidades da 2.2](#novidades-da-22) · [Novidades da 2.1](#novidades-da-21) · [O que mudou da 1.0](#o-que-mudou-da-10-para-a-20) · [Engenharia](#engenharia) · [Medições](#medições) · [Problemas conhecidos](#problemas-conhecidos) · [Rodar](#como-rodar)
+[Novidades](#novidades-da-28) · [A sobrevivente](#a-sobrevivente) · [A criatura](#a-criatura) · [O vale](#o-vale) · [Engenharia](#engenharia) · [Rodar](#como-rodar) · [Versões anteriores](docs/HISTORICO.md)
 
 </div>
 
-> **TL;DR (EN)** — DAYONE 2.0 is a ground-up rebuild of the open-world survival game in **Godot 4.7.1**. Photoscanned and CC-BY models, lighting baked in Blender Cycles, custom one-pass shaders and a 1.5 km map, averaging about **30 FPS at 1600×900 on a GeForce GT 730** (High preset). This branch holds the source and every asset whose licence allows redistribution; [ASSETS_FALTANTES.md](docs/ASSETS_FALTANTES.md) lists the rest.
+> **TL;DR (EN)** — DAYONE 2 is an open-world survival game in **Godot 4.7.1**, built to run on weak hardware (30+ FPS at 1600×900 on a GeForce GT 730). Screenshots show the full build; this repository holds the source and every asset whose licence allows redistribution. See [ASSETS_FALTANTES.md](docs/ASSETS_FALTANTES.md).
 
-## Linha do tempo
-
-| Versão | Onde está | O que é |
-|---|---|---|
-| 1.0 (pré-alfa 0.1.1) | ramo [`main`](https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/main) | Ilha low poly, zumbis, craft, veículos |
-| 2.0.0-beta (23/12/2026) | ramo `v2.0` | Mundo, luz, personagem e movimento refeitos |
-| 2.1.0-beta (23/12/2026) | ramo `v2.1` | Personagens e animações novos, visual pós-apocalíptico, luz noturna, fauna |
-| 2.2.0-beta (23/12/2026) | ramo `v2.2` | Acabamento: mãos, luz e atmosfera, partículas e 33 cenas do colapso |
-| 2.3.0-beta (24/12/2026) | ramo `v2.3` | A muralha: o vale inteiro cercado, dois portões que abrem à noite |
-| 2.4.0-beta (25/12/2026) | ramo `v2.4` | Movimento refeito, armas nas costas |
-| 2.5.0-beta (26/12/2026) | ramo `v2.5` | Movimento e mãos nas armas refeitos, personagem novo com sombra no chão |
-| 2.6.0-beta (27/12/2026) | ramo `v2.6` | O monstro do ferrão: sai do portão à noite, caça como bicho e perde pedaços no tiro |
-| **2.7.0-beta** (27/12/2026) | este ramo, `v2.7` | Mais sangue, balas traçantes, mira em terceira pessoa, congelar o mundo, criar peças e horda de 15 |
-
-A 1.0 e a 2.x têm históricos separados. Nada da 1.0 foi alterado.
-
----
-
-## Novidades da 2.7
+## Novidades da 2.8
 
 | Área | O que mudou |
 |---|---|
-| **Sangue** | Cada ferida esguicha no ritmo do coração, escorre pelo corpo e pinga. O monstro ferido deixa rastro e pegada, e parado forma poça. |
-| **Balas traçantes** | Todas as armas. No Mosin o risco fica aceso mais tempo e mostra a queda da bala. |
-| **Mira em terceira pessoa** | Abre com movimento e coice, fecha ao mirar. Um X vermelho avisa quando há algo na frente do cano. |
-| **F4, congelar** | Tudo para, menos a câmera, que voa pela cena. Dá para avançar um instante ou soltar em câmera lenta. |
-| **F5, criar** | Armas, itens, 44 objetos, animais e monstros no ponto do centro da tela. |
-| **Horda** | 15 monstros saem do portão mais perto do jogador, de dia ou de noite. |
-| **Equilíbrio** | Monstro 15% mais resistente, fôlego 30% maior. |
-
-<table>
-<tr><td width="50%"><img src="docs/img/sangue27.jpg" alt="Monstro ferido esguichando sangue"></td><td width="50%"><img src="docs/img/horda27.jpg" alt="Vários monstros cercando o jogador à noite"></td></tr>
-</table>
+| **Personagem** | A Sobrevivente, modelada para o jogo: mochila, coldre na coxa e fuzil nas costas. |
+| **Criatura** | Três tamanhos (3, 5 e 7,5 m). Em bando eles se revezam no ataque, cercam, ficam tontos e saltam para longe. |
+| **Noites** | Ciclo de 30 noites, cada uma mais dura. Saem pelos portões depois das 21 h; quem não volta fica preso. |
+| **Desempenho** | Na cidade, em Ultra a 1600 × 900, cerca de 30 FPS parado e 37 correndo. A abertura caiu de 24 para 14 segundos. |
+| **Imagem** | Riscos pretos nas costuras da roupa corrigidos; cartazes sempre por cima das manchas. |
 
 ---
 
-## Novidades da 2.6
-
-| Área | O que mudou |
-|---|---|
-| **Monstro do ferrão** | 4 metros, cabeça que abre em pétalas, cauda com lâmina. Sai pelos portões à noite, fareja, espreita, ataca vilas e jogador, e volta ao amanhecer. Nada roteirizado: fome, medo, raiva e coragem decidem. |
-| **Escalada** | Sobe parede e telhado e salta sobre o alvo. |
-| **Dano** | Tiro abre ferida e arranca perna, braço, presa, pétala, cauda ou ferrão. Sem ferrão ele não ferroa; sem pernas, manca. |
-| **Disparo** | Clarão, faíscas, fumaça, poeira no chão e luz próprios de cada arma. |
-| **Som** | Rosnado grave em batidas, passos metálicos, carne e osso. Neste repositório público os sons e a pele do monstro não vêm, pela licença. |
-| **Movimento** | Joelho e tornozelo só dobram no próprio eixo, parado sem meio agachamento, bota não entra no chão. |
-
-<table>
-<tr><td width="50%"><img src="docs/img/ferrao.jpg" alt="Monstro do ferrão à noite na pista"></td><td width="50%"><img src="docs/img/ferrao_luta.jpg" alt="Monstro ferido, com a cabeça aberta, atacando"></td></tr>
-</table>
-
----
-
-## Novidades da 2.5
-
-| Área | O que mudou |
-|---|---|
-| **Movimento** | Todo o movimento usa o pacote Advanced Locomotion System V4: andar, correr, disparada, parar, agachar, girar, pular, cair, rolar, subir, levantar, mirar e segurar arma. O ombro não sai mais do lugar e a cabeça acompanha o tronco. |
-| **Mãos nas armas** | A pegada de cada arma é calculada: os dedos fecham até encostar na peça, com o indicador no gatilho. O punho não dobra além do natural, e as mãos não tremem mais com a arma parada ou mirando. |
-| **Personagem** | O principal agora é o Quantum: camisa jeans, colete e boné. A segunda opção é o vigia de balaclava e jaqueta de campo, com dobras modeladas na malha e tecido escaneado. Neste repositório público só vem o vigia, por causa da licença do Quantum. |
-| **Pés no chão** | Sola plana no piso, acompanhando ladeira e degrau. O corpo projeta sombra na direção do sol. |
-| **Parado e girando** | Peso numa perna, ombros soltos, olhar que passeia. Ao girar no lugar os pés dão passos e as pernas não se cruzam. |
-| **Revólver** | Atira com uma mão só. A esquerda fica livre e só ajuda na recarga. Coldre de couro no cinto. |
-| **Luz** | Quem pisava na calçada ficava escuro mesmo ao sol. Corrigido. |
-
-<table>
-<tr><td width="50%"><img src="docs/img/sobrevivente.jpg" alt="Quantum, o personagem principal, na rua com o AK e sombra no chão"></td><td width="50%"><img src="docs/img/armas_costas.jpg" alt="Armas longas guardadas nas costas"></td></tr>
-<tr><td><img src="docs/img/sobrevivente_perto.jpg" alt="Quantum de perto: mãos fechadas no AK"></td><td><img src="docs/img/sobrevivente_corre.jpg" alt="Sobrevivente correndo com o revólver"></td></tr>
-</table>
-
----
-
-## Novidades da 2.4
-
-| Área | O que mudou |
-|---|---|
-| **Armas nas costas** | As armas guardadas ficam visíveis, com bandoleira de couro, na distância certa para a roupa de cada personagem. Guardar e sacar passa por cima do ombro; o revólver sai do quadril. |
-| **Movimento** | Rolamento em oito direções, nado de peito e crawl, escada de parede, saída da água, inclinar na quina, olhar em volta sem virar o corpo e descanso quando parado. |
-| **Obstáculos** | Correndo, o salto de cerca mantém o embalo. Apertar Espaço cedo demais não derruba mais o jogador na cerca, e toque rápido na tecla não se perde quando o FPS cai. |
-| **Portas** | Portas de madeira que abrem com a mão e batem com o corpo. |
-| **Mortes** | Quedas diferentes conforme a posição; em primeira pessoa a câmera sai do corpo sem atravessá-lo. |
-| **Som** | Tiros e passos refeitos com gravações reais. |
-
-<table>
-<tr><td width="50%"><img src="docs/img/saque.jpg" alt="Sequência sacando uma arma longa das costas"></td><td width="50%"><img src="docs/img/saltos.jpg" alt="Sequência passando por cima de cerca"></td></tr>
-</table>
-
----
-
-## Novidades da 2.3
-
-| Área | O que mudou |
-|---|---|
-| **Muralha** | O vale está cercado por muros de concreto de uns 150 m de altura e 60 m de espessura. São 257 placas desiguais, com quinas lascadas, topo quebrado, manchas, musgo e hera. |
-| **Portões** | Dois, ao norte e a oeste. Ao anoitecer toca a sirene e as folhas correm em 30 segundos; de manhã fecham. O corredor ainda termina lacrado: o lado de fora vem nas próximas versões. |
-| **Noite** | Holofotes na crista varrem o vale e clareiam o chão onde passam. |
-| **Som** | De tempos em tempos o metal da muralha geme em algum ponto do vale, e às vezes outro lado responde. |
-| **Mapa** | Mesmo tamanho e mesmas cidades. Trilha nova até o portão oeste e um posto abandonado diante de cada portão. |
-| **Menu** | A tela inicial agora mostra a muralha à noite. |
-
-<table>
-<tr><td width="50%"><img src="docs/img/portao_01.jpg" alt="Portão 01 fechado, visto da estrada"></td><td width="50%"><img src="docs/img/portao_noite.jpg" alt="Portão 01 abrindo à noite"></td></tr>
-<tr><td><img src="docs/img/muralha_porto.jpg" alt="Muralha sul vista da orla de Porto Tauá"></td><td><img src="docs/img/muralha_leste.jpg" alt="Muralha leste no mar, vista de Barra Funda"></td></tr>
-</table>
-
----
-
-## Novidades da 2.2
-
-| Área | O que mudou |
-|---|---|
-| **Personagem** | Davi só de camisa é o principal. A manga não some mais perto da câmera, punho e cotovelo torcem menos e a recarga da Mosin não dá saltos. Pele com poros, dobras e sujeira. |
-| **Luz e atmosfera** | Céu, névoa e cor refeitos nas 12 luzes. Bruma baixa nas baixadas, lua à noite, céu fechado de verdade em neblina e tempestade. Na base em quarentena o ar muda aos poucos. |
-| **Partículas** | Folhas secas, papéis, cinza, poeira, moscas, mariposas nos postes, fumaça e brasa em tambores, colunas de fumaça no horizonte. Há um ajuste em Gráficos. |
-| **Cenário** | 33 cenas e 526 objetos novos: barricadas, posto médico, mural de desaparecidos, casas seladas, acampamentos, covas, carros batidos e cartazes de aviso. |
-| **Correções** | Escada da casa de pescador, hera na igreja e nas cabanas, pintura gritante das picapes. |
-
-<table>
-<tr><td width="50%"><img src="docs/img/davi_22.jpg" alt="Davi de camisa jeans e boné, com a Mosin"></td><td width="50%"><img src="docs/img/batida.jpg" alt="Picape enferrujada batida num poste"></td></tr>
-<tr><td><img src="docs/img/rastro.jpg" alt="Rastro de sangue até a porta de uma cabana"></td><td><img src="docs/img/fogueira.jpg" alt="Fogueira e malas em frente à igreja, à noite"></td></tr>
-</table>
-
-Mais prints na [galeria da 2.2](docs/galeria/README.md).
-
----
-
-## Novidades da 2.1
-
-| Área | O que mudou |
-|---|---|
-| **Personagem** | Davi, o novo principal, e mais quatro opções no menu. |
-| **Movimento** | Animações novas, posição deitada (tecla Z), arma fora do corpo ao correr e fim do tremor em primeira pessoa. |
-| **Noite** | 34 postes e 69 casas acendem. A luz das lâmpadas alcança rua, parede e personagem. |
-| **Casas** | Hera em paredes e telhados, pichações, sangue, reboco caído e tábuas nas janelas, em cerca de três quartos das construções. Interiores sem textura esticada. |
-| **Carros** | Seis modelos novos, com poeira, barro e ferrugem de anos parados. |
-| **Base Aérea 14** | Barreira militar na estrada, triagem cercada, corpos ensacados e a última defesa junto da pista. |
-| **Fauna** | Corço, coelho, raposa, corvos e gavião. Poucos, e fogem do jogador. |
-| **Som** | Ruído da antena removido, volumes refeitos e ambientes novos. |
-
-<table>
-<tr><td width="50%"><img src="docs/img/triagem.jpg" alt="Triagem com corpos ensacados"></td><td width="50%"><img src="docs/img/noite.jpg" alt="Rua de Porto Tauá à noite"></td></tr>
-<tr><td><img src="docs/img/casa_hera.jpg" alt="Casa tomada por hera"></td><td><img src="docs/img/fauna.jpg" alt="Corço, raposa e coelho"></td></tr>
-</table>
-
----
-
-## O jogo
-
-O sobrevivente acorda sem nada numa região costeira de floresta temperada, com serra nevada ao fundo. Esta versão se concentra em três coisas: **o mapa, o personagem e a sensação de se mover e atirar**. Coleta, infectados e missão existem no código, mas estão desligados até essa base ficar boa.
+## A sobrevivente
 
 <table>
 <tr>
-<td width="50%"><img src="docs/img/vila.jpg" alt="Vila"><br><sub>Santo Amaro: casas que abrem, com móveis dentro</sub></td>
-<td width="50%"><img src="docs/img/mata.jpg" alt="Mata"><br><sub>Mata de abetos com folhosas de outono</sub></td>
+<td width="50%"><img src="docs/img/v28_frente.jpg" alt="De dia, com o AK"><br><sub>De dia, com o AK</sub></td>
+<td width="50%"><img src="docs/img/v28_rosto.jpg" alt="De perto"><br><sub>De perto</sub></td>
 </tr>
 <tr>
-<td><img src="docs/img/barra_funda.jpg" alt="Barra Funda"><br><sub>Barra Funda</sub></td>
-<td><img src="docs/img/vale.jpg" alt="Cruz Alta"><br><sub>Cruz Alta</sub></td>
+<td width="50%"><img src="docs/img/v28_costas.jpg" alt="Armas guardadas nas costas"><br><sub>Armas guardadas nas costas</sub></td>
+<td width="50%"><img src="docs/img/v28_corre.jpg" alt="Correndo"><br><sub>Correndo</sub></td>
 </tr>
 <tr>
-<td><img src="docs/img/farol.jpg" alt="Farol das Almas"><br><sub>Farol das Almas</sub></td>
-<td><img src="docs/img/aerodromo.jpg" alt="Aeródromo"><br><sub>Aeródromo, com armazéns e helicóptero caído</sub></td>
+<td width="50%"><img src="docs/img/v28_mira.jpg" alt="Mirando"><br><sub>Mirando</sub></td>
+<td width="50%"><img src="docs/img/v28_deitada.jpg" alt="Deitada"><br><sub>Deitada</sub></td>
 </tr>
 <tr>
-<td><img src="docs/img/armazem.jpg" alt="Interior de armazém"><br><sub>Interior de armazém</sub></td>
-<td><img src="docs/img/terceira_pessoa.jpg" alt="Terceira pessoa"><br><sub>Terceira pessoa (tecla V)</sub></td>
+<td width="50%"><img src="docs/img/v28_revolver.jpg" alt="Revólver com uma mão"><br><sub>Revólver com uma mão</sub></td>
+<td width="50%"><img src="docs/img/v28_tarde.jpg" alt="Fim de tarde na vila"><br><sub>Fim de tarde na vila</sub></td>
 </tr>
 </table>
+
+---
+
+## A criatura
+
+<img src="docs/img/v28_monstro.jpg" alt="Monstro do ferrão encarando a sobrevivente sob a lanterna" width="100%">
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/v28_tiro.jpg" alt="Tiro à distância, sob a lanterna"><br><sub>Tiro à distância, sob a lanterna</sub></td>
+<td width="50%"><img src="docs/img/ferrao_luta.jpg" alt="Cabeça aberta, atacando"><br><sub>Cabeça aberta, atacando</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/sangue27.jpg" alt="O sangue esguicha e deixa rastro"><br><sub>O sangue esguicha e deixa rastro</sub></td>
+<td width="50%"><img src="docs/img/horda27.jpg" alt="Horda saindo do portão"><br><sub>Horda saindo do portão</sub></td>
+</tr>
+</table>
+
+Sai pelos portões à noite, fareja, espreita e sobe em paredes. Tiro abre ferida e arranca perna, presa, pétala ou ferrão, e isso muda como ele luta.
+
+---
+
+## O vale
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/v28_cidade.jpg" alt="A vila e a muralha"><br><sub>A vila e a muralha</sub></td>
+<td width="50%"><img src="docs/img/v28_vale.jpg" alt="O vale cercado"><br><sub>O vale cercado</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/v28_mata.jpg" alt="Mata fechada"><br><sub>Mata fechada</sub></td>
+<td width="50%"><img src="docs/img/muralha_norte.jpg" alt="A muralha coberta de hera"><br><sub>A muralha coberta de hera</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/barra_funda.jpg" alt="Barra Funda"><br><sub>Barra Funda</sub></td>
+<td width="50%"><img src="docs/img/farol.jpg" alt="Farol das Almas"><br><sub>Farol das Almas</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/aerodromo.jpg" alt="Aeródromo"><br><sub>Aeródromo</sub></td>
+<td width="50%"><img src="docs/img/armazem.jpg" alt="Interior de armazém"><br><sub>Interior de armazém</sub></td>
+</tr>
+</table>
+
+### O mapa
+
+<div align="center"><img src="docs/img/mapa.jpg" alt="Mapa do DAYONE 2.0" width="620"></div>
+
+---
 
 ### O que já funciona
 
@@ -200,31 +110,23 @@ O sobrevivente acorda sem nada numa região costeira de floresta temperada, com 
 | **Opções (F2)** | 4 níveis de qualidade e ajustes separados de resolução, serrilhado, vegetação, distância, imagem, controles e som. |
 | **Administrador (F1)** | Entrega de armas e itens, voo livre (F3), atalhos do mapa e proteções para teste. |
 
-<table>
-<tr>
-<td width="50%"><img src="docs/img/menu_graficos.jpg" alt="Menu de gráficos"></td>
-<td width="50%"><img src="docs/img/luzes.jpg" alt="Seis tipos de luz na mesma casa"></td>
-</tr>
-</table>
 
-### O mapa
+## Linha do tempo
 
-<div align="center"><img src="docs/img/mapa.jpg" alt="Mapa do DAYONE 2.0" width="620"></div>
-
----
-
-## O que mudou da 1.0 para a 2.0
-
-| | 1.0 | 2.0 |
+| Versão | Onde está | O que é |
 |---|---|---|
-| Visual | Low poly | Modelos realistas e fotogrametria, unificados por um mesmo tratamento de cor e sujeira |
-| Luz | Tempo real | Assada no Blender Cycles e recolorida em tempo real |
-| Mapa | 1,2 × 1,2 km | 1,5 × 1,5 km, com cidades no interior e base na floresta |
-| Personagem | Pescador, modelo único | Sobrevivente comum em peças |
-| Código do jogo | ~53 mil linhas | 2.119 linhas de GDScript e 245 de shader |
-| Foco | Muitos sistemas | Base visual e movimento primeiro |
+| 1.0 (pré-alfa 0.1.1) | ramo [`main`](https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/main) | Ilha low poly, zumbis, craft, veículos |
+| 2.0.0-beta (23/12/2026) | ramo `v2.0` | Mundo, luz, personagem e movimento refeitos |
+| 2.1.0-beta (23/12/2026) | ramo `v2.1` | Personagens e animações novos, visual pós-apocalíptico, luz noturna, fauna |
+| 2.2.0-beta (23/12/2026) | ramo `v2.2` | Acabamento: mãos, luz e atmosfera, partículas e 33 cenas do colapso |
+| 2.3.0-beta (24/12/2026) | ramo `v2.3` | A muralha: o vale inteiro cercado, dois portões que abrem à noite |
+| 2.4.0-beta (25/12/2026) | ramo `v2.4` | Movimento refeito, armas nas costas |
+| 2.5.0-beta (26/12/2026) | ramo `v2.5` | Movimento e mãos nas armas refeitos, personagem novo com sombra no chão |
+| 2.6.0-beta (27/12/2026) | ramo `v2.6` | O monstro do ferrão: sai do portão à noite, caça como bicho e perde pedaços no tiro |
+| 2.7.0-beta (27/12/2026) | ramo `v2.7` | Mais sangue, balas traçantes, mira em terceira pessoa, congelar o mundo, criar peças e horda de 15 |
+| **2.8.0-beta** (30/12/2026) | este ramo, `v2.8` | A Sobrevivente, três tamanhos de monstro em bando, ciclo de 30 noites e otimização |
 
-Mundo, personagem, armas e código do jogo são novos. Da 1.0 restam só os infectados provisórios, que estão desligados.
+A 1.0 e a 2.x têm históricos separados. Nada da 1.0 foi alterado.
 
 ---
 
@@ -256,6 +158,16 @@ O pé de apoio fica preso ao ponto onde pisou, com correção limitada conforme 
 
 ---
 
+### 7. Não desenhar o que está escondido (2.8)
+
+Casas, morros e a muralha viram uma malha simples de oclusão. O que fica atrás deles nem chega à placa. Comparando a imagem com e sem o corte em cerca de 190 pontos perto das casas, só uns 3 mostraram diferença, em frestas pequenas.
+
+### 8. Personagem com dois níveis de detalhe (2.8)
+
+Até 1,5 m entra a malha de perto; além disso, uma com pouco mais da metade dos vértices. Pelos olhos, o tronco só é desenhado quando aparece. A opção "Personagem de perto" devolve o modelo inteiro.
+
+---
+
 ## Medições
 
 Máquina: i7-3770, 16 GB, GeForce GT 730. Oito pontos do mapa, luz de dia, sem redução automática de resolução. A tabela mostra o pior e o melhor ponto.
@@ -279,14 +191,16 @@ A partir da 2.2 a prioridade é a imagem, com média de 30 FPS neste computador.
 
 ## Problemas conhecidos
 
-- Em Ultra, os pontos com mata fechada ficam perto de 20 FPS em 1600 × 900.
+- Na mata fechada em Ultra, 1600 × 900, a GT 730 fica perto de 26 a 30 FPS.
 - Não há nada do lado de fora da muralha.
 - A sombra da muralha no chão é mais curta do que seria de verdade, para não cobrir casas com luz já calculada.
 - A muralha deste repositório usa só texturas CC-BY; a da versão completa usa também materiais Megascans e fica um pouco diferente dos prints.
 - Recarregando o AK em 3ª pessoa, a mão esquerda encosta no carregador mas não o envolve. Correndo com o Mosin, o cotovelo ainda dá pequenos saltos.
 - Andando devagar de lado, o pé ainda escorrega.
 - Dirigir ainda não existe.
-- Este repositório não traz as animações nem os tecidos escaneados Fab Standard: usa movimentos livres e mais simples no lugar, a roupa aparece sem a trama fina e o Quantum fica de fora.
+- Este repositório não traz a Sobrevivente, o Quantum, as animações nem os tecidos escaneados: o personagem que abre é o vigia, com movimentos livres mais simples. As fotos desta página são da versão completa.
+- O combate em bando ainda está em ajuste: os monstros morrem rápido com o AK, e mordida, pontos fracos e os tamanhos de 5 e 7,5 m ainda não passaram por teste completo.
+- A escalada falha em parte das construções.
 - Moscas e poeira dentro das casas quase não se notam; estrelas fracas.
 - A terra dos montes estica a textura de perto.
 - Igreja e farol não abrem. Os animais têm textura simples de perto.
@@ -296,7 +210,7 @@ A partir da 2.2 a prioridade é a imagem, com média de 30 FPS neste computador.
 ## Como rodar
 
 ```bash
-git clone --single-branch --branch v2.7 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
+git clone --single-branch --branch v2.8 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
 ```
 
 1. Instale o **Godot 4.7.1**.
@@ -311,6 +225,7 @@ git clone --single-branch --branch v2.7 https://github.com/SRNOFACEXXXX/DAYONE-S
 | E | escada, porta e outras interações |
 | 1 / 2 / 3 | Mosin / AK / revólver |
 | Mouse | olhar, atirar, mirar |
+| F | lanterna |
 | V / B | trocar de câmera / trocar as peças de roupa |
 | F1 / F2 / F3 | administrador / opções / voo livre |
 | F4 / F5 | congelar o mundo / criar itens, objetos e monstros |

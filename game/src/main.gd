@@ -11,7 +11,7 @@ func _ready():
 	InputMap.add_action("tiro"); var ev:=InputEventMouseButton.new(); ev.button_index=MOUSE_BUTTON_LEFT; InputMap.action_add_event("tiro",ev)
 	var cl:=CanvasLayer.new(); add_child(cl); hud=HUD.new(); cl.add_child(hud); hud.pick.connect(on_pick); hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var e:=WorldEnvironment.new(); e.environment=Environment.new(); e.environment.background_mode=Environment.BG_COLOR; e.environment.background_color=Color(.02,.022,.024); add_child(e)
-	mcam=Camera3D.new(); mcam.fov=55; mcam.far=4300; add_child(mcam); G.set_env(G.P.dia); hud.m=self
+	G.adianta(); mcam=Camera3D.new(); mcam.fov=55; mcam.far=4300; add_child(mcam); G.set_env(G.P.dia); hud.m=self
 	w=World.new(); w.process_mode=PROCESS_MODE_PAUSABLE; add_child(w); w.progress.connect(func(f,s): hud.load_p=f; hud.load_s=s); hud.load_s="LENDO O MAPA"; await get_tree().process_frame; await get_tree().process_frame
 	await w.build(); if not FOCO: w.nav_load()
 	hud.load_p=.92; hud.load_s="INFECTADOS"; await get_tree().process_frame
@@ -20,17 +20,18 @@ func _ready():
 		var a:=AudioStreamPlayer.new(); a.stream=G.snd(n); a.bus=&"Ambiente"
 		if a.stream is AudioStreamWAV: a.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD; a.stream.loop_end=int(a.stream.get_length()*a.stream.mix_rate)
 		a.volume_db=-60; add_child(a); a.play(); amb[n]=a
-	await thumbs(); hud.load_p=1.
+	G.adianta_som(); await thumbs(); G.adiantado(); hud.load_p=1.; print("ABERTURA %.1f s"%(Time.get_ticks_msec()/1000.))
 	if G.args.has("auto"): start(false) # teste entra direto na partida
 	else: to_menu()
 	if G.args.has("auto"): var T:GDScript=load("res://src/auto.gd"); var n:Node=T.new(); n.set("m",self); add_child(n)
 func to_menu(): playing=false; get_tree().paused=false; mcam.make_current(); hud.open("menu"); hud.fade=1.
 func thumbs():
+	G.vp.render_target_update_mode=SubViewport.UPDATE_DISABLED # o mundo não aparece na tela de abertura: não precisa ser desenhado enquanto os ícones saem
 	var v:=SubViewport.new(); v.size=Vector2i(192,192); v.transparent_bg=true; v.own_world_3d=true; v.render_target_update_mode=SubViewport.UPDATE_ALWAYS; add_child(v); var c:=Camera3D.new(); c.fov=26; v.add_child(c)
 	for k in G.ITEMS:
 		var it:Array=G.ITEMS[k]; var o:=MeshInstance3D.new(); o.mesh=G.prop_mesh(it[1],w.meta[it[1]]); v.add_child(o); var b:=o.mesh.get_aabb(); var r:=b.size.length()*.5; o.position=-b.get_center(); c.position=Vector3(-.55,.5,.75).normalized()*r/sin(deg_to_rad(13))*.92; c.look_at(Vector3.ZERO)
 		await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; var im:=v.get_texture().get_image(); hud.thumbs[k]=ImageTexture.create_from_image(im); v.remove_child(o); o.queue_free()
-	v.queue_free()
+	v.queue_free(); G.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 func on_pick(id:String):
 	match id:
 		"novo": start(false)
@@ -53,6 +54,7 @@ func start(cont:bool):
 	clear(); get_tree().paused=false; hud.fade=1.; var s:Dictionary={}
 	if cont and FileAccess.file_exists("user://save.json"): var q=JSON.parse_string(FileAccess.get_file_as_string("user://save.json")); if q is Dictionary and int(q.get("mapa",1))==MAPA: s=q
 	parts=s.get("parts",[]); radio_ok=s.get("radio",false); fixed=false; ran=false; taken={}; for k in s.get("taken",[]): taken[int(k)]=1
+	dia=clampi(int(s.get("dia",1)),1,CICLO); ciclo=int(s.get("ciclo",1)); G.bando.sorteada=-1; if s.has("bando"): G.bando.repoe.call_deferred(s.bando)
 	hour=s.get("hour",9.2); lseed=int(s.get("seed",randi()%99999)); rain=0.; rain_to=0.; rain_t=randf_range(240,420)
 	var p:=Player.new(); p.process_mode=PROCESS_MODE_PAUSABLE; add_child(p); p.cam.make_current(); var st:=praia(); var y:=w.h(st.x,st.y)
 	seen={}; place=""; place_t=3.
@@ -63,7 +65,11 @@ func start(cont:bool):
 	p.reset_physics_interpolation(); playing=true; hud.open("jogo"); asave=60.
 	if not FOCO: loot(); G.horde.populate(); mission()
 	
-const MAPA:=3
+const MAPA:=3; const CICLO:=30
+var dia:=1; var ciclo:=1 # o servidor vive em ciclos de 30 dias; a noite N é a que vem depois do dia N
+func virou(): # nasce o sol, às 5 h
+	G.bando.amanhece(); dia+=1; if dia>CICLO: dia=1; ciclo+=1
+	hud.lugar("Dia %d de %d"%[dia,CICLO])
 func praia()->Vector2: # acorda em algum ponto da areia da costa sul
 	for i in 60:
 		var x:=randf_range(-420.,330.); var z:=740.
@@ -80,7 +86,7 @@ func lugar(dt:float): # nome do lugar ao chegar
 		if b!="" and not seen.has(b): seen[b]=1; hud.lugar(b)
 func save():
 	var p:=G.player; if p==null or p.dead or p.voo or G.args.has("auto"): return
-	var f:=FileAccess.open("user://save.json",FileAccess.WRITE); f.store_string(JSON.stringify({"mapa":MAPA,"pos":[p.global_position.x,p.global_position.y,p.global_position.z],"yaw":p.yaw,"inv":p.inv,"guns":p.guns,"cur":p.cur,"hp":p.hp,"food":p.food,"agua":p.agua,"kills":p.kills,"tplay":p.tplay,"parts":parts,"radio":radio_ok,"hour":hour,"seed":lseed,"taken":taken.keys()}))
+	var f:=FileAccess.open("user://save.json",FileAccess.WRITE); f.store_string(JSON.stringify({"mapa":MAPA,"pos":[p.global_position.x,p.global_position.y,p.global_position.z],"yaw":p.yaw,"inv":p.inv,"guns":p.guns,"cur":p.cur,"hp":p.hp,"food":p.food,"agua":p.agua,"kills":p.kills,"tplay":p.tplay,"parts":parts,"radio":radio_ok,"hour":hour,"dia":dia,"ciclo":ciclo,"bando":G.bando.guarda_(),"seed":lseed,"taken":taken.keys()}))
 func vai(i:int): # menu de administrador: leva até um lugar do mapa
 	var a:Array=w.W.places[i]; var p:Player=G.player; if p==null or p.dead: return
 	if p.voo: p.cam.global_position=Vector3(a[1],w.h(a[1],a[2])+28.,a[2]); p.pit=-.35; return
@@ -144,14 +150,14 @@ func mk_rain():
 	var q:=QuadMesh.new(); q.size=Vector2(.012,.62); var x:=[]; var r:=RandomNumberGenerator.new(); for i in 900: x.append(Transform3D(Basis(),Vector3(r.randf(),r.randf(),r.randf())))
 	var m:=ShaderMaterial.new(); m.shader=G.shader("rain"); m.render_priority=110; q.material=m; rainm=w.mm(q,x,[],self); rainm.custom_aabb=AABB(Vector3(-900,-900,-900),Vector3(1800,1800,1800)); rainm.visible=false
 func env_at(hr:float)->Array:
-	var K:=[[0.,"noite"],[5.2,"noite"],[6.6,"manha"],[9.2,"dia"],[15.5,"dia"],[17.6,"tarde"],[19.8,"noite"],[24.,"noite"]]
+	var K:=[[0.,"noite"],[4.,"noite"],[5.,"manha"],[8.,"dia"],[15.5,"dia"],[17.6,"tarde"],[19.8,"noite"],[24.,"noite"]]
 	for i in K.size()-1: if hr<K[i+1][0]: return G.mix_env(G.P[K[i][1]],G.P[K[i+1][1]],smoothstep(0.,1.,(hr-K[i][0])/(K[i+1][0]-K[i][0])))
 	return G.P.noite
 func _process(dt:float):
 	if hud.mode=="carga": return
 	G.tm+=dt; var pau:=get_tree().paused
 	if playing and not pau:
-		if not G.cfg.hora_para: hour=fmod(hour+dt/75.,24.)
+		if not G.cfg.hora_para: var h0:=hour; hour=fmod(hour+dt/75.,24.); if h0<5. and hour>=5.: virou()
 		rain_t-=dt
 		if rain_t<0.: rain_to=0. if rain_to>0. else 1.; rain_t=randf_range(100,190) if rain_to>0. else randf_range(300,560)
 		rain=move_toward(rain,rain_to,dt*.04); asave-=dt

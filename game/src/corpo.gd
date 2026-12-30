@@ -2,6 +2,7 @@ class_name Corpo extends Node3D
 # Corpo do sobrevivente: animação capturada + coluna que acompanha o olhar + braços por IK na arma. Serve ao jogador.
 # Cada personagem: malha + capturas próprias (tools/bl_pers.py, bl_q_anim.py), peças->textura, o que some em primeira pessoa e o que é recortado perto da câmera
 const PERS:={
+"sobrevivente":{"nome":"Sobrevivente","desc":"Sobrevivente da muralha: jaqueta gasta, camisa xadrez, bandana, mochila e joelheiras. Modelo próprio, esculpido no estúdio","partes":{"su_cabeca":"su_cabeca","su_colo":"su_cabeca","su_olho":"su_olho","su_jaquetaE":"su_jaquetaE","su_jaquetaD":"su_jaquetaD","su_troncoE":"su_jaquetaE","su_troncoD":"su_jaquetaD","su_calcaD":"su_calcaD","su_calcaE":"su_calcaE","su_regata":"su_regata","su_camisa":"su_camisa","su_capuz":"su_capuz","su_lenco":"su_lenco","su_mochila":"su_mochila","su_botaD":"su_botaD","su_botaE":"su_botaE","su_joelheiras":"su_joelheiras","su_coldre":"su_coldre","su_faca":"su_faca","su_bracoD":"su_bracoD","su_bracoE":"su_bracoE","su_luvaD":"su_luvaD","su_luvaE":"su_luvaE","su_bracadeira":"su_bracadeira","su_rolo":"su_rolo","su_cantil":"su_cantil","su_alca":"su_alca","su_metal":"su_metal","su_pano":"su_pano","su_pano_gola":"su_pano","su_cinta":"su_cinta","su_couro":"su_couro","su_cabelo":"su_cabelo","su_cabelo_a":"su_cabelo","su_cabelo_b":"su_cabelo","su_medida_t":"","su_medida_c":"","su_medida_s":""},"some":["su_cabeca","su_olho","su_cabelo","su_cabelo_a","su_cabelo_b","su_lenco","su_capuz","su_pano_gola"],"tronco":["su_troncoE","su_troncoD","su_camisa","su_regata","su_colo","su_alca","su_pano","su_metal","su_mochila","su_rolo","su_cantil","su_cinta","su_couro","su_calcaE","su_calcaD"],"corta":["su_jaquetaE","su_jaquetaD","su_troncoE","su_troncoD","su_camisa","su_regata","su_colo","su_alca","su_pano","su_metal"],"folha":["su_pano","su_pano_gola","su_alca","su_cinta","su_couro","su_cabelo","su_cabelo_a","su_cabelo_b"],"rigida":{"su_cabelo":"head","su_cabelo_a":"head","su_cabelo_b":"head","su_olho":"head","su_pano_gola":"head","su_mochila":"spine_03","su_rolo":"spine_03","su_cantil":"spine_03","su_coldre":"thigh_r"},"sombra":["su_medida_s"],"medida":["su_medida_t","su_medida_c"],"fita":["su_medida_t"]},
 "vigia":{"nome":"Vigia","desc":"Sobrevivente da muralha: rosto coberto, jaqueta gasta, colete remendado e botas de couro","partes":{"vig_bone":"vig_bone","vig_rosto":"vig_rosto","vig_olho":"vig_olho","vig_jaqueta":"vig_jaqueta","vig_calca":"vig_calca","vig_bota":"vig_bota","vig_colete":"vig_colete","vig_luva":"vig_luva","vig_touca":"vig_touca","vig_joelho":"vig_joelho","vig_bolsa":"vig_bolsa","vig_cinto":"vig_cinto","vig_pochete":"vig_pochete"},"some":["vig_bone","vig_rosto","vig_olho","vig_touca"],"corta":["vig_jaqueta","vig_colete","vig_bolsa"],"folha":[]},
 "elias":{"nome":"Elias","desc":"Vigia da serra: casaco de lã grossa, polainas de lona, gorro e barba por fazer","partes":{"eli_casaco":"eli_casaco","eli_cinto":"eli_cinto","eli_calca":"eli_calca","eli_bota":"eli_bota","eli_mao":"eli_mao","eli_cabeca":"eli_cabeca","eli_peito":"eli_peito","eli_cilio":"eli_cilio","eli_olho":"eli_olho","eli_gorro":"eli_gorro"},"some":["eli_cabeca","eli_peito","eli_cilio","eli_olho","eli_gorro"],"corta":["eli_casaco"],"folha":["eli_cilio"]},
 "quantum":{"nome":"Quantum","desc":"Quantum Modular Character (Fab): camisa jeans de manga dobrada, colete, boné e calça tática","partes":{"corpo":"q_corpo","cabeca":"q_cabeca","camisa":"q_camisa","calca":"q_calca","placa":"q_placa","equip":"q_equip","olho":"q_olho","cilio":"q_cilio","bone_":"q_bone_"},"some":["cabeca","olho","cilio","bone_"],"corta":["camisa","calca","placa","equip"],"folha":["cilio"]},
@@ -9,9 +10,9 @@ const PERS:={
 "jaqueta":{"nome":"Tomé","desc":"Caminhoneiro parado na estrada: jaqueta de couro gasta, jeans e coturno","partes":{"jaq_cabeca":"jaq_cabeca","jaq_jaqueta":"jaq_jaqueta","jaq_camisa":"jaq_camisa","jaq_calca":"jaq_calca","jaq_cinto":"jaq_cinto","jaq_bota":"jaq_bota","jaq_luva":"q_luva"},"some":["jaq_cabeca"],"corta":["jaq_jaqueta","jaq_camisa"],"folha":[]},
 "moca":{"nome":"Lia","desc":"Socorrista: regata, jeans escuro e botas","partes":{"moca_roupa":"moca_roupa","moca_pele":"moca_pele","moca_cabeca":"moca_cabeca","moca_cabelo":"moca_cabelo","moca_cilio":"moca_cilio"},"some":["moca_cabeca","moca_cabelo","moca_cilio"],"corta":["moca_roupa","moca_pele"],"folha":["moca_cabelo","moca_cilio"]},
 "fazendeiro":{"nome":"Seu Abel","desc":"Fazendeiro do vale: chapéu de palha, camisa azul e calça remendada","partes":{"faz_pele":"faz_pele","faz_cabeca":"faz_pele","faz_olho":"faz_olho","faz_bigode":"faz_bigode","faz_chapeu":"faz_chapeu","faz_sapato":"faz_sapato","faz_camisa":"faz_camisa","faz_calca":"faz_calca"},"some":["faz_cabeca","faz_olho","faz_bigode","faz_chapeu"],"corta":["faz_camisa","faz_pele"],"folha":["faz_bigode"]}}
-const ORDEM:=["quantum","vigia"] # o Quantum é o principal (pedido do dono, 25/12/2026)
+const ORDEM:=["sobrevivente","quantum","vigia"] # a Sobrevivente é a principal (pedido do dono, 30/12/2026)
 const EXTRA:=["mochila","alca","colete"]
-var quem:="quantum"; var P_:Dictionary; var raiz:Node3D
+const LONGE:=1.5; var inteira:=false; var quem:="sobrevivente"; var P_:Dictionary; var raiz:Node3D
 var J:Dictionary # duração/velocidade de cada captura (tools/bl_q_anim.py)
 var tr:AnimationTree; var viva:=false; var fz:=0.; var pisou:=0; var pw:={"w":0.,"m1":0.,"lr":0.,"m2":0.,"c1":0.,"clr":0.,"c2":0.,"agi":0.,"agl":0.,"pi":0.,"pr":0.,"esp":0.}; var vsu:=0.; var chao:=0.; var no_chao:=1.; var pe_o:={"l":0.,"r":0.}; var pe_n:={"l":Vector3.UP,"r":Vector3.UP}; var quad:=0.; var esp_n:=""; var bru:=0. # bru: 1 deitado de bruços
 var sk:Skeleton3D; var ap:AnimationPlayer; var pc:={}; var ix:={}; var rest:={}; var len_:={}; var quadro:={}; var curl:={}; var clipe:=""
@@ -35,13 +36,27 @@ func montar(n_:=""):
 		quem="quantum"
 		for o in ORDEM: if tem_pers(o): quem=o; break
 	P_=PERS[quem]
-	if raiz: remove_child(raiz); raiz.queue_free(); pc={}; ix={}; rest={}; dob_={}; len_={}; quadro={}; curl={}; clipe=""; viva=false; esp_n=""; visto=true
-	var r:Node3D=load("res://a/char/%s.glb"%P_.get("glb",quem)).instantiate(); add_child(r); raiz=r; r.rotation.y=PI # o modelo olha para +Z
+	if raiz: remove_child(raiz); raiz.queue_free(); tr_p=[]; tr_v=true; pc={}; ix={}; rest={}; dob_={}; len_={}; quadro={}; curl={}; clipe=""; viva=false; esp_n=""; visto=true
+	var cena:String="res://a/char/%s.glb"%P_.get("glb",quem); var jg:="res://a/char/%s_jogo.scn"%P_.get("glb",quem); inteira=int(G.cfg.get("pdet",0))==1 or G.args.has("inteira") # versão de jogo: ferr/su_jogo.gd; modelo inteiro: menu de vídeo
+	if not inteira and ResourceLoader.exists(jg): cena=jg
+	var r:Node3D=load(cena).instantiate(); add_child(r); raiz=r; r.rotation.y=PI # o modelo olha para +Z
 	sk=r.find_children("*","Skeleton3D",true,false)[0]; ap=r.find_children("*","AnimationPlayer",true,false)[0]
 	for m:MeshInstance3D in r.find_children("*","MeshInstance3D",true,false):
-		var n:=String(m.name); if not P_.partes.has(n): m.queue_free(); continue
-		pc[n]=m; m.set_surface_override_material(0,G.mat(P_.partes[n],"pele",n in P_.folha)); m.cast_shadow=0; m.extra_cull_margin=4.
+		var n:=String(m.name); if n.ends_with("__b"): continue # nível de longe: ligado abaixo, filho da própria peça
+		if not P_.partes.has(n): m.queue_free(); continue
+		if P_.partes[n]=="": pc[n]=m; m.visible=false; continue # malha de medir: nunca aparece
+		pc[n]=m; m.set_surface_override_material(0,G.mat(P_.partes[n],"peledenso" if P_.has("rigida") else "pele",n in P_.folha)); m.cast_shadow=0; m.extra_cull_margin=4.
 		if n in P_.corta: marca_manga(m)
+	for n in P_.get("rigida",{}): # peça que não dobra anda presa ao osso: mesmo desenho, sem a conta de dobrar cada ponto
+		if not pc.has(n): continue
+		var m:MeshInstance3D=pc[n]; var o:String=P_.rigida[n]; var bi:=Transform3D(); for q in m.skin.get_bind_count(): if nome_liga(m,q)==o: bi=m.skin.get_bind_pose(q)
+		var ba:=BoneAttachment3D.new(); sk.add_child(ba); ba.bone_name=o; m.get_parent().remove_child(m); m.owner=null; m.skin=null; m.skeleton=NodePath(); ba.add_child(m); m.transform=bi
+	for n in pc:
+		var b:MeshInstance3D=pc[n].get_node_or_null(n+"__b")
+		if b: b.material_override=pc[n].get_surface_override_material(0); b.cast_shadow=0; b.extra_cull_margin=.12; pc[n].visibility_range_end=LONGE; b.visibility_range_begin=LONGE; b.skin=pc[n].skin; b.skeleton=b.get_path_to(sk) if pc[n].skin else NodePath()
+	if pc.has("su_cabelo") and pc.has("su_cabelo_a"): for n in ["su_cabelo_a","su_cabelo_b"]: pc[n].queue_free(); pc.erase(n)
+	if pc.has("su_cabelo_b"): pc["su_cabelo_a"].visibility_range_end=1.15; pc["su_cabelo_b"].visibility_range_begin=1.15
+	if P_.has("rigida"): for n in pc: pc[n].extra_cull_margin=.12 # o que está fora da tela não gasta placa (pelos olhos, mochila e botas somem da conta)
 	for n in ap.get_animation_list(): if n!="levanta": ap.get_animation(n).loop_mode=Animation.LOOP_LINEAR
 	for n in ["levanta","deita","pulo","pulo_corre","salta"]: if ap.has_animation(n): ap.get_animation(n).loop_mode=Animation.LOOP_NONE
 	if quem=="quantum": veste(0)
@@ -54,6 +69,7 @@ func montar(n_:=""):
 	le_pega(); mede_costas(); toca("parado",0.)
 static var MANGA:={} # malha original -> malha com o peso do braço em UV2
 func marca_manga(m:MeshInstance3D): # o corte de roupa perto da câmera vale para gola e peito; manga cortada mostrava o braço oco
+	if m.mesh.surface_get_format(0)&Mesh.ARRAY_FORMAT_TEX_UV2: return # já veio com o peso do braço
 	if not MANGA.has(m.mesh):
 		var A:=m.mesh.surface_get_arrays(0); var B:PackedInt32Array=A[Mesh.ARRAY_BONES]; var W:PackedFloat32Array=A[Mesh.ARRAY_WEIGHTS]; var nv:int=(A[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(); var nb:int=B.size()/maxi(nv,1); var br:={}
 		for i in m.skin.get_bind_count():
@@ -251,7 +267,7 @@ func mede_costas(): # encosta cada arma na roupa deste personagem e costura a ba
 	if not AJ.has(quem):
 		var inv:=T.affine_inverse(); var qd:Vector3=inv*(R.call("thigh_r") as Vector3); var F:={}; var A:={"cint":.05}
 		for n in LUGAR: F[n]=[-9.,-9.,-9.,-9.,-9.,-9.,-9.,-9.]
-		for n in pc:
+		for n in P_.get("medida",pc.keys()):
 			if n in P_.some and not n in usa: continue
 			var m:MeshInstance3D=pc[n]; var V:PackedVector3Array=m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var b0:=m.skin.get_bind_bone(0); if b0<0: b0=sk.find_bone(m.skin.get_bind_name(0))
 			var M:=inv*X*sk.get_bone_global_rest(b0)*m.skin.get_bind_pose(0)
@@ -268,7 +284,7 @@ func mede_costas(): # encosta cada arma na roupa deste personagem e costura a ba
 				for i in 8: if F[g][i]>-1.: soma+=z0+inc*lerpf(L[3],L[4],(i+.5)/8.)-F[g][i]
 				if soma<bom: bom=soma; A[g]=[z0,inc]
 		A["perf"]=mede_perfil(inv*X,larg); A["fita"]=fita(inv*X,larg,qd.y+(.27 if quem=="quantum" else .34)); AJ[quem]=A; if G.args.has("auto"): print("COSTAS %s mosin %s ak %s cintura %.3f"%[quem,A.mosin,A.ak,A.cint])
-	aj=AJ[quem]; bando=MeshInstance3D.new(); var dono:MeshInstance3D=pc[P_.corta[0]]; bando.mesh=aj.fita; bando.skin=dono.skin; dono.get_parent().add_child(bando); bando.transform=dono.transform; bando.skeleton=dono.skeleton; bando.set_surface_override_material(0,G.mat("bandoleira","pele",false)); bando.cast_shadow=0; bando.extra_cull_margin=4.; bando.visible=false
+	aj=AJ[quem]; bando=MeshInstance3D.new(); var dono:MeshInstance3D=pc[P_.get("fita",P_.corta)[0]]; bando.mesh=aj.fita; bando.skin=dono.skin; dono.get_parent().add_child(bando); bando.transform=dono.transform; bando.skeleton=dono.skeleton; bando.set_surface_override_material(0,G.mat("bandoleira","pele",false)); bando.cast_shadow=0; bando.extra_cull_margin=4.; bando.visible=false
 var bando:MeshInstance3D
 var coldre:MeshInstance3D
 static var coldre_m:={}
@@ -289,10 +305,10 @@ static func faz_coldre(tira:bool)->ArrayMesh: # coldre de couro no feitio do rev
 	st.generate_normals(); st.generate_tangents(); coldre_m[tira]=st.commit(); return coldre_m[tira]
 func poe_coldre():
 	if coldre==null: coldre=MeshInstance3D.new(); coldre.mesh=faz_coldre(quem!="quantum"); coldre.set_surface_override_material(0,G.mat("bandoleira","pele")); coldre.cast_shadow=0; coldre.extra_cull_margin=2.; coldre.top_level=true; add_child(coldre)
-	coldre.visible=visto and (costas.has("revolver") or arma_n=="revolver"); if coldre.visible: coldre.global_transform=guardada("revolver")
+	coldre.visible=not pc.has("su_coldre") and visto and (costas.has("revolver") or arma_n=="revolver"); if coldre.visible: coldre.global_transform=guardada("revolver")
 func mede_perfil(I:Transform3D,larg:float)->Dictionary: # contorno do tronco vestido (colete e bolsos juntos): raio por altura e direção
 	var P:=[]; var z0:=9.; var z1:=-9.
-	for n in pc:
+	for n in P_.get("fita",pc.keys()):
 		if n in P_.some or n.ends_with("luva") or n.ends_with("bota") or n.ends_with("joelho") or n.ends_with("calca"): continue
 		var m:MeshInstance3D=pc[n]; var A:=m.mesh.surface_get_arrays(0); var V:PackedVector3Array=A[Mesh.ARRAY_VERTEX]; var U=A[Mesh.ARRAY_TEX_UV2]; var b0:=m.skin.get_bind_bone(0); if b0<0: b0=sk.find_bone(m.skin.get_bind_name(0))
 		var M:=I*sk.get_bone_global_rest(b0)*m.skin.get_bind_pose(0)
@@ -323,13 +339,13 @@ var tor_o:={}
 func nome_liga(m:MeshInstance3D,q:int)->String: var b:=m.skin.get_bind_bone(q); return String(m.skin.get_bind_name(q)) if b<0 else sk.get_bone_name(b)
 func fita(I:Transform3D,larg:float,baixo:float)->ArrayMesh: # tira de couro esticada do ombro direito ao quadril esquerdo, com os pesos do tecido que está embaixo
 	var a:=Vector2(-larg*.17,.06); var b:=Vector2(-larg+.02,baixo); var e:=Vector3((b-a).normalized().x,(b-a).normalized().y,0); var nrm:=Vector3(-e.y,e.x,0); var cen:=Vector3((a.x+b.x)*.5,(a.y+b.y)*.5,0.); const N:=56
-	var cola:String="placa" if pc.has("placa") else "vig_colete" if pc.has("vig_colete") else P_.corta[0]; var VZ:=[] # a tira anda presa ao colete, a peça dura do tronco: dobrar a barriga não a solta
+	var cola:String="placa" if pc.has("placa") else "vig_colete" if pc.has("vig_colete") else P_.get("fita",P_.corta)[0]; var VZ:=[] # a tira anda presa ao colete, a peça dura do tronco: dobrar a barriga não a solta
 	var S:=[]; var z0:=9.; var z1:=-9.; var M:=Transform3D(); var peso:=[]; var nb:=4; var nomes:={}; var rr:=[]; rr.resize(N); rr.fill(0.); var vi:=[]; vi.resize(N); vi.fill(null)
-	for c in P_.corta: # corta cada peça do tronco pelo plano da tira: contorno exato, sem buraco
+	for c in P_.get("fita",P_.corta): # corta cada peça do tronco pelo plano da tira: contorno exato, sem buraco
 		if not pc.has(c): continue
 		var m:MeshInstance3D=pc[c]; var A:=m.mesh.surface_get_arrays(0); var V:PackedVector3Array=A[Mesh.ARRAY_VERTEX]; var U=A[Mesh.ARRAY_TEX_UV2]; var ID:PackedInt32Array=A[Mesh.ARRAY_INDEX]; var b0:=m.skin.get_bind_bone(0); if b0<0: b0=sk.find_bone(m.skin.get_bind_name(0))
 		var Mc:=I*sk.get_bone_global_rest(b0)*m.skin.get_bind_pose(0); var mapa:=[]; var B1:PackedInt32Array=A[Mesh.ARRAY_BONES]
-		if c==P_.corta[0]: M=Mc; nb=B1.size()/V.size(); for q in m.skin.get_bind_count(): nomes[nome_liga(m,q)]=q
+		if c==P_.get("fita",P_.corta)[0]: M=Mc; nb=B1.size()/V.size(); for q in m.skin.get_bind_count(): nomes[nome_liga(m,q)]=q
 		for q in m.skin.get_bind_count(): mapa.append(nomes.get(nome_liga(m,q),0))
 		var n1:=B1.size()/V.size(); peso.append([B1,A[Mesh.ARRAY_WEIGHTS],mapa,n1]); var Q:=PackedVector3Array(); Q.resize(V.size()); var D:=PackedFloat32Array(); D.resize(V.size())
 		for t in V.size():
@@ -372,6 +388,8 @@ func fita(I:Transform3D,larg:float,baixo:float)->ArrayMesh: # tira de couro esti
 	W[Mesh.ARRAY_VERTEX]=vs; W[Mesh.ARRAY_NORMAL]=ns; W[Mesh.ARRAY_TANGENT]=ta; W[Mesh.ARRAY_TEX_UV]=uv; W[Mesh.ARRAY_BONES]=bo; W[Mesh.ARRAY_WEIGHTS]=we; W[Mesh.ARRAY_INDEX]=ix_
 	var am:=ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,W,[],{},Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if nb==8 else 0); return am
 func guardada(n:String)->Transform3D:
+	if n=="revolver" and pc.has("su_coldre"): # a Sobrevivente já tem coldre esculpido na coxa: cano dentro dele, tambor na boca
+		var B:=mira_b(Vector3(-.008,-.17,-.021),Vector3(0,0,1.)); var X:Transform3D=pc.su_coldre.global_transform.orthonormalized(); return X*Transform3D(B,Vector3(-.216,.652,-.056)-B*Vector3(0,.075,-.180))
 	if n=="revolver": var Q:=mundo("pelvis").orthonormalized()*rel_q; return Transform3D(Q.basis*mira_b(Vector3(.06,-1.,-.10),Vector3(0,.1,-1.)),Q*Vector3(float(aj.cint)+.014,.075,.085)) # coronha para trás, como num coldre
 	var T:=tronco_b(); var L:Array=LUGAR.get(n,LUGAR.ak); var A:Array=aj.get(n,aj.ak); var a:=float(L[1])*(1.-.25*bru); var f:=Vector3(-sin(a),-cos(a),float(A[1])+.13*bru).normalized(); var u:=Vector3(0,0,-1).rotated(f,L[2]); var pp:Vector3=L[0]; pp.z+=float(A[0])+float(camada.get(n,0.))*.052
 	return Transform3D(T.basis*mira_b(f,u),T*pp)
@@ -522,10 +540,44 @@ func joelho(s:String,extra:=0.)->Vector3: # para onde o joelho aponta: a frente 
 	var fr:=gb("ball_"+s).origin-f; fr-=d*fr.dot(d); return p if fr.length()<.02*a.distance_to(f) else (p*(1.-extra)+fr.normalized()*extra).normalized()
 var som:={}
 var som_m:ShaderMaterial; var som_l:=[]
+func luz_px(u:Vector2)->Vector3: # luz assada no ponto do mapa, misturando os quatro pontos vizinhos como a placa faz
+	var im:=G.ltimg; var p:=u*Vector2(im.get_size())-Vector2(.5,.5); var a:=p.floor(); var f:=p-a; var w:=im.get_width()-1; var h:=im.get_height()-1; var x0:=clampi(int(a.x),0,w); var y0:=clampi(int(a.y),0,h); var x1:=mini(x0+1,w); var y1:=mini(y0+1,h)
+	var c:=im.get_pixel(x0,y0).lerp(im.get_pixel(x1,y0),f.x).lerp(im.get_pixel(x0,y1).lerp(im.get_pixel(x1,y1),f.x),f.y); return Vector3(c.r,c.g,c.b)
+var tr_p:=[]; var tr_v:=true
+func ve_tronco(): # pelos olhos, a roupa do tronco só é desenhada quando algum ponto dela pode aparecer na tela
+	if not P_.has("tronco") or not pc.has(P_.medida[0]): return
+	if tr_p.is_empty(): # uns 90 pontos espalhados pela roupa, cada um preso ao osso que mais o puxa
+		for n in P_.medida:
+			var m:MeshInstance3D=pc[n]; var A:=m.mesh.surface_get_arrays(0); var V:PackedVector3Array=A[Mesh.ARRAY_VERTEX]; var U:PackedVector2Array=A[Mesh.ARRAY_TEX_UV2]; var B:PackedInt32Array=A[Mesh.ARRAY_BONES]; var W:PackedFloat32Array=A[Mesh.ARRAY_WEIGHTS]; var nb:=B.size()/V.size(); var visto_:={}
+			for t in V.size():
+				var c:=Vector3i((V[t]/.085).floor())
+				if U[t].x>.25 or visto_.has(c): continue
+				visto_[c]=true; var me:=0
+				for j in nb: if W[t*nb+j]>W[t*nb+me]: me=j
+				var q:=B[t*nb+me]; tr_p.append([sk.find_bone(nome_liga(m,q)),m.skin.get_bind_pose(q)*V[t]])
+	var ve:=visto; var cam:=get_viewport().get_camera_3d()
+	if not ve and cam:
+		var f:=cam.get_frustum(); var g:={}; var X:=sk.global_transform
+		for p in tr_p:
+			if not g.has(p[0]): g[p[0]]=X*sk.get_bone_global_pose(p[0])
+			var w:Vector3=g[p[0]]*p[1]; var dentro:=true
+			for i in [2,3,4,5]: if (f[i] as Plane).distance_to(w)>.07: dentro=false; break
+			if dentro: ve=true; break
+	if ve!=tr_v or G.args.has("tr1"):
+		tr_v=ve
+		for n in P_.tronco: if pc.has(n) and not (n in P_.some): pc[n].visible=ve
+var vlu_:=Vector3(-1,0,0)
+func luz_corpo(): # a mesma conta que o programa da pele fazia em cada ponto do corpo
+	if G.ltimg==null or not P_.has("rigida"): return
+	var o:=global_position; var u:=Vector2(o.x,o.z)/World.S+Vector2(.5,.5); var d:=Vector2(.0006,.00022); var l:=(luz_px(u)*2.+luz_px(u+d)+luz_px(u-d)+luz_px(u+Vector2(-d.y,d.x))+luz_px(u+Vector2(d.y,-d.x)))/6.
+	var r:=l*l*1.3; r.y=r.y*.72+l.y*.27; var v:=Vector3(clampf(r.x/.46,0.,1.),maxf(r.y*1.75,.34),r.z*1.4+.05)
+	if v.distance_squared_to(vlu_)<1e-6: return
+	vlu_=v
+	for n in pc: var mt=pc[n].get_surface_override_material(0); if mt: mt.set_shader_parameter("vlu",v)
 func sombra_sol(): # sombra do corpo inteiro no chão, na direção do sol (as malhas são as mesmas, achatadas no plano do chão)
 	if som_m==null: som_m=ShaderMaterial.new(); som_m.shader=G.shader("sombra"); som_m.render_priority=4; som_m.set_shader_parameter("lt",G.lt)
 	for x in som_l.duplicate(): if not is_instance_valid(x[0]) or not is_instance_valid(x[1]): som_l.erase(x); if is_instance_valid(x[1]): x[1].queue_free()
-	var L:=[]; for n in pc: if not n in ["vig_olho","vig_rosto","vig_cinto"]: L.append(pc[n])
+	var L:=[]; for n in P_.get("sombra",pc.keys()): if pc.has(n) and (P_.has("sombra") or not n in ["vig_olho","vig_rosto","vig_cinto","su_olho","su_colo","su_regata"]): L.append(pc[n])
 	for g in [arma]+costas.values(): if g: L.append_array(g.find_children("*","MeshInstance3D",true,false).filter(func(m): return not m.has_meta("sombra")))
 	for m:MeshInstance3D in L:
 		if m.has_meta("tem_s"): continue
@@ -643,7 +695,7 @@ func pose(): # braços na arma, depois de corpo.alvo decidido
 	for s in ["l","r"]: reparte(s)
 	for n in costas: costas[n].global_transform=guardada(n)
 	poe_coldre()
-	sombra_pes(); sombra_sol()
+	sombra_pes(); sombra_sol(); luz_corpo(); ve_tronco()
 	if mov_n=="nada_peito": # a pernada fica embaixo da água
 		for s in ["l","r"]: var fo:=mundo("foot_"+s).origin; var so2:=smoothstep(-.26,.10,fo.y)*(fo.y+.26)*.85; if so2>.002: perna(s,inv*(fo+Vector3.DOWN*so2),Quaternion.IDENTITY,inv.basis*(Vector3.DOWN-global_basis.z*.3))
 	if visto and mov_n=="" and (bru>.01 or deitando): mao_chao(inv)

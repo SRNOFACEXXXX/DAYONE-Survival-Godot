@@ -74,14 +74,25 @@ def solve(M,L,palma,P,N,als,alvo_,emp=None,busca=((-.03,-.02,-.01,0,.01),(-.012,
             X[:3,3]-=nor*np.clip(-.0012-e if e<0 else -(e)+.0,-.012,.012)*1.
         return e
     cur=lambda b,a:(lambda ax:np.array(a))(0)
-    def gira(b,ang): # flexão em torno do eixo de fechar, no espaço local da junta
+    DOB={} # dobra que o dedo já traz esculpida no descanso: a busca parte do dedo reto
+    if TIP:
+        for f,B in dedos:
+            if f=='thumb': continue
+            p_=[M.H[b] for b in B]+[np.array(TIP[B[2]])]; ant_=q[:,0]
+            for i,b in enumerate(B): dd=p_[i+1]-p_[i]; dd=nz(dd-curl*(dd@curl)); DOB[b]=float(np.arctan2(np.cross(ant_,dd)@curl,ant_@dd)); ant_=dd
+        if os.environ.get('VER'): print('DOB',L,{k:round(v,2) for k,v in DOB.items()})
+    def gira(b,ang): ang=ang-DOB.get(b,0.); return gira_(b,ang)
+    def gira_(b,ang): # flexão em torno do eixo de fechar, no espaço local da junta
         c=curl if b[:5]!='thumb' else nz(curl*.45-q[:,0]*(1. if L=='r' else -1.)*.6); ax=M.R[b].T@c; x,y,z=ax/np.linalg.norm(ax); K=np.array([[0,-z,y],[z,0,-x],[-y,x,0]]); return np.eye(3)+np.sin(ang)*K+(1-np.cos(ang))*K@K
     info={}; ex=lambda v:(lambda n:np.eye(3) if n<1e-9 else (lambda k:np.eye(3)+np.sin(n)*k+(1-np.cos(n))*k@k)(np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]])/n))(np.linalg.norm(v))
     d_m=nz(M.H['middle_02_'+L]-M.H['middle_01_'+L])
-    def ponta(b): return M.H[b]+nz(M.H[b]-M.H[b[:-3]+'2'+b[-2:]])*.024
+    def ponta(b):
+        if b in TIP: return np.array(TIP[b])
+        return M.H[b]+nz(M.H[b]-M.H[b[:-3]+'2'+b[-2:]])*.024
     # dedos longos: procura a dobra das três juntas que mais encosta a polpa inteira na peça (todas as combinações de uma vez)
     gr=np.array([(x,y,y*k) for x in np.arange(-.05,1.56,.08) for y in np.arange(.10,1.80,.085) for k in(.35,.6,.85)]); gr=gr[gr[:,2]<1.25]; PF={}
     def rodri(b,A):
+        A=A-DOB.get(b,0.)
         x,y,z=nz(M.R[b].T@curl); K=np.array([[0,-z,y],[z,0,-x],[-y,x,0]]); return np.eye(3)+np.sin(A)[:,None,None]*K+(1-np.cos(A))[:,None,None]*(K@K)
     def prep(f,B):
         dv=nz(M.H[B[1]]-M.H[B[0]]); nn=q[:,2]; e=np.arctan2(np.cross(dv-nn*(dv@nn),d_m-nn*(d_m@nn))@nn,dv@d_m)*.95; base_=[M.R[pai[B[0]]].T@ex(nn*e)@M.R[B[0]],rl[B[1]],rl[B[2]]]; S=[]
@@ -158,6 +169,7 @@ def desenha(L,vista,c,esc,W=460,H=400): # pintor: [(V,T,cor)]
     K.sort(key=lambda t:-t[0])
     for _,p,cor in K: D.polygon(p,fill=cor)
     return im
+TIP={} # ponta de cada dedo, quando a receita do modelo a conhece
 CUR=float(os.environ.get('CUR','0')); PSI=float(os.environ.get('PSI','.32')) # abertura máxima entre os dedos
 A={ # arma: mão direita (dedos, polegar, ponto da palma), mão esquerda; ponto da peça onde vão a ponta do indicador e a do polegar
 'ak':dict(d=([-.10,-.05,-.99],[.10,.97,-.10],[.020,-.056,.060]),md=[.9,-.3,.3],e=([.76,.22,-.61],[-.62,.05,-.78],[-.000,.000,-.285]),bd=((-.02,-.01,0,.01),(-.012,0,.012),(-.12,0,.12)),ad=dict(index=[.004,-.012,-.006],thumb=[-.020,-.030,.018]),ae=dict(thumb=[-.032,.018,-.350])),
@@ -165,11 +177,14 @@ A={ # arma: mão direita (dedos, polegar, ponto da palma), mão esquerda; ponto 
 'revolver':dict(d=([.36,-.12,-.92],[.10,.98,-.10],[.018,-.018,.050]),md=[.2,0,.98],e=([.55,-.40,-.73],[-.25,.72,-.62],[-.030,-.036,.010]),ad=dict(index=[.004,.004,-.006],thumb=[-.024,.012,-.004]),ae=dict(thumb=[-.026,.014,-.060]))}
 if 'quantum' in sys.argv: # dedos longos: palma mais para a esquerda da madeira, para darem a volta, e menos abertos
     PSI=.16; A['mosin']['e']=([.85,.15,-.50],[-.50,.05,-.86],[-.026,.000,-.235]); A['mosin']['cur']=.02; A['ak']['e']=([.76,.22,-.61],[-.62,.05,-.78],[-.022,.000,-.285])
+if 'sobrevivente' in sys.argv: # mão menor: palma mais alta no punho e mais perto da peça
+    A['ak']['d']=([-.10,-.05,-.99],[.10,.97,-.10],[.014,-.034,.052]); A['revolver']['d']=([.36,-.12,-.92],[.10,.98,-.10],[.012,-.012,.040])
 if os.environ.get('PEGA'): [A[k].update(v) for k,v in eval(os.environ['PEGA']).items()] # teste de variante
 if __name__=='__main__':
     a=sys.argv[1:]; fol=None
     if '-f' in a: i=a.index('-f'); fol=a[i+1]; del a[i:i+2]
-    p=next((x for x in a if x not in A),'vigia'); quais=[x for x in a if x in A] or list(A); M=Mao(p,('vig_luva',) if p=='vigia' else ('corpo','moca_pele'))
+    p=next((x for x in a if x not in A),'vigia'); quais=[x for x in a if x in A] or list(A); M=Mao(p,('vig_luva',) if p=='vigia' else ('corpo','moca_pele','su_medida_m'))
+    if p=='sobrevivente': import su_juntas as SJ; TIP.update({f'{f}_03_{s_}':SJ.m(v[3]) for k_,s_ in(('D','r'),('E','l')) for f,v in SJ.J['M'][k_].items()})
     h=open(f'game/w/als_{p}.bin','rb').read(); n=struct.unpack('<I',h[:4])[0]; J=json.loads(h[4:4+n]); no=len(J['ossos']); saida=os.environ.get('SAI') or f'game/w/pega_{p}.json'; R=json.load(open(saida)) if os.path.exists(saida) else {}
     def pose(c,q): d=J['clipes'][c]; x=np.frombuffer(h,'<f4',no*4,4+n+d['o']+q*no*16).reshape(no,4); return {o:x[i] for i,o in enumerate(J['ossos'])}
     LI=[]

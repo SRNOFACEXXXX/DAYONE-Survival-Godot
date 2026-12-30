@@ -24,6 +24,13 @@ func run():
 			"horda": G.bando.horda(int(a[1]))
 			"tira": p.third=a[1]=="1"
 			"foto": await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://").path_join("../shots/%s.png"%a[1]))
+			"semhud": G.hud.get_parent().visible=false
+			"cam": await camera_(a)
+			"gesto": G.bando.todos[0].faz(a[1])
+			"tiro":
+				mb(1,true)
+				for i_ in (int(a[2]) if a.size()>2 else 1): await get_tree().process_frame
+				await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://").path_join("../shots/%s.png"%a[1])); mb(1,false)
 			"tecla": var k:=OS.find_keycode_from_string(a[1]); key(k,true); await wait(float(a[2]) if a.size()>2 else .1); key(k,false)
 			"segura": key(OS.find_keycode_from_string(a[1]),true)
 			"solta": key(OS.find_keycode_from_string(a[1]),false)
@@ -40,6 +47,7 @@ func run():
 			"semz": for z in G.horde.pool: z.sleep(); 
 			"limpa": G.horde.all.clear(); for z in G.horde.pool: z.sleep()
 			"hora": m.hour=float(a[1])
+			"dia": m.dia=int(a[1])
 			"portao": G.world.muro.forca=float(a[1]); G.world.muro.aberto=absf(float(a[2])-.002) if a.size()>2 else G.world.muro.aberto # 1 abre, 0 fecha, -1 segue a noite
 			"geme": G.world.muro.geme()
 			"luz": G.cfg.luz=int(a[1])
@@ -48,8 +56,11 @@ func run():
 			"guarda": p.equip(""); await wait(1.2)
 			"larga": p.equip("") # guarda sem esperar, para fotografar no meio
 			"maos": await maos(a[1],float(a[2]))
-			"monstro": var fm:=p.yaw+deg_to_rad(float(a[2]) if a.size()>2 else 0.); var qm:=p.global_position+Vector3(-sin(fm),0,-cos(fm))*float(a[1]); qm.y=m.w.floor_y(Vector3(qm.x,m.w.h(qm.x,qm.z),qm.z)); G.bando.solta(qm,p.global_position-qm) # monstro distância giro: solta um bicho perto
+			"monstro": var fm:=p.yaw+deg_to_rad(float(a[2]) if a.size()>2 else 0.); var qm:=p.global_position+Vector3(-sin(fm),0,-cos(fm))*float(a[1]); qm.y=m.w.floor_y(Vector3(qm.x,m.w.h(qm.x,qm.z),qm.z)); G.bando.solta(qm,p.global_position-qm,int(a[3]) if a.size()>3 else 0) # monstro distância giro tipo: solta um bicho perto
 			"bando": print(G.bando.info())
+			"arena": await preload("res://src/arena.gd").luta(self,float(a[1])) # arena segundos: o piloto luta sozinho e o combate é medido
+			"sobe": await preload("res://src/arena.gd").sobe(int(a[1]),Array(a.slice(2)).map(func(x): return int(x))) # sobe tipo [construções]
+			"altura": for mo in G.bando.todos: print("ALTURA %.2f"%mo.altura()," cabeca %.2f"%(mo.cabeca().y-mo.p.y))
 			"semonstro": G.bando.limpa(); G.bando.fila=0; G.bando.prox=1e9
 			"mente": for mk in range(1,a.size()-1,2): for mo in G.bando.todos: mo.set(a[mk],float(a[mk+1])) # mente fome 1 certeza 1
 			"nasce": G.bando.nasce(int(a[1]))
@@ -63,8 +74,12 @@ func run():
 			"bala": # bala osso dano: tiro certeiro sem depender da mira
 				var om:Monstro=G.bando.todos[0]; var oq:Vector3=om.sk.global_transform*om.sk.get_bone_global_pose(om.osso[a[1].replace("-","_")]).origin; var od:Vector3=(oq-p.cam.global_position).normalized(); om.ferido(float(a[2]),oq-od*.4,od)
 			"ritmo": # ritmo nome segundos: média e pior quadro, sem fotografar
-				var rt:=[]; var r0:=Time.get_ticks_usec(); var ra:=r0; while ra-r0<float(a[2])*1e6: await get_tree().process_frame; var rb:=Time.get_ticks_usec(); rt.append((rb-ra)/1000.); ra=rb
-				rt.sort(); print("RITMO %s media %.1f ms pior %.0f %.0f %.0f proc %.1f fis %.1f"%[a[1],float(ra-r0)/1000./rt.size(),rt[-1],rt[-2],rt[-3],Performance.get_monitor(Performance.TIME_PROCESS)*1000.,Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000.])
+				var rt:=[]; var r0:=Time.get_ticks_usec(); var ra:=r0
+				while ra-r0<float(a[2])*1e6:
+					await get_tree().process_frame; var rb:=Time.get_ticks_usec(); rt.append((rb-ra)/1000.)
+					if rb-ra>70000: print("TRANCO %.0f ms em %s"%[(rb-ra)/1000.,p.global_position])
+					ra=rb
+				rt.sort(); print("RITMO %s media %.1f ms pior %.0f %.0f %.0f proc %.1f fis %.1f"%[a[1],float(ra-r0)/1000./rt.size(),rt[-1],rt[-2],rt[-3],Performance.get_monitor(Performance.TIME_PROCESS)*1000.,Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000.]);  print("  acima de 1,5x a mediana: ",rt.filter(func(q): return q>rt[rt.size()/2]*1.5).size()," de ",rt.size()," mediana %.1f p95 %.1f p99 %.1f"%[rt[rt.size()/2],rt[int(rt.size()*.95)],rt[int(rt.size()*.99)]])
 			"luta": # luta segundos osso [recua]: mira andando atrás do osso e atira em rajadas curtas, com o mouse de verdade
 				var lt:=0.; var lb:=0.; var ap_:=false; var ns:=a[2].replace("-","_"); var rec_:=a.size()>3; var recua:=false
 				while lt<float(a[1]) and G.bando.todos and not p.dead:
@@ -134,10 +149,20 @@ func run():
 			"balas": p.guns[p.cur]=int(a[1])
 			"punho": print("PUNHO %s %s d %.0f e %.0f"%[p.corpo.quem,p.cur,p.corpo.punho_ang("r"),p.corpo.punho_ang("l")]," antebraço na arma d ",p.corpo.ante("r")," e ",p.corpo.ante("l"))
 			"pe": await pe(a[1],float(a[2]))
+			"ocl": await ocl(int(a[1]))
 			"pernas": await pernas(a[1],float(a[2]))
 			"junto": gira(float(a[1]),float(a[2])); await pernas("%s %s em %s"%[a[3],a[1],a[2]],float(a[2])+.6) # gira e mede ao mesmo tempo
 			"treme": await treme(a[1],float(a[2]))
 			"vibra": await vibra(a[1],float(a[2]))
+			"coldre": # medida do coldre esculpido e do cano do revólver, em metros
+				var qc:Corpo=p.corpo; var cm_:MeshInstance3D=qc.pc.su_coldre; var V:PackedVector3Array=cm_.mesh.surface_get_arrays(0)[0]; var ys:=[]
+				for f in 12: ys.append([1e9,-1e9,1e9,-1e9])
+				var bb:=cm_.mesh.get_aabb(); print("COLDRE ",bb," osso ",qc.mundo("thigh_r").affine_inverse()*cm_.global_transform)
+				for v in V: var f:=clampi(int((v.y-bb.position.y)/bb.size.y*12.),0,11); var y:Array=ys[f]; y[0]=minf(y[0],v.x); y[1]=maxf(y[1],v.x); y[2]=minf(y[2],v.z); y[3]=maxf(y[3],v.z)
+				for f in 12: print("  faixa %d y %.3f x %.3f..%.3f z %.3f..%.3f"%[f,bb.position.y+bb.size.y*(f+.5)/12.,ys[f][0],ys[f][1],ys[f][2],ys[f][3]])
+			"semcoldre": G.args.semcol="1"
+			"par": await par(a[1])
+			"cfg": G.cfg[a[1]]=float(a[2]); G.aplica(a[1])
 			"aa": G.suaviza(a[1])
 			"qual": G.qualidade(int(a[1])); G.cfg.fov=80.; if a.size()>2: G.cfg.auto=false; G.escala(1.)
 			"gpu": # custo médio da placa em N segundos parado
@@ -145,6 +170,12 @@ func run():
 				while G.tm<t1: await get_tree().process_frame; so+=G.gpu(); qn+=1
 				print("GPU %.2f ms escala %.2f  cpu %.2f fisica %.2f script %.2f  tri %d desenhos %d fps %d"%[so/maxi(qn,1),G.res,RenderingServer.viewport_get_measured_render_time_cpu(G.vp.get_viewport_rid()),Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000.,Performance.get_monitor(Performance.TIME_PROCESS)*1000.,Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Engine.get_frames_per_second()])
 			"custo": await custo()
+			"peso": await peso(a[1])
+			"pesog": G.escala(.3); await peso(a[1]+"_GEOMETRIA"); G.escala(1.)
+			"pecas": await pecas()
+			"chapa": await chapa(a[1])
+			"ab": await ab(a[1])
+			"cheia": await tela(a[1])
 			"fluidez": await fluidez(a[1],float(a[2]))
 			"achaescada": await achaescada()
 			"escada": var es:Dictionary=G.world.moveis.E[int(a[1])]; var cima:bool=a.size()>2 and a[2]=="cima"; var qe:Vector3=es.p+es.n*(.9 if not cima else -.9)+Vector3.UP*(es.h+.05 if cima else .05); p.poe(qe); p.yaw=atan2(es.n.x,es.n.z)+(PI if cima else 0.); p.byaw=p.yaw; p.pit=0.; pass
@@ -309,6 +340,69 @@ func acessos(): # anda com o corpo de verdade (cápsula e degrau do jogador) da 
 			if foi: ok=true; break
 		if not ok: ruim+=1; print("SEM ACESSO %s (%.0f, %.0f) %s"%[a.n,a.x,a.z,mot])
 	print("ACESSOS %d construções, %d sem acesso"%[L.size(),ruim])
+func tela(n:String): # quanto custa a tela cheia: alisamento, resolução, tudo escondido
+	var b:Vector2=await mede(24); G.suave.visible=false; var c:Vector2=await mede(24); G.suave.visible=true; m.w.visible=false; var d:Vector2=await mede(24); G.suave.visible=false; var e:Vector2=await mede(24); G.suave.visible=true; m.w.visible=true; G.escala(.5); var f:Vector2=await mede(24); G.escala(1.)
+	var vv:=G.vp.get_viewport_rid(); var rr:=get_tree().root.get_viewport_rid(); await mede(10); print("TELA %s tudo %.1f sem_alisar %.1f sem_mundo %.1f sem_nada %.1f meia_res %.1f | mundo %.1f raiz %.1f"%[n,b.x,c.x,d.x,e.x,f.x,RenderingServer.viewport_get_measured_render_time_gpu(vv),RenderingServer.viewport_get_measured_render_time_gpu(rr)])
+func pecas(): # triângulos de cada peça do corpo que estão mesmo indo para a placa agora
+	var tx:=""; var c:Corpo=G.player.corpo; var L:=[]
+	for n in c.pc: L.append(c.pc[n]); var b=c.pc[n].get_node_or_null(n+"__b"); if b: L.append(b)
+	for x in c.som_l: L.append(x[1])
+	for o in L:
+		for i in 3: await get_tree().process_frame
+		var a:=Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME); o.layers=0
+		for i in 3: await get_tree().process_frame
+		var d:=a-Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME); o.layers=1
+		if d>900: tx+="%s %.0fk  "%[o.name,d/1000.]
+	print("PECAS ",tx)
+func usados()->Dictionary: # programas em uso -> recurso Shader
+	var g:={}; var pilha:Array=[m]
+	while pilha.size():
+		var no:Node=pilha.pop_back(); pilha.append_array(no.get_children())
+		if not (no is GeometryInstance3D): continue
+		var ms:Mesh=no.mesh if no is MeshInstance3D else (no.multimesh.mesh if no is MultiMeshInstance3D and no.multimesh else null); var L:=[no.material_override]
+		if ms: for i in ms.get_surface_count(): L.append(no.get_active_material(i) if no is MeshInstance3D else ms.surface_get_material(i))
+		for mt in L: if mt is ShaderMaterial and mt.shader and mt.shader.resource_path!="": g[mt.shader.resource_path.get_file().get_basename()]=mt.shader
+	g["suave"]=(G.suave.material as ShaderMaterial).shader; return g
+func inteiro(sh:Shader)->String: # código com os includes já dentro
+	var c:=sh.code; var r:=RegEx.create_from_string('#include "(res://[^"]+)"')
+	var q:=r.search(c)
+	while q: c=c.replace(q.get_string(),FileAccess.get_file_as_string(q.get_string(1))); q=r.search(c)
+	return c
+func chapa(n:String): # quanto custa pintar o ponto em cada programa: troca a cor final por cinza (os recortes continuam)
+	var g:=usados(); var tx:=""; var b:Vector2=await mede(24)
+	for k in g:
+		var sh:Shader=g[k]; var c0:=sh.code
+		if k=="suave" or not "ALBEDO=" in inteiro(sh): continue
+		var c:=inteiro(sh); var i:=c.rfind("ALBEDO="); var j:=c.find(";",i); sh.code=c.substr(0,i)+"ALBEDO=vec3(0.3)"+c.substr(j); var v:Vector2=await mede(9); sh.code=c0; tx+="%s %.1f  "%[k,b.x-v.x]
+	print("CHAPA %s base %.1f | "%[n,b.x],tx)
+func ab(dir:String): # compara os programas de shots/<dir>/*.gdshader com os atuais, no mesmo quadro
+	var g:=usados(); var tx:=""; var p0:=ProjectSettings.globalize_path("res://").path_join("../shots/"+dir)
+	for f in DirAccess.get_files_at(p0):
+		var k:=f.get_basename(); if not g.has(k): continue
+		var sh:Shader=g[k]; var c0:=sh.code; var a:Vector2=await mede(24); sh.code=FileAccess.get_file_as_string(p0+"/"+f); var v:Vector2=await mede(24); sh.code=c0; var a2:Vector2=await mede(24); tx+="%s %.2f -> %.2f (%.2f)  "%[k,(a.x+a2.x)*.5,v.x,v.x-(a.x+a2.x)*.5]
+	print("AB ",tx)
+func mede(q:=14)->Vector2: # placa e quadro, em ms
+	for i in 4: await get_tree().process_frame
+	var s:=0.; var c:=0.; for i in q: await get_tree().process_frame; s+=G.gpu(); c+=RenderingServer.viewport_get_measured_render_time_cpu(G.vp.get_viewport_rid())
+	return Vector2(s,c)/q
+func peso(n:String): # quanto custa em ms de placa cada família: esconde uma por vez
+	var g:={}; var pilha:Array=[m]
+	while pilha.size():
+		var no:Node=pilha.pop_back(); pilha.append_array(no.get_children())
+		if not (no is GeometryInstance3D) or not no.is_visible_in_tree(): continue
+		var k:="?"; var mt:Material=no.material_override; var ms:Mesh=no.mesh if no is MeshInstance3D else (no.multimesh.mesh if no is MultiMeshInstance3D and no.multimesh else null)
+		if not mt and no is MeshInstance3D and ms and ms.get_surface_count(): mt=no.get_active_material(0)
+		if not mt and ms and ms.get_surface_count(): mt=ms.surface_get_material(0)
+		if mt is ShaderMaterial and mt.shader: k=mt.shader.resource_path.get_file().get_basename()
+		if G.player.corpo.is_ancestor_of(no): k="CORPO_"+k
+		g.get_or_add(k,[]).append(no)
+	var b:Vector2=await mede(24); var o:=[]
+	for k in g:
+		for no in g[k]: no.layers=0
+		var v:Vector2=await mede(10); o.append([b.x-v.x,b.y-v.y,k,g[k].size()])
+		for no in g[k]: no.layers=1
+	var b2:Vector2=await mede(24); o.sort_custom(func(x,y): return x[0]>y[0]); var tx:=""; for x in o.slice(0,14): tx+="%s(%d) %.1f/%.1f  "%[x[2],x[3],x[0],x[1]]
+	print("PESO %s placa %.1f..%.1f cpu %.1f script %.1f fisica %.1f | "%[n,b.x,b2.x,b.y,Performance.get_monitor(Performance.TIME_PROCESS)*1000.,Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000.],tx)
 func custo(): # quantos triângulos cada família põe na tela agora (esconde uma por vez)
 	var g:={}; var pilha:Array=[m.w]
 	while pilha.size():
@@ -413,3 +507,61 @@ func achaescada(): # procura parede lisa com laje em cima e chão livre embaixo;
 				ach.append([pe_.x,gp.position.y,pe_.z,atan2(nd.x,nd.z),topo_.position.y-gp.position.y,n])
 		if ach: conta[n]=conta.get(n,0)+1; var e:Array=ach[(int(absf(o.x))+int(absf(o.z)))%ach.size()]; R.append(e); print("ESCADA %s %s h %.2f"%[n,Vector3(e[0],e[1],e[2]).snapped(Vector3.ONE*.1),e[4]])
 	var f:=FileAccess.open("res://w/escadas.json",FileAccess.WRITE); f.store_string(JSON.stringify(R)); f.close(); print("ESCADAS ",R.size()," ",conta)
+func acha(no:Node,nomes:PackedStringArray,o:Array):
+	if no is GeometryInstance3D and no.visible:
+		var mt:Material=no.material_override
+		if mt==null and no is MultiMeshInstance3D and no.multimesh and no.multimesh.mesh and no.multimesh.mesh.get_surface_count(): mt=no.multimesh.mesh.surface_get_material(0)
+		if mt==null and no is MeshInstance3D and no.mesh and no.mesh.get_surface_count(): mt=no.mesh.surface_get_material(0)
+		if mt is ShaderMaterial and mt.shader and mt.shader.resource_path.get_file().get_basename() in nomes: o.append(no)
+	for c in no.get_children(): acha(c,nomes,o)
+func par(lista:String): # liga e desliga famílias alternando 6 vezes: diferença confiável abaixo de 0,1 ms
+	var o:=[]; if lista=="mundo": acha_t(m.w,o)
+	if lista=="corpo": acha_t(G.player.corpo,o)
+	acha(get_tree().root,lista.replace("-","_").split("+"),o); var a:=0.; var b:=0.
+	for i in 5:
+		for e in o: e.visible=false
+		b+=(await mede(9)).x/5.
+		for e in o: e.visible=true
+		a+=(await mede(9)).x/5.
+	print("PAR %s (%d) custa %.2f ms de %.1f"%[lista,o.size(),a-b,a])
+func acha_t(no:Node,o:Array):
+	if no is GeometryInstance3D and no.visible: o.append(no)
+	for c in no.get_children(): acha_t(c,o)
+func ocl(q:int): # de dentro e de perto das casas: a imagem com e sem o descarte do que está escondido tem de ser igual
+	var vt:float=G.cfg.vento; G.cfg.vento=0.; G.cfg.grao=0.; m.fauna.ligado=false; G.player.set_physics_process(false); G.player.corpo.visible=false; for e in get_tree().root.find_children("*","MultiMeshInstance3D",true,false): if e.material_override is ShaderMaterial and e.material_override.shader.resource_path.contains("/ar_"): e.visible=false
+	var cam:=Camera3D.new(); add_child(cam); cam.fov=80.; cam.near=.05; cam.far=4300.; var L:=[]; for p in G.world.W.props: if String(p[0]).begins_with("c_"): L.append(p)
+	var r:=RandomNumberGenerator.new(); r.seed=77; var ruins:=0; var val:=0
+	for i in q:
+		var p:Array=L[r.randi()%L.size()]; var pos:=Vector3(p[1]+r.randf_range(-7,7),0,p[3]+r.randf_range(-7,7)); pos.y=G.world.floor_y(Vector3(pos.x,p[2]+1.,pos.z))+1.6
+		if not cabe(pos): continue
+		val+=1; cam.global_position=pos; cam.rotation=Vector3(r.randf_range(-.15,.25),r.randf()*TAU,0); cam.make_current(); G.world.set_lod(G.arv)
+		G.vp.use_occlusion_culling=true; for f in 14: await get_tree().process_frame
+		var I:=[]
+		for k in 3:
+			G.vp.use_occlusion_culling=k==1
+			for f in 4: await get_tree().process_frame
+			await RenderingServer.frame_post_draw; var im:Image=G.vp.get_texture().get_image(); im.convert(Image.FORMAT_RGB8); I.append(im)
+		var a:=diz(I[0],I[1]); var b:=diz(I[0],I[2])
+		if a>b+6.: ruins+=1; print("OCL %d %s em %s dif %.1f (ruído %.1f)"%[i,p[0],pos,a,b]); I[0].save_png("../shots/ocl_%d_a.png"%i); I[1].save_png("../shots/ocl_%d_b.png"%i)
+	print("OCL ",val," lugares, ",ruins," com diferença")
+func diz(a:Image,b:Image)->float: # maior diferença em quadradinhos de 16 pontos
+	var x:=a.duplicate() as Image; var y:=b.duplicate() as Image; x.resize(100,56,Image.INTERPOLATE_TRILINEAR); y.resize(100,56,Image.INTERPOLATE_TRILINEAR); var d:=0.
+	var u:=x.get_data(); var v:=y.get_data()
+	for i in u.size(): d=maxf(d,absf(u[i]-v[i]))
+	return d
+func cabe(p:Vector3)->bool: # só onde o jogador cabe de verdade: longe de parede e nunca do lado de dentro de um bloco
+	var e:PhysicsDirectSpaceState3D=m.w.get_world_3d().direct_space_state; var q:=PhysicsShapeQueryParameters3D.new(); var c:=CapsuleShape3D.new(); c.radius=.3; c.height=1.6; q.shape=c; q.transform.origin=p-Vector3(0,.55,0); q.collision_mask=1
+	if e.intersect_shape(q,1).size(): return false
+	for i in 14:
+		var d:=Vector3.UP if i==0 else Vector3(cos(i*TAU/13.),.05,sin(i*TAU/13.)); var r:=PhysicsRayQueryParameters3D.create(p,p+d*60.,1); r.hit_back_faces=true; var a:=e.intersect_ray(r); r.hit_back_faces=false; var b:=e.intersect_ray(r)
+		if a and (b.is_empty() or (b.position as Vector3).distance_to(a.position)>.01): return false
+	return true
+
+var cam_f:Camera3D
+func camera_(a): # cam direita altura frente alvo_dir alvo_alt alvo_frente fov: câmera de foto presa ao chão do jogador
+	var p:Player=G.player; var B:=Basis(Vector3.UP,p.yaw); var o:=p.global_position
+	if cam_f==null: cam_f=Camera3D.new(); cam_f.far=4300.; cam_f.near=.05; cam_f.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF; p.cam.get_parent().add_child(cam_f)
+	cam_f.top_level=true; cam_f.cull_mask=p.cam.cull_mask; cam_f.environment=p.cam.environment; cam_f.attributes=p.cam.attributes; cam_f.fov=float(a[7])
+	cam_f.global_position=o+B*Vector3(float(a[1]),float(a[2]),-float(a[3])); cam_f.look_at(o+B*Vector3(float(a[4]),float(a[5]),-float(a[6]))); cam_f.make_current()
+	for c_ in p.cam.get_children():
+		if c_ is MeshInstance3D: c_.reparent(cam_f,false)

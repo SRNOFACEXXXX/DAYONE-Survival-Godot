@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="docs/img/banner.jpg" alt="DAYONE — Survive the first day" width="100%">
+<a href="https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/v2.8"><img src="docs/img/capa28.jpg" alt="DAYONE 2.8: sobrevivente atirando à noite no monstro do ferrão" width="100%"></a>
+
+### [▶ Versão atual: DAYONE 2.8 — ver fotos, novidades e baixar](https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/v2.8)
+
+<sub>Abaixo, a página da pré-alfa 1.0.</sub>
 
 <br>
 

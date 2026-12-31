@@ -1,8 +1,12 @@
 <div align="center">
 
-<a href="https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/v2.8"><img src="docs/img/capa28.jpg" alt="DAYONE 2.8: sobrevivente atirando à noite no monstro do ferrão" width="100%"></a>
+<a href="https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/v2.9"><img src="docs/img/capa28.jpg" alt="DAYONE 2.9: sobrevivente atirando à noite no monstro do ferrão" width="100%"></a>
 
-### [▶ Versão atual: DAYONE 2.8 — ver fotos, novidades e baixar](https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/v2.8)
+### [▶ Versão atual: DAYONE 2.9 — ver fotos, novidades e baixar](https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/v2.9)
+
+Novo personagem masculino e inventário em quadradinhos.
+
+<a href="https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/v2.9"><img src="https://raw.githubusercontent.com/SRNOFACEXXXX/DAYONE-Survival-Godot/v2.9/docs/img/v29_homem_frente.jpg" alt="O novo personagem masculino" width="49%"></a> <a href="https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot/tree/v2.9"><img src="https://raw.githubusercontent.com/SRNOFACEXXXX/DAYONE-Survival-Godot/v2.9/docs/img/v29_inventario.jpg" alt="Tela do inventário" width="49%"></a>
 
 <sub>Abaixo, a página da pré-alfa 1.0.</sub>
 

@@ -5,26 +5,64 @@
 ![Godot](https://img.shields.io/badge/Godot-4.7.1-478CBF?logo=godotengine&logoColor=white)
 ![Renderer](https://img.shields.io/badge/renderer-Compatibility%20(OpenGL%203.3)-lightgrey)
 ![Meta](https://img.shields.io/badge/alvo-30%20FPS%20em%20GT%20730-brightgreen)
-![Status](https://img.shields.io/badge/status-2.8.0--beta-orange)
+![Status](https://img.shields.io/badge/status-2.9.0--beta-orange)
 
 **Sobrevivência em mundo aberto, num vale cercado por uma muralha.**<br>
 De dia você anda pela mata e pelas vilas. À noite os portões abrem.
 
-[Novidades](#novidades-da-28) · [A sobrevivente](#a-sobrevivente) · [A criatura](#a-criatura) · [O vale](#o-vale) · [Engenharia](#engenharia) · [Rodar](#como-rodar) · [Versões anteriores](docs/HISTORICO.md)
+[Novidades](#novidades-da-29) · [O sobrevivente](#o-sobrevivente-homem) · [O inventário](#o-inventário) · [A sobrevivente](#a-sobrevivente) · [A criatura](#a-criatura) · [O vale](#o-vale) · [Engenharia](#engenharia) · [Rodar](#como-rodar) · [Versões anteriores](docs/HISTORICO.md)
 
 </div>
 
 > **TL;DR (EN)** — DAYONE 2 is an open-world survival game in **Godot 4.7.1**, built to run on weak hardware (30+ FPS at 1600×900 on a GeForce GT 730). Screenshots show the full build; this repository holds the source and every asset whose licence allows redistribution. See [ASSETS_FALTANTES.md](docs/ASSETS_FALTANTES.md).
 
-## Novidades da 2.8
+## Novidades da 2.9
 
 | Área | O que mudou |
 |---|---|
-| **Personagem** | A Sobrevivente, modelada para o jogo: mochila, coldre na coxa e fuzil nas costas. |
-| **Criatura** | Três tamanhos (3, 5 e 7,5 m). Em bando eles se revezam no ataque, cercam, ficam tontos e saltam para longe. |
-| **Noites** | Ciclo de 30 noites, cada uma mais dura. Saem pelos portões depois das 21 h; quem não volta fica preso. |
-| **Desempenho** | Na cidade, em Ultra a 1600 × 900, cerca de 30 FPS parado e 37 correndo. A abertura caiu de 24 para 14 segundos. |
-| **Imagem** | Riscos pretos nas costuras da roupa corrigidos; cartazes sempre por cima das manchas. |
+| **Novo personagem** | O Sobrevivente (homem), modelado para o jogo: boné, camiseta, calça cargo, coldre na perna e mochila de trilha. Dá para alternar entre ele e a Sobrevivente no menu F5. |
+| **Inventário** | Tela nova no Tab, em quadradinhos: cada item ocupa seu tamanho, gira com Espaço e tem peso. O chão perto do jogador usa a mesma grade. |
+| **Aba Personagem** | O personagem ao vivo, com o estado do corpo e cada peça de roupa como um botão. |
+| **Estado do corpo** | Vida, água, comida, energia e temperatura no canto inferior esquerdo; munição no direito. |
+| **Itens** | Machadinha, faca, corda, fita, isqueiro, fósforo, bússola, lanterna, pano e comprimidos. |
+
+---
+
+## O sobrevivente (homem)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/v29_homem_frente.jpg" alt="De dia, com o AK"><br><sub>De dia, com o AK</sub></td>
+<td width="50%"><img src="docs/img/v29_homem_perto.jpg" alt="De perto"><br><sub>De perto</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/v29_homem_costas.jpg" alt="Mochila e fuzil nas costas"><br><sub>Mochila e fuzil nas costas</sub></td>
+<td width="50%"><img src="docs/img/v29_homem_revolver.jpg" alt="Revólver com uma mão"><br><sub>Revólver com uma mão</sub></td>
+</tr>
+</table>
+
+---
+
+## O inventário
+
+<img src="docs/img/v29_inventario.jpg" alt="Tela do inventário, com o chão à esquerda, o personagem no meio e os recipientes à direita" width="100%">
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/v29_girando.jpg" alt="Espaço gira o item na mão"><br><sub>Espaço gira o item na mão</sub></td>
+<td width="50%"><img src="docs/img/v29_mapa.jpg" alt="Aba do mapa"><br><sub>Aba do mapa</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/v29_personagem_homem.jpg" alt="Aba Personagem, com o homem"><br><sub>Aba Personagem, com o homem</sub></td>
+<td width="50%"><img src="docs/img/v29_personagem_mulher.jpg" alt="Aba Personagem, com a Sobrevivente"><br><sub>Aba Personagem, com a Sobrevivente</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/v29_mochila.jpg" alt="Clicar em uma peça aproxima a câmera"><br><sub>Clicar em uma peça aproxima a câmera</sub></td>
+<td width="50%"><img src="docs/img/v29_jogo.jpg" alt="Estado à esquerda, munição à direita"><br><sub>Estado à esquerda, munição à direita</sub></td>
+</tr>
+</table>
+
+Botão direito pega do chão ou joga fora. Dois cliques usam o item ou põem a arma na mão. As teclas 4 a 8 são do jogador. Acima de 40 kg ele não corre.
 
 ---
 
@@ -124,7 +162,8 @@ Sai pelos portões à noite, fareja, espreita e sobe em paredes. Tiro abre ferid
 | 2.5.0-beta (26/12/2026) | ramo `v2.5` | Movimento e mãos nas armas refeitos, personagem novo com sombra no chão |
 | 2.6.0-beta (27/12/2026) | ramo `v2.6` | O monstro do ferrão: sai do portão à noite, caça como bicho e perde pedaços no tiro |
 | 2.7.0-beta (27/12/2026) | ramo `v2.7` | Mais sangue, balas traçantes, mira em terceira pessoa, congelar o mundo, criar peças e horda de 15 |
-| **2.8.0-beta** (30/12/2026) | este ramo, `v2.8` | A Sobrevivente, três tamanhos de monstro em bando, ciclo de 30 noites e otimização |
+| 2.8.0-beta (30/12/2026) | ramo `v2.8` | A Sobrevivente, três tamanhos de monstro em bando, ciclo de 30 noites e otimização |
+| **2.9.0-beta** (30/12/2026) | este ramo, `v2.9` | Novo personagem masculino e inventário em quadradinhos |
 
 A 1.0 e a 2.x têm históricos separados. Nada da 1.0 foi alterado.
 
@@ -198,7 +237,10 @@ A partir da 2.2 a prioridade é a imagem, com média de 30 FPS neste computador.
 - Recarregando o AK em 3ª pessoa, a mão esquerda encosta no carregador mas não o envolve. Correndo com o Mosin, o cotovelo ainda dá pequenos saltos.
 - Andando devagar de lado, o pé ainda escorrega.
 - Dirigir ainda não existe.
-- Este repositório não traz a Sobrevivente, o Quantum, as animações nem os tecidos escaneados: o personagem que abre é o vigia, com movimentos livres mais simples. As fotos desta página são da versão completa.
+- Criação, Baú e Tarefas ainda são abas vazias. Trocar de roupa pelo inventário ainda não existe, e várias ferramentas ainda não têm uso.
+- A temperatura do corpo muda com a noite e a chuva, mas ainda não causa dano.
+- No homem, o punho direito dobra um pouco demais segurando o AK, e a barba fica pontilhada bem de perto.
+- Este repositório não traz a Sobrevivente, o Sobrevivente (homem), o Quantum, as animações nem os tecidos escaneados: o personagem que abre é o vigia, com movimentos livres mais simples. As fotos desta página são da versão completa.
 - O combate em bando ainda está em ajuste: os monstros morrem rápido com o AK, e mordida, pontos fracos e os tamanhos de 5 e 7,5 m ainda não passaram por teste completo.
 - A escalada falha em parte das construções.
 - Moscas e poeira dentro das casas quase não se notam; estrelas fracas.
@@ -210,7 +252,7 @@ A partir da 2.2 a prioridade é a imagem, com média de 30 FPS neste computador.
 ## Como rodar
 
 ```bash
-git clone --single-branch --branch v2.8 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
+git clone --single-branch --branch v2.9 https://github.com/SRNOFACEXXXX/DAYONE-Survival-Godot.git
 ```
 
 1. Instale o **Godot 4.7.1**.
@@ -226,6 +268,9 @@ git clone --single-branch --branch v2.8 https://github.com/SRNOFACEXXXX/DAYONE-S
 | 1 / 2 / 3 | Mosin / AK / revólver |
 | Mouse | olhar, atirar, mirar |
 | F | lanterna |
+| Tab / M | inventário / mapa |
+| 4 a 8 | acesso rápido (você escolhe os itens) |
+| Espaço, botão direito, dois cliques (no inventário) | girar / pegar ou largar / usar |
 | V / B | trocar de câmera / trocar as peças de roupa |
 | F1 / F2 / F3 | administrador / opções / voo livre |
 | F4 / F5 | congelar o mundo / criar itens, objetos e monstros |

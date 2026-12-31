@@ -3,6 +3,7 @@ extends Node
 var m
 func key(k:Key,d:bool): var e:=InputEventKey.new(); e.physical_keycode=k; e.keycode=k; e.pressed=d; Input.parse_input_event(e)
 func mb(b:int,d:bool): var e:=InputEventMouseButton.new(); e.button_index=b; e.pressed=d; e.position=get_viewport().get_mouse_position(); e.global_position=e.position; Input.parse_input_event(e)
+func esc_ui()->float: return m.hud.tela.s*get_window().size.x/m.hud.tela.size.x # folha da tela → ponto da janela
 func rato(p:Vector2,r:Vector2): var e:=InputEventMouseMotion.new(); e.position=p; e.global_position=p; e.relative=r; Input.parse_input_event(e)
 func mbp(p:Vector2,d:bool): var e:=InputEventMouseButton.new(); e.button_index=1; e.pressed=d; e.position=p; e.global_position=p; Input.parse_input_event(e)
 func _ready(): # a janela de teste não recebe o mouse nem o teclado de quem está usando o computador
@@ -27,6 +28,7 @@ func run():
 			"semhud": G.hud.get_parent().visible=false
 			"cam": await camera_(a)
 			"gesto": G.bando.todos[0].faz(a[1])
+			"prende": prende(float(a[1])) # segura o bicho 0 a tantos metros do jogador, para a foto
 			"tiro":
 				mb(1,true)
 				for i_ in (int(a[2]) if a.size()>2 else 1): await get_tree().process_frame
@@ -34,6 +36,15 @@ func run():
 			"tecla": var k:=OS.find_keycode_from_string(a[1]); key(k,true); await wait(float(a[2]) if a.size()>2 else .1); key(k,false)
 			"segura": key(OS.find_keycode_from_string(a[1]),true)
 			"solta": key(OS.find_keycode_from_string(a[1]),false)
+			"uim": rato(Vector2(float(a[1]),float(a[2]))*esc_ui(),Vector2.ONE); await wait(.15); # mouse na folha da tela do inventário
+			"uic": var q_:Vector2=Vector2(float(a[1]),float(a[2]))*esc_ui(); rato(q_,Vector2.ONE); await wait(.05); for d_ in [true,false]: var e_:=InputEventMouseButton.new(); e_.button_index=int(a[3]) if a.size()>3 else 1; e_.pressed=d_; e_.position=q_; e_.global_position=q_; Input.parse_input_event(e_); await wait(.05)
+			"uid": # arrasta; quinto valor: 1 gira no caminho, 2 para no meio e fotografa
+				var k_:float=esc_ui(); var a_:=Vector2(float(a[1]),float(a[2]))*k_; var b_:=Vector2(float(a[3]),float(a[4]))*k_; var md:=int(a[5]) if a.size()>5 else 0; rato(a_,Vector2.ONE); await wait(.05); mbp(a_,true); await wait(.05)
+				for i_ in 6: var e_:=InputEventMouseMotion.new(); e_.position=a_.lerp(b_,(i_+1)/6.); e_.global_position=e_.position; e_.relative=Vector2.ONE; e_.button_mask=1; Input.parse_input_event(e_); await wait(.03)
+				if md&1: key(KEY_SPACE,true); await wait(.05); key(KEY_SPACE,false); await wait(.05)
+				if md&2: await wait(.2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://").path_join("../shots/arrasta.png"))
+				mbp(b_,false); await wait(.1)
+			"bolsa": var bz:=Bolsa.new(); bz.le(JSON.parse_string(JSON.stringify(p.bolsa.L))); print("SALVA E LÊ IGUAL ",str(bz.L)==str(p.bolsa.L)); print("BOLSA ",p.bolsa.L.map(func(q): return "%s×%d@%d:%d,%d%s"%[q.k,q.n,q.c,q.x,q.y,"r" if q.r else ""])," CHAO ",G.items.filter(func(i): return i.k!="").map(func(i): return [i.k,i.n])," INV ",p.inv," ARMAS ",p.guns)
 			"clique": mb(1,true); await wait(float(a[1])); mb(1,false)
 			"mira": mb(2,a[1]=="1"); await wait(.35)
 			"clica","arrasta": # clica x y | arrasta x y x2 — mouse de verdade, em pixels da tela de 1600x900
@@ -147,7 +158,7 @@ func run():
 			"denso": await denso(a[1],float(a[2])) # todos os quadros do trecho, com medida das pernas (tools/denso.sh)
 			"folha": await folha(a[1],int(a[2]),float(a[3]))
 			"balas": p.guns[p.cur]=int(a[1])
-			"punho": print("PUNHO %s %s d %.0f e %.0f"%[p.corpo.quem,p.cur,p.corpo.punho_ang("r"),p.corpo.punho_ang("l")]," antebraço na arma d ",p.corpo.ante("r")," e ",p.corpo.ante("l"))
+			"punho": print("PUNHO %s %s d %.0f e %.0f"%[p.corpo.quem,p.cur,p.corpo.punho_ang("r"),p.corpo.punho_ang("l")]," cotovelo d %.0f"%rad_to_deg((p.corpo.gb("lowerarm_r").origin-p.corpo.gb("upperarm_r").origin).angle_to(p.corpo.gb("hand_r").origin-p.corpo.gb("lowerarm_r").origin))," torção ombro d %.0f e %.0f, antebraço d %.0f e %.0f, giro %.2f"%[rad_to_deg(p.corpo.tor_o.get("r",0.)),rad_to_deg(p.corpo.tor_o.get("l",0.)),rad_to_deg(p.corpo.torc.r),rad_to_deg(p.corpo.torc.l),p.corpo.giro_c.r]," antebraço na arma d ",p.corpo.ante("r")," e ",p.corpo.ante("l"))
 			"pe": await pe(a[1],float(a[2]))
 			"ocl": await ocl(int(a[1]))
 			"pernas": await pernas(a[1],float(a[2]))
@@ -187,6 +198,7 @@ func run():
 			"mata": p.ult_dano=float(a[1]); p.hp=0.; p.die()
 			"olho": print("MODO %s clipe %s hs %.2f pos %s chao %s ar %d trans %.2f inc %.2f capa %s olha %s folego %.0f"%[p.mv.modo,p.corpo.mov_n,p.hs,p.global_position.snapped(Vector3.ONE*.01),p.is_on_floor(),p.ar,p.trans,p.mv.inc,p.mv.capa,p.mv.olha.snapped(Vector2.ONE*.01),p.folego])
 			"rato": var r0:=Vector2(float(a[1]),float(a[2])); var tr0:=float(a[3]); var dn:=0.; while dn<1.: var pa:=minf(get_process_delta_time()/tr0,1.-dn); dn+=pa; rato(get_viewport().get_mouse_position(),r0*pa); await get_tree().process_frame
+			"somec": var kk:="_".join(a.slice(1)); if p.corpo.pc.has(kk): (p.corpo.pc[kk] as MeshInstance3D).mesh=ArrayMesh.new() # some só uma peça do personagem: somec ho_camisa
 			"some": # some mob | some c- (tudo menos: ver nome) — esconde peças pelo começo do nome, para saber quanto custam
 				for no in m.w.get_children():
 					if no.has_meta("n") and str(no.get_meta("n")).begins_with(a[1].replace("-","_")): no.visible=false
@@ -565,3 +577,7 @@ func camera_(a): # cam direita altura frente alvo_dir alvo_alt alvo_frente fov: 
 	cam_f.global_position=o+B*Vector3(float(a[1]),float(a[2]),-float(a[3])); cam_f.look_at(o+B*Vector3(float(a[4]),float(a[5]),-float(a[6]))); cam_f.make_current()
 	for c_ in p.cam.get_children():
 		if c_ is MeshInstance3D: c_.reparent(cam_f,false)
+
+func prende(d:float):
+	var p:Player=G.player; var mo:Monstro=G.bando.todos[0]; var q:=p.global_position+Vector3(-sin(p.yaw),0,-cos(p.yaw))*d; q.y=G.world.floor_y(Vector3(q.x,G.world.h(q.x,q.z),q.z))
+	get_tree().process_frame.connect(func(): if is_instance_valid(mo): mo.p=q)

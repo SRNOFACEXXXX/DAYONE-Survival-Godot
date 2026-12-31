@@ -3,6 +3,7 @@ class_name Corpo extends Node3D
 # Cada personagem: malha + capturas próprias (tools/bl_pers.py, bl_q_anim.py), peças->textura, o que some em primeira pessoa e o que é recortado perto da câmera
 const PERS:={
 "sobrevivente":{"nome":"Sobrevivente","desc":"Sobrevivente da muralha: jaqueta gasta, camisa xadrez, bandana, mochila e joelheiras. Modelo próprio, esculpido no estúdio","partes":{"su_cabeca":"su_cabeca","su_colo":"su_cabeca","su_olho":"su_olho","su_jaquetaE":"su_jaquetaE","su_jaquetaD":"su_jaquetaD","su_troncoE":"su_jaquetaE","su_troncoD":"su_jaquetaD","su_calcaD":"su_calcaD","su_calcaE":"su_calcaE","su_regata":"su_regata","su_camisa":"su_camisa","su_capuz":"su_capuz","su_lenco":"su_lenco","su_mochila":"su_mochila","su_botaD":"su_botaD","su_botaE":"su_botaE","su_joelheiras":"su_joelheiras","su_coldre":"su_coldre","su_faca":"su_faca","su_bracoD":"su_bracoD","su_bracoE":"su_bracoE","su_luvaD":"su_luvaD","su_luvaE":"su_luvaE","su_bracadeira":"su_bracadeira","su_rolo":"su_rolo","su_cantil":"su_cantil","su_alca":"su_alca","su_metal":"su_metal","su_pano":"su_pano","su_pano_gola":"su_pano","su_cinta":"su_cinta","su_couro":"su_couro","su_cabelo":"su_cabelo","su_cabelo_a":"su_cabelo","su_cabelo_b":"su_cabelo","su_medida_t":"","su_medida_c":"","su_medida_s":""},"some":["su_cabeca","su_olho","su_cabelo","su_cabelo_a","su_cabelo_b","su_lenco","su_capuz","su_pano_gola"],"tronco":["su_troncoE","su_troncoD","su_camisa","su_regata","su_colo","su_alca","su_pano","su_metal","su_mochila","su_rolo","su_cantil","su_cinta","su_couro","su_calcaE","su_calcaD"],"corta":["su_jaquetaE","su_jaquetaD","su_troncoE","su_troncoD","su_camisa","su_regata","su_colo","su_alca","su_pano","su_metal"],"folha":["su_pano","su_pano_gola","su_alca","su_cinta","su_couro","su_cabelo","su_cabelo_a","su_cabelo_b"],"rigida":{"su_cabelo":"head","su_cabelo_a":"head","su_cabelo_b":"head","su_olho":"head","su_pano_gola":"head","su_mochila":"spine_03","su_rolo":"spine_03","su_cantil":"spine_03","su_coldre":"thigh_r"},"sombra":["su_medida_s"],"medida":["su_medida_t","su_medida_c"],"fita":["su_medida_t"]},
+"homem":{"nome":"Sobrevivente (homem)","desc":"Veterano da muralha: boné, camiseta, calça cargo, coldre na perna e mochila de trilha. Modelo próprio, esculpido no estúdio","partes":{"ho_cabeca":"ho_cabeca","ho_olho":"ho_olho","ho_camisa":"ho_camisa","ho_mangaD":"ho_mangaD","ho_mangaE":"ho_mangaE","ho_calcaD":"ho_calcaD","ho_calcaE":"ho_calcaE","ho_botaD":"ho_botaD","ho_botaE":"ho_botaE","ho_bracoD":"ho_bracoD","ho_bracoE":"ho_bracoE","ho_luvaD":"ho_luvaD","ho_luvaE":"ho_luvaE","ho_bolsasD":"ho_bolsasD","ho_bolsasE":"ho_bolsasE","ho_coldre":"ho_coldre","ho_coronha":"ho_coronha","ho_mochila":"ho_mochila","ho_garrafa":"ho_garrafa","ho_bone":"ho_bone","ho_fita":"ho_fita","ho_liso":"ho_liso","ho_metal":"ho_metal","ho_cabelo":"ho_cabelo","ho_cabelo_a":"ho_cabelo","ho_cabelo_b":"ho_cabelo","ho_medida_t":"","ho_medida_c":"","ho_medida_s":""},"some":["ho_cabeca","ho_olho","ho_cabelo","ho_cabelo_a","ho_cabelo_b","ho_bone"],"tronco":["ho_camisa","ho_fita","ho_liso","ho_metal","ho_mochila","ho_garrafa","ho_bolsasD","ho_bolsasE","ho_calcaD","ho_calcaE"],"corta":["ho_camisa","ho_fita","ho_liso","ho_metal"],"folha":["ho_fita","ho_liso","ho_cabelo","ho_cabelo_a","ho_cabelo_b"],"rigida":{"ho_cabelo":"head","ho_cabelo_a":"head","ho_cabelo_b":"head","ho_olho":"head","ho_bone":"head","ho_mochila":"spine_03","ho_garrafa":"spine_03","ho_coldre":"thigh_r","ho_coronha":"thigh_r"},"sombra":["ho_medida_s"],"medida":["ho_medida_t","ho_medida_c"],"fita":["ho_medida_t"]},
 "vigia":{"nome":"Vigia","desc":"Sobrevivente da muralha: rosto coberto, jaqueta gasta, colete remendado e botas de couro","partes":{"vig_bone":"vig_bone","vig_rosto":"vig_rosto","vig_olho":"vig_olho","vig_jaqueta":"vig_jaqueta","vig_calca":"vig_calca","vig_bota":"vig_bota","vig_colete":"vig_colete","vig_luva":"vig_luva","vig_touca":"vig_touca","vig_joelho":"vig_joelho","vig_bolsa":"vig_bolsa","vig_cinto":"vig_cinto","vig_pochete":"vig_pochete"},"some":["vig_bone","vig_rosto","vig_olho","vig_touca"],"corta":["vig_jaqueta","vig_colete","vig_bolsa"],"folha":[]},
 "elias":{"nome":"Elias","desc":"Vigia da serra: casaco de lã grossa, polainas de lona, gorro e barba por fazer","partes":{"eli_casaco":"eli_casaco","eli_cinto":"eli_cinto","eli_calca":"eli_calca","eli_bota":"eli_bota","eli_mao":"eli_mao","eli_cabeca":"eli_cabeca","eli_peito":"eli_peito","eli_cilio":"eli_cilio","eli_olho":"eli_olho","eli_gorro":"eli_gorro"},"some":["eli_cabeca","eli_peito","eli_cilio","eli_olho","eli_gorro"],"corta":["eli_casaco"],"folha":["eli_cilio"]},
 "quantum":{"nome":"Quantum","desc":"Quantum Modular Character (Fab): camisa jeans de manga dobrada, colete, boné e calça tática","partes":{"corpo":"q_corpo","cabeca":"q_cabeca","camisa":"q_camisa","calca":"q_calca","placa":"q_placa","equip":"q_equip","olho":"q_olho","cilio":"q_cilio","bone_":"q_bone_"},"some":["cabeca","olho","cilio","bone_"],"corta":["camisa","calca","placa","equip"],"folha":["cilio"]},
@@ -10,7 +11,7 @@ const PERS:={
 "jaqueta":{"nome":"Tomé","desc":"Caminhoneiro parado na estrada: jaqueta de couro gasta, jeans e coturno","partes":{"jaq_cabeca":"jaq_cabeca","jaq_jaqueta":"jaq_jaqueta","jaq_camisa":"jaq_camisa","jaq_calca":"jaq_calca","jaq_cinto":"jaq_cinto","jaq_bota":"jaq_bota","jaq_luva":"q_luva"},"some":["jaq_cabeca"],"corta":["jaq_jaqueta","jaq_camisa"],"folha":[]},
 "moca":{"nome":"Lia","desc":"Socorrista: regata, jeans escuro e botas","partes":{"moca_roupa":"moca_roupa","moca_pele":"moca_pele","moca_cabeca":"moca_cabeca","moca_cabelo":"moca_cabelo","moca_cilio":"moca_cilio"},"some":["moca_cabeca","moca_cabelo","moca_cilio"],"corta":["moca_roupa","moca_pele"],"folha":["moca_cabelo","moca_cilio"]},
 "fazendeiro":{"nome":"Seu Abel","desc":"Fazendeiro do vale: chapéu de palha, camisa azul e calça remendada","partes":{"faz_pele":"faz_pele","faz_cabeca":"faz_pele","faz_olho":"faz_olho","faz_bigode":"faz_bigode","faz_chapeu":"faz_chapeu","faz_sapato":"faz_sapato","faz_camisa":"faz_camisa","faz_calca":"faz_calca"},"some":["faz_cabeca","faz_olho","faz_bigode","faz_chapeu"],"corta":["faz_camisa","faz_pele"],"folha":["faz_bigode"]}}
-const ORDEM:=["sobrevivente","quantum","vigia"] # a Sobrevivente é a principal (pedido do dono, 30/12/2026)
+const ORDEM:=["sobrevivente","homem","quantum","vigia"] # a Sobrevivente é a principal (pedido do dono, 30/12/2026)
 const EXTRA:=["mochila","alca","colete"]
 const LONGE:=1.5; var inteira:=false; var quem:="sobrevivente"; var P_:Dictionary; var raiz:Node3D
 var J:Dictionary # duração/velocidade de cada captura (tools/bl_q_anim.py)
@@ -30,7 +31,7 @@ var als:Als; var banco:Clipes; var OMB:=float(G.args.get('omb','0')); var OMB2:=
 func _init(): name="Corpo"
 static func tem_pers(n:String)->bool: return PERS.has(n) and ResourceLoader.exists("res://a/char/%s.glb"%PERS[n].get("glb",n))
 func montar(n_:=""):
-	if n_=="": n_=String(G.args.get("pers",ORDEM[0]))
+	if n_=="": n_=String(G.cfg.get("pers",ORDEM[0])); if not PERS.has(n_): n_=ORDEM[0] # a escolha do menu; pers= na linha de comando entra em G.cfg
 	quem=n_
 	if not tem_pers(n_): # cópia pública vem sem parte dos modelos: usa o primeiro que existir
 		quem="quantum"
@@ -54,8 +55,9 @@ func montar(n_:=""):
 	for n in pc:
 		var b:MeshInstance3D=pc[n].get_node_or_null(n+"__b")
 		if b: b.material_override=pc[n].get_surface_override_material(0); b.cast_shadow=0; b.extra_cull_margin=.12; pc[n].visibility_range_end=LONGE; b.visibility_range_begin=LONGE; b.skin=pc[n].skin; b.skeleton=b.get_path_to(sk) if pc[n].skin else NodePath()
-	if pc.has("su_cabelo") and pc.has("su_cabelo_a"): for n in ["su_cabelo_a","su_cabelo_b"]: pc[n].queue_free(); pc.erase(n)
-	if pc.has("su_cabelo_b"): pc["su_cabelo_a"].visibility_range_end=1.15; pc["su_cabelo_b"].visibility_range_begin=1.15
+	for h in ["su_cabelo","ho_cabelo"]: # o cabelo inteiro só quando não há os dois níveis
+		if pc.has(h) and pc.has(h+"_a"): for n in [h+"_a",h+"_b"]: pc[n].queue_free(); pc.erase(n)
+		if pc.has(h+"_b"): pc[h+"_a"].visibility_range_end=1.15; pc[h+"_b"].visibility_range_begin=1.15
 	if P_.has("rigida"): for n in pc: pc[n].extra_cull_margin=.12 # o que está fora da tela não gasta placa (pelos olhos, mochila e botas somem da conta)
 	for n in ap.get_animation_list(): if n!="levanta": ap.get_animation(n).loop_mode=Animation.LOOP_LINEAR
 	for n in ["levanta","deita","pulo","pulo_corre","salta"]: if ap.has_animation(n): ap.get_animation(n).loop_mode=Animation.LOOP_NONE
@@ -305,7 +307,8 @@ static func faz_coldre(tira:bool)->ArrayMesh: # coldre de couro no feitio do rev
 	st.generate_normals(); st.generate_tangents(); coldre_m[tira]=st.commit(); return coldre_m[tira]
 func poe_coldre():
 	if coldre==null: coldre=MeshInstance3D.new(); coldre.mesh=faz_coldre(quem!="quantum"); coldre.set_surface_override_material(0,G.mat("bandoleira","pele")); coldre.cast_shadow=0; coldre.extra_cull_margin=2.; coldre.top_level=true; add_child(coldre)
-	coldre.visible=not pc.has("su_coldre") and visto and (costas.has("revolver") or arma_n=="revolver"); if coldre.visible: coldre.global_transform=guardada("revolver")
+	coldre.visible=not pc.has("su_coldre") and not pc.has("ho_coldre") and visto and (costas.has("revolver") or arma_n=="revolver"); if coldre.visible: coldre.global_transform=guardada("revolver")
+	if pc.has("ho_coronha"): pc.ho_coronha.visible=not (costas.has("revolver") or arma_n=="revolver") # a arma de verdade ocupa o coldre
 func mede_perfil(I:Transform3D,larg:float)->Dictionary: # contorno do tronco vestido (colete e bolsos juntos): raio por altura e direção
 	var P:=[]; var z0:=9.; var z1:=-9.
 	for n in P_.get("fita",pc.keys()):
@@ -388,6 +391,8 @@ func fita(I:Transform3D,larg:float,baixo:float)->ArrayMesh: # tira de couro esti
 	W[Mesh.ARRAY_VERTEX]=vs; W[Mesh.ARRAY_NORMAL]=ns; W[Mesh.ARRAY_TANGENT]=ta; W[Mesh.ARRAY_TEX_UV]=uv; W[Mesh.ARRAY_BONES]=bo; W[Mesh.ARRAY_WEIGHTS]=we; W[Mesh.ARRAY_INDEX]=ix_
 	var am:=ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,W,[],{},Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if nb==8 else 0); return am
 func guardada(n:String)->Transform3D:
+	if n=="revolver" and pc.has("ho_coldre"): # coldre dele: eixo da cavidade medido por h_eixo.mjs
+		var Bh:=mira_b(Vector3(.012,-.17,-.003),Vector3(0,0,1.)); var Xh:Transform3D=pc.ho_coldre.global_transform.orthonormalized(); return Xh*Transform3D(Bh,Vector3(-.2247,.676,-.0155)-Bh*Vector3(0,.075,-.180))
 	if n=="revolver" and pc.has("su_coldre"): # a Sobrevivente já tem coldre esculpido na coxa: cano dentro dele, tambor na boca
 		var B:=mira_b(Vector3(-.008,-.17,-.021),Vector3(0,0,1.)); var X:Transform3D=pc.su_coldre.global_transform.orthonormalized(); return X*Transform3D(B,Vector3(-.216,.652,-.056)-B*Vector3(0,.075,-.180))
 	if n=="revolver": var Q:=mundo("pelvis").orthonormalized()*rel_q; return Transform3D(Q.basis*mira_b(Vector3(.06,-1.,-.10),Vector3(0,.1,-1.)),Q*Vector3(float(aj.cint)+.014,.075,.085)) # coronha para trás, como num coldre
@@ -647,11 +652,12 @@ func pes(dt:float): # pés acompanham degrau e ladeira
 		var n:Vector3=(inv.basis*(N[s] as Vector3)).normalized(); perna(s,F[s]+up*(pe_o[s]+dif*no_chao)*es+inv.basis*(O[s] as Vector3),Quaternion.IDENTITY.slerp(Quaternion(up,n),.75*no_chao))
 	sola()
 
+var recar:=0. # recarregando o revólver: a arma vem para o peito e o braço dobra
 var pr_q:=0.; var mi_q:=0.; var corre_a:=0. # pedidos do jogador: arma pronta, mirando, correndo com ela no peito
 func tronco_(): # depois de passo(): coluna, cabeça e, com o ALS, os braços na pose da arma
 	var dtt:=minf(get_process_delta_time(),.05)
 	if als:
-		als.pr=move_toward(als.pr,pr_q,dtt*3.6); als.mi=mi_q; var q_:=1. if arma and mov_n=="" and bru<.3 and saque<.5 else 0.; als.ov=move_toward(als.ov,q_*(1.-pw.esp*.5),dtt*4.); if arma: als.ov_n=arma_n
+		als.pr=move_toward(als.pr,pr_q,dtt*3.6); als.mi=mi_q*(1.-recar); var q_:=1. if arma and mov_n=="" and bru<.3 and saque<.5 else 0.; als.ov=move_toward(als.ov,q_*(1.-pw.esp*.5),dtt*4.); if arma: als.ov_n=arma_n
 	if saque>0. and arma: var g_:=sin(saque*PI); tronco-=.30*g_; pende+=.10*g_ # o ombro abre para a mão passar
 	var inv:=sk.global_transform.affine_inverse(); var cb:=inv.basis.orthonormalized(); var dir:=(cb*global_basis.x).normalized(); var up:=(cb*Vector3.UP).normalized()
 	var fr:=up.cross(dir).normalized()
@@ -683,6 +689,10 @@ func pose(): # braços na arma, depois de corpo.alvo decidido
 			var dt_:=minf(get_process_delta_time(),.05); var pe:=maxf(folga.r,folga.l if solta_e<.5 and mix_e<.5 and junto<.5 else -.2)+.006; pe=pe if pe>.0 else minf(pe+.012,0.); empurra=clampf(empurra+clampf(pe*5.*dt_,-.12*dt_,.6*dt_),0.,.20) if saque<.02 and ik>.9 and bru<.3 else move_toward(empurra,0.,dt_*.5)
 			alvo.origin-=global_basis.z.normalized()*empurra
 		if puxa>.001: alvo.origin+=(tronco_b().origin-alvo.origin).normalized()*puxa*(1. if visto else .0)
+		if visto and als and arma_n=="revolver" and als.mi>.001 and saque<=.0 and bru<.5: # mirando com uma mão só: braço esticado na linha do ombro, sem V no cotovelo
+			var om:=mundo("upperarm_r").origin; var fm_:=-alvo.basis.z.normalized(); var pu:=alvo*(peg(arma_n,"d") as Transform3D).origin-fm_*.085; pu=pu.lerp(alvo*pul_r,smoothstep(.5,1.,als.mi) if quem=="homem" and pul_r!=Vector3.ZERO else 0.); var v_:=pu-om; var pf:=v_-fm_*v_.dot(fm_); var la:=global_basis.x.normalized(); pf-=la*pf.dot(la)*.72
+			if quem=="homem" and als.mi>.9: mais=clampf(mais+(.9965-est_l)*4.*minf(get_process_delta_time(),.05),-.03,.12)
+			var br:float=(len_.r.x+len_.r.y)/inv.basis.get_scale().x*(.9975 if quem=="homem" else .972); pf=pf.limit_length(br*.42); alvo.origin+=(om+pf+fm_*sqrt(br*br-pf.length_squared())+fm_*mais-pu)*smoothstep(0.,1.,als.mi)*(1.-recar)
 		if saque>0.: alvo=trajeto(alvo,arma_n,saque); ik=minf(ik,saque_k)
 		arma.global_transform=alvo
 		if ik>.001:
@@ -742,6 +752,9 @@ func custo_b(dn:Vector3,x:float,hh:float,pole:Vector3,w:float,d:Vector3,F0:Basis
 	if visto and bru>=.5: var hc:=(tch*(om_a+e)).y-.060; cu+=hc*hc*(45. if hc>0. else 900.) # deitado, o cotovelo apoia no chão
 	if visto and bru<.5: var z2:=maxf(fura(tvt*(om_a+e*.74),.050),0.); cu+=z2*z2*4500.
 	return cu
+var est_l:=1.; var mais:=0. # quanto o braço direito está esticado (1 = reto) e o avanço que falta para ele ficar reto
+var pul_r:=Vector3.ZERO # punho direito visto da arma, medido no quadro anterior
+var rola:=-1.7 # giro do cotovelo com o braço esticado
 var torc:={"l":0.,"r":0.} # torção do punho pedida à mão (rad), para os testes
 var via:=1. # 0: mão na frente do ombro; 1: mão na arma
 const BR:=["clavicle_","upperarm_","lowerarm_","lowerarm_twist_01_","lowerarm_twist_02_","hand_"]
@@ -785,13 +798,13 @@ func braco_(s:String,pal:Transform3D,alt,mx:float,k:float,inv:Transform3D):
 		var fm:=(R*(hr.origin-(rest["lowerarm_"+s] as Transform3D).origin).normalized()).normalized(); var exc:=suave("exc"+s,clampf(fm.angle_to(fa)-lerpf(.90,.50,mx),0.,lerpf(.62,1.2,mx)),lerpf(5.,9.,mx),dt); var ei:=fm.cross(fa)
 		if exc>.001 and ei.length()>.05: R=Basis(ei.normalized(),exc*lerpf(.75,1.,mx))*R; hb=R*hr.basis; hp=g.origin-R*(qs.x*.078+qs.z*.022)
 	var cur_h:=gb("hand_"+s); if k<.999: hp=cur_h.origin.lerp(hp,k)+inv.basis.orthonormalized()*(-global_basis.z.normalized())*desv*inv.basis.get_scale().x; hb=Basis(cur_h.basis.get_rotation_quaternion().slerp(hb.get_rotation_quaternion(),k))
-	var a:=gb("upperarm_"+s).origin; var L:Vector2=len_[s]; var d:=hp-a; var l:=d.length(); var alc:=(L.x+L.y)*.995
+	var a:=gb("upperarm_"+s).origin; var L:Vector2=len_[s]; var d:=hp-a; var l:=d.length(); var alc:=(L.x+L.y)*(.995 if quem!="homem" else .999); if s=="r" and arma_n=="revolver": pul_r=alvo.affine_inverse()*(sk.global_transform*hp)
 	var ergue:=smoothstep(.0,.9,d.normalized().dot((tvt.basis.inverse()*Vector3.UP).normalized()))*.42 if s=="r" and visto else 0.
 	if ergue>.002: var cl:=gb("clavicle_"+s); var dc:=(a-cl.origin).normalized(); var ei_:=dc.cross((tvt.basis.inverse()*Vector3.UP).normalized()); if ei_.length()>.01: gira("clavicle_"+s,Quaternion(ei_.normalized(),ergue)); a=gb("upperarm_"+s).origin; d=hp-a; l=d.length()
 	var falta:=0.
-	var cl:=gb("clavicle_"+s); var dc:=a-cl.origin; var ucl:=(tvt.basis.inverse()*Vector3.UP).normalized(); var dh:=d-ucl*minf(d.dot(ucl),0.); var ei_:=dc.normalized().cross(dh.normalized()); var cg:=suave("cl"+s,clampf((l-alc*.95)/maxf(dc.length()*ei_.length(),.05),0.,.33),7.,dt)
+	var cl:=gb("clavicle_"+s); var dc:=a-cl.origin; var ucl:=(tvt.basis.inverse()*Vector3.UP).normalized(); var dh:=d-ucl*minf(d.dot(ucl),0.); var ei_:=dc.normalized().cross(dh.normalized()); var cg:=suave("cl"+s,clampf((l-alc*(.95 if quem!="homem" or s=="l" or arma_n!="revolver" or not als else lerpf(.95,1.,als.mi)))/maxf(dc.length()*ei_.length(),.05),0.,.33),7.,dt)
 	if cg>.002 and ei_.length()>.05: gira("clavicle_"+s,Quaternion(ei_.normalized(),cg)); a=gb("upperarm_"+s).origin; d=hp-a; l=d.length() # braço curto: a clavícula gira para a frente (até uns 19 graus) e nunca para baixo; o ombro não sai do lugar
-	falta=maxf(l-alc,0.); l=minf(l,alc)
+	falta=maxf(l-alc,0.); l=minf(l,alc); if s=="r": est_l=l/(L.x+L.y)
 	if s=="l": desliza=clampf(desliza+(minf(falta*7.,.5) if falta>0. else -.05*smoothstep(.96,.90,d.length()/alc))*dt,0.,.12)
 	else: puxa=clampf(puxa+(minf(falta*7.,.5) if falta>0. else -.06*smoothstep(.96,.90,d.length()/alc))*dt,0.,.12)
 	var dn:=d.normalized(); var x:=(L.x*L.x-L.y*L.y+l*l)/(2.*l); var hh:=sqrt(maxf(L.x*L.x-x*x,.0004)); var cb:=inv.basis.orthonormalized(); var lado:=1. if s=="r" else -1.
@@ -799,11 +812,15 @@ func braco_(s:String,pal:Transform3D,alt,mx:float,k:float,inv:Transform3D):
 	if visto and s=="r" and als and als.mi>.01 and arma_n!="revolver" and saque<.02 and bru<.5: pole=pole.normalized().lerp(cb*(global_basis.orthonormalized()*Vector3(1.,.12 if arma_n=="mosin" else 0.,.12)),float(G.args.get("cotov",".95" if arma_n=="mosin" else ".70"))*als.mi) # mirando com arma longa o cotovelo direito abre: punho mais reto
 	if visto and s=="r" and als and als.ov>.02 and arma_n!="revolver" and saque<.02 and bru<.5: pole=pole.normalized().lerp(cb*(global_basis.orthonormalized()*Vector3(.45,-1.,.25)).normalized(),float(G.args.get("cotb",".35" if quem=="quantum" else ".75"))*als.ov*(1.-als.mi)*(1.-corre_a)) # calmo, cotovelo mais baixo: a coronha passa por cima da manga
 	if not visto and s=="r" and saque<.02: pole=pole.lerp(cb*(global_basis.orthonormalized()*Vector3(.10,-.45,1.)),smoothstep(.08,.55,-pitch)) # olhando para baixo o cotovelo vai para trás e sai da frente dos olhos
-	pole=(pole-dn*pole.dot(dn)).normalized()
+	pole=(pole-dn*pole.dot(dn)).normalized();
+	var est:float=als.mi if quem=="homem" and visto and s=="r" and als and arma_n=="revolver" and saque<.02 and bru<.5 else 0. # braço esticado: o cotovelo quase não aparece, então ele roda até dividir a torção entre ombro e antebraço (sem isso o ombro torcia 170 graus e o braço afinava)
+	if est>.3: var to_:=wrapf(float(tor_o.get("r",0.))+1.4,-PI,PI)-1.4; var qr:=.72*(wrapf(to_-float(torc.r)+1.4,-PI,PI)-1.4); rola=clampf(rola-clampf((qr-to_)*7.*dt,-5.*dt,5.*dt),-3.2,.6)
+	if est>.0: pole=pole.rotated(dn,rola*est)
 	om_a=a
 	var u0:Vector3=(rest["lowerarm_"+s].origin-rest["upperarm_"+s].origin).normalized(); var f0:Vector3=(hr.origin-rest["lowerarm_"+s].origin).normalized(); var ax0:=u0.cross(f0).normalized(); var F0:=Basis(f0,ax0,f0.cross(ax0)).inverse(); var hq:=Basis(hb*hr.basis.inverse())
 	var w:float=giro_c[s]; var h_:=.14; var c0:=custo_b(dn,x,hh,pole,w-h_,hp-a,F0,hq,f0,s); var c1:=custo_b(dn,x,hh,pole,w,hp-a,F0,hq,f0,s); var c2:=custo_b(dn,x,hh,pole,w+h_,hp-a,F0,hq,f0,s)
 	var g1:=(c2-c0)/(2.*h_); var g2:=maxf(absf((c2-2.*c1+c0)/(h_*h_)),.6); var lw:=.35 if s=="r" and saque>.02 and arma_n=="revolver" else 1.15; if not visto and s=="r" and saque<.02: lw=lerpf(1.15,.25,smoothstep(.08,.55,-pitch))
+	lw*=1.-est
 	var pw_:=clampf(g1/g2,-.5,.5)*(1.-exp(-6.*dt)); w=clampf(w-clampf(pw_,-2.4*dt,2.4*dt),-lw,lw); giro_c[s]=w
 	pole=pole.rotated(dn,w); var e:=a+dn*x+pole*hh; if visto: var fz_:=fura_braco(e,hp); folga[s]=maxf(maxf(fz_.y,fz_.z),maxf(fz_.w,fz_.x-.004))
 	var u1:=(e-a).normalized(); var f1:=(hp-e).normalized(); var ax1:=u1.cross(f1).normalized(); f_ant[s]=f1

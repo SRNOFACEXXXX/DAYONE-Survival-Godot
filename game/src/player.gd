@@ -9,7 +9,9 @@ var hp:=100.; var food:=82.; var agua:=70.; var bleed:=0.
 var folego:=100.: # tudo que cansa gasta 1/1,3: o fôlego rende 30% a mais
 	set(v): folego=v if v>=folego else folego-(folego-v)/1.3
 var mira_t:=false; var mira_q:=Vector2.ZERO # terceira pessoa: cano tapado por algo e onde a bala bateria na tela
-var inv:={"m762r":35,"m762":90,"m357":24,"agua":1,"lata":1,"faixa":1}; var guns:={"mosin":5,"ak":30,"revolver":6}; var cur:=""; var dead:=false; var busy:=0.; var cool:=0.
+var inv:={"m762r":35,"m762":90,"m357":24,"agua":1,"lata":1,"faixa":1}; var bolsa:=Bolsa.new(); var temp:=36.6 # corpo, em graus
+const KIT:={"lata":2,"racao":1,"agua":1,"faixa":2,"pano":2,"comprimido":1,"kit":1,"lanterna":1,"faca":1,"machadinha":1,"corda":1,"fita":1,"isqueiro":1,"fosforo":1,"bussola":1} # o que se carrega ao começar
+var guns:={"mosin":5,"ak":30,"revolver":6}; var cur:=""; var dead:=false; var busy:=0.; var cool:=0.
 var yaw:=0.; var pit:=0.; var third:=false; var ads:=0.; var fl:=false; var cro:=0.; var landv:=0.; var shake:=0.; var flash:=0.; var sup:=0. # sup: abalo de tiro perto
 var cam:Camera3D; var corpo:Corpo; var col:CollisionShape3D; var aim_n:Object=null; var hold:=0.; var snd:Array[AudioStreamPlayer]=[]; var frozen:=false; var kills:=0; var tplay:=0.; var auto_in:=Vector2.ZERO
 var stepd:=0.; var ult:=0; var rfase:=0.; var rmeio:=0; var fase:=0.; var corre_t:=0.; var hs:=0.; var acel:=Vector3.ZERO; var v_ant:=Vector3.ZERO; var incl:=Vector2.ZERO; var byaw:=0.; var cab:=Vector3.ZERO; var fole:AudioStreamPlayer; var cor:AudioStreamPlayer
@@ -53,7 +55,7 @@ func saque()->Vector2: # quanto da arma já foi para as costas e quanto a mão d
 	if feito==0 and cur!="": var t:=clampf(at/maxf(sai_t,.01),0.,1.); return Vector2(ease_(clampf((t-.16)/.62,0.,1.)) if olhos else ease_(t/.66),1.-smoothstep(.66,1.,t))
 	var t:=clampf((at-sai_t)/maxf(adur-sai_t,.01),0.,1.); return Vector2(1.-ease_(pow(clampf((t-.10)/.62,0.,1.),.62)) if olhos else 1.-ease_(pow(clampf((t-.28)/.72,0.,1.),.8)),smoothstep(0.,.32,t))
 static func ease_(x:float)->float: x=clampf(x,0.,1.); return x*x*(3.-2.*x)
-var voo:=false; var quer:=""
+var voo:=false; var quer:=""; var leve:=true # acima de 40 kg não corre
 func ganha(n:String): # menu de administrador: arma na mão, cheia
 	if dead or not GUN.has(n) or not ResourceLoader.exists("res://a/arma/%s.glb"%n): return
 	guns[n]=GUN[n].mag; inv[GUN[n].ammo]=maxi(inv.get(GUN[n].ammo,0),GUN[n].mag*(8 if n!="ak" else 4)); if n==cur: cartucho=false
@@ -103,9 +105,7 @@ func _unhandled_input(e):
 			KEY_2: equip("ak" if cur!="ak" else "")
 			KEY_3: equip("revolver" if cur!="revolver" else "")
 			KEY_H: equip("")
-			KEY_4: use("lata" if inv.get("lata",0) else "racao")
-			KEY_5: use("agua")
-			KEY_6: use("faixa" if bleed>0. or not inv.get("kit",0) else "kit")
+			KEY_4,KEY_5,KEY_6,KEY_7,KEY_8: var a_:String=bolsa.atalho[e.physical_keycode-KEY_4]; if a_!="": use("racao" if a_=="lata" and not inv.get("lata",0) else a_)
 	elif e is InputEventMouseButton and e.pressed and (e.button_index==MOUSE_BUTTON_WHEEL_UP or e.button_index==MOUSE_BUTTON_WHEEL_DOWN):
 		var L:=[""]+ORDEM.filter(func(g): return guns.has(g)); equip(L[posmod(L.find(cur)+(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),L.size())])
 func deita(on:bool):
@@ -122,6 +122,24 @@ func reload():
 func add(i:String,n:int):
 	inv[i]=inv.get(i,0)+n
 	if inv[i]<=0: inv.erase(i)
+	acerta()
+func acerta(): # grade e conta sempre iguais; o que não cabe cai no chão
+	var s:=bolsa.casa(inv); for k in s: larga(k,s[k])
+func larga(k:String,n:int)->Item: # põe no chão, à frente do pé
+	var a:=byaw+randf_range(-.9,.9); var q:=global_position-Vector3(sin(a),0,cos(a))*randf_range(.65,1.05); var h:=ray(Vector3(q.x,global_position.y+1.,q.z),Vector3.DOWN,4.,1); q.y=h.position.y if h else global_position.y
+	if k.begins_with("arma:"): return G.cria.poe_arma(k.substr(5),q,a+1.2,n)
+	get_parent().spawn_item(q,k,n,-1); return G.items[-1]
+func solta_arma(n:String)->Item:
+	if not guns.has(n) or acao!="": return null
+	if cur==n: corpo.pega(""); cur=""; ads=0.
+	if quer==n: quer=""
+	var b:int=guns[n]; guns.erase(n); say("pega",-8); return larga("arma:"+n,b)
+func pega_arma(me:Item): # já tem uma igual: aproveita só as balas
+	var n:=me.k.substr(5)
+	if not guns.has(n): guns[n]=me.n
+	elif me.n>0: add(GUN[n].ammo,me.n)
+	if cur=="" and quer=="": quer=n
+	say("pickup",-9); G.hud.toast(GUN[n].nome); me.remove()
 func use(i:String):
 	if inv.get(i,0)<=0 or dead: G.hud.toast("Sem "+G.ITEMS[i][0].to_lower()); say("ui_nao",-12); return
 	match i:
@@ -134,6 +152,13 @@ func use(i:String):
 		"kit":
 			if hp>=99.: return
 			bleed=0.; hp=minf(hp+60,100)
+		"pano":
+			if bleed<=0.: G.hud.toast("Você não está sangrando"); return
+			bleed=0.
+		"comprimido":
+			if hp>=99.: G.hud.toast("Vida cheia"); return
+			hp=minf(hp+20,100)
+		"lanterna": fl=not fl; say("ui_passa",-14,.7); return
 		_: return
 	say("pega",-8); add(i,-1); G.hud.toast(G.ITEMS[i][0]+" usado")
 func hurt(d:float,from:Vector3):
@@ -206,7 +231,7 @@ func _physics_process(dt:float):
 	iv=mv.quina(dt,iv,Input.is_physical_key_pressed(KEY_Q) and not frozen and mv.modo=="")
 	var esp:=(Input.is_physical_key_pressed(KEY_SPACE) or esp_toque) and not frozen; esp_toque=false; esp_buf=.22 if esp and not esp_ant else maxf(esp_buf-dt,0.); esp_ant=esp
 	var shift:bool=Input.is_physical_key_pressed(KEY_SHIFT) and not frozen; prende=move_toward(prende,1. if shift and ads>.6 and folego>6. else 0.,dt*3.)
-	var run:=shift and iv.length()>.3 and iv.y<.3 and folego>3. and ads<.3 and cro<.4 and acao!="recarga"; var ck:=(Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_C)) and not frozen; iv=iv.limit_length()
+	var run:=shift and iv.length()>.3 and iv.y<.3 and folego>3. and leve and ads<.3 and cro<.4 and acao!="recarga"; var ck:=(Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_C)) and not frozen; iv=iv.limit_length()
 	if not ck and cro>.1 and test_move(global_transform,Vector3.UP*.5): ck=true
 	if quer_bru and bt>=1. and not frozen and (Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_C) or Input.is_physical_key_pressed(KEY_SPACE) or shift): deita(false); salto=.8
 	bt=move_toward(bt,1. if quer_bru else 0.,dt/(1.45 if quer_bru else 1.6)); if bt>0.: ck=ck or quer_bru or bt>.5; run=false
@@ -252,9 +277,11 @@ func _physics_process(dt:float):
 func gasta(dt:float,run:bool): # fome, sede, sangue
 	food=maxf(food-dt*.045,0); agua=maxf(agua-dt*(.10 if run else .06),0)
 	if food<=0. or agua<=0.: hp-=dt*.5
+	var fr_:float=0. if G.world.indoor(global_position+Vector3.UP) else G.night*.8+get_parent().chu*1.1; temp=move_toward(temp,36.6+(.9 if run else 0.)-fr_,dt*.012); leve=bolsa.peso(self)<=Bolsa.KG_MAX
 	if bleed>0.: hp-=bleed*dt*.8
 	elif food>50. and agua>50.: hp=minf(hp+dt*.12,100)
 	if hp<=0.: die()
+var tela_f:=0. # ângulo da lente na tela do inventário
 var filme_y:=.95; var filme:=Vector3.ZERO # câmera de estúdio (ângulo, distância, altura) para filmar os testes
 var salto:=0.; var re:=false; var virando:=false
 var ar:=0; var ar_t:=0.; var ar_v:=3.35; var ar_n:="pulo"; var ar_p:=0.; var inc_t:=0.; var solto:=0.; var pis:=0 # no ar: 1 subindo/caindo, 2 aterrissando
@@ -409,6 +436,7 @@ func _process(dt:float):
 		cam.global_transform=Transform3D(bc,t)
 	else: cam.global_transform=Transform3D(bc,olho)
 	if filme.y>0.: var cp:=fpos+Vector3(sin(filme.x)*filme.y,filme.z,cos(filme.x)*filme.y); cam.global_transform=Transform3D(Basis(),cp).looking_at(fpos+Vector3.UP*filme_y)
+	if tela_f>0.: G.hud.tela.camera(cam,fpos)
 	corpo.mostra(third or filme.y>0.)
 	if not third and filme.y<=0. and deitado<=0. and mv.modo!="nada": # traz o pescoço para logo atrás da câmera
 		var nk:=corpo.mundo("neck_01").origin; var des:=olho+Basis(Vector3.UP,yaw)*Vector3(0,-.175,.125+maxf(-pit-.25,0.)*.17); var dl:=des-nk; corpo.global_position+=Vector3(dl.x,clampf(dl.y,-.30,.30),dl.z)
@@ -433,11 +461,13 @@ func _process(dt:float):
 	else: corpo.visible=true
 	if not third and filme.y<=0. and mv.modo=="rola": corpo.visible=false
 	var fv:float=G.cfg.fov; if arm: fv=lerpf(fv,2.*rad_to_deg(atan(tan(deg_to_rad(fv*.5))/g.zoom)),(G.hud.luneta if g.zoom>2. else smoothstep(0.,1.,ads)))
-	cam.fov=lerpf(fv+corre_t*1.5*(1.-ads),fv-1.5,prende*ads); cam.near=.03
+	cam.fov=lerpf(fv+corre_t*1.5*(1.-ads),fv-1.5,prende*ads); if tela_f>0.: cam.fov=tela_f
+	cam.near=.03
 	flash=maxf(flash-dt*17.,0); if arm: G.fx.fio(corpo.alvo*(g.boca as Vector3),dt)
 	var bo:Vector3=corpo.alvo*(g.boca as Vector3) if arm else cam.global_position; RenderingServer.global_shader_parameter_set("g_mz",Vector4(bo.x,bo.y,bo.z,flash*2.6))
 	var fo:=cam.global_position+b*Vector3(.18,-.16,0) if not third else olho+b*Vector3(.2,-.1,-.4)
 	RenderingServer.global_shader_parameter_set("g_fl_pos",Vector4(fo.x,fo.y,fo.z,1.5 if fl else 0.)); RenderingServer.global_shader_parameter_set("g_fl_dir",-b.z)
+	if tela_f>0. and G.night>.2 and not fl: var ct:=cam.global_position; RenderingServer.global_shader_parameter_set("g_fl_pos",Vector4(ct.x,ct.y,ct.z,.5*G.night)); RenderingServer.global_shader_parameter_set("g_fl_dir",-cam.global_basis.z) # à noite a tela do inventário tem uma luz fraca para se ver
 	cor.volume_db=linear_to_db(clampf((45.-hp)/60.+prende*.12,.0001,.6))
 	confere_mira(); G.world.follow(cam.global_position); interact(dt,olho,-b.z)
 static func pulso(t:float,a:float,b:float,c:float,d:float)->float: return smoothstep(a,b,t)*(1.-smoothstep(c,d,t))
@@ -459,7 +489,7 @@ func arma_fora(b:Basis,ax:Array,ps:float,an:Vector3)->Transform3D: # em terceira
 	var hb:=corpo.mundo("head").origin; var fw:=Basis(Vector3.UP,yaw)*Vector3.FORWARD
 	var olho_:=hb+Vector3.UP*.075+fw*(.09+.02*sin(pit))+Basis(Vector3.UP,yaw)*Vector3(.028+(.0 if cur=="revolver" else mir_x),0,0); var m:Vector3=GUN[cur].mira; var mir:=Transform3D(b.orthonormalized()*Basis.from_euler(ang+an),olho_)*Transform3D(Basis(),Vector3(-m.x,-m.y-.025,-m.z-(.16-mir_z if cur=="mosin" else .07-mir_z if cur=="ak" else .02))+pos)
 	if bt>.5: var kb:=smoothstep(.5,1.,bt); solta=Transform3D(B*Basis.from_euler(Vector3(incb,.10,.12)),N+B*Vector3(.13,-.205,-.36)); solta=solta if kb>=1. else Transform3D(B*Basis(q),N+B*o).interpolate_with(solta,kb)
-	var e:=smoothstep(0.,1.,aponta); return solta.orthonormalized().interpolate_with(mir.orthonormalized(),e)*Transform3D(Basis.from_euler(ax[1]),ax[0])
+	corpo.recar=pulso(at,0.,.40,adur-.45,adur) if acao=="recarga" and cur=="revolver" and corpo.quem=="homem" else 0.; var e:=smoothstep(0.,1.,aponta)*(1.-corpo.recar); return solta.orthonormalized().interpolate_with(mir.orthonormalized(),e)*Transform3D(Basis.from_euler(ax[1]),ax[0])
 func ferro(t:float): # t 0..1: ergue, puxa, empurra, baixa
 	var r:=pulso(t,.0,.18,.80,1.); var x:=pulso(t,.20,.42,.56,.78)*.092; var M:=Vector3(0,0,x); corpo.peca("ferrolho",M); corpo.peca("manivela",M,Vector3(0,0,r*1.25))
 	var R:=Basis(Vector3.BACK,r*1.25); var knob:Vector3=corpo.base["manivela"].origin+M+R*Vector3(.034,-.036,.0); corpo.mao_d=Corpo.palma([knob+Vector3(.022,.012,.012),Vector3(-.50,.12,-.86),Vector3(-.40,.90,.22)])

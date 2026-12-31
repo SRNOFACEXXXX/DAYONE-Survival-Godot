@@ -109,3 +109,19 @@ Reduzidos, reassados ou recortados para o jogo.
 ## Sobrevivente (2.8)
 
 Personagem principal modelada para o projeto no Escultor 3D, com tecidos Quixel Megascans (Fab Standard). Por causa dos tecidos, o modelo e as texturas não vão no repositório público.
+
+## Itens do inventário
+CC-BY 4.0, reduzidos e adaptados:
+- Machadinha e caixa de fósforos: "Hatchet" e "Match Box", plaggy (Fab)
+- Faca: "Tactical Knife", Gerardo Justel (Fab)
+- Bússola: "Compass", Ewan Lejkowski (Fab)
+- Isqueiro: "Vintage Lighter", LR-Scans (Fab)
+- Lanterna: "Tactical Flashlight", crow (Fab)
+- Comprimidos: "Prescription Pill Bottle", 3Dexter (Fab)
+- Kit médico: "IFAK Desert", Barnus Model's (Fab)
+
+Fab Standard, fora do repositório público: cantil (Canteen Metal Worn), corda (Rope Jute Bundled 01) e pano (Folded Towel), Quixel Megascans.
+
+## Sobrevivente homem (2.9)
+
+Modelado para o projeto no Escultor 3D, com tecidos Quixel Megascans (Fab Standard). O modelo e as texturas não vão no repositório público.

@@ -24,7 +24,7 @@ func linhas():
 			0:
 				L=[["t","mochila","Direto na mochila","Desligado, a peça cai no chão, no ponto do centro da tela; E pega"],["h","","Armas"]]; for n in Player.ORDEM: L.append(["c","ca:"+n,Player.GUN[n].nome,"Vem carregada e com munição de reserva"])
 				L.append(["h","","Quantidade de cada clique"]); for n in [1,5,30]: L.append(["c","cn:%d"%n,str(n),""])
-				for g in [["Munição",["m762r","m762","m357"]],["Comida e remédio",["lata","racao","agua","faixa","kit"]],["Peças",["gasolina","bateria","ferram"]]]: L.append(["h","",g[0]]); for k in g[1]: L.append(["c","ci:"+k,{"m762r":"Mosin 7,62×54","m762":"AK 7,62×39","m357":"Revólver .357","ferram":"Velas e chaves"}.get(k,G.ITEMS[k][0]),G.ITEMS[k][0]+": "+G.ITEMS[k][3]])
+				for g in [["Munição",["m762r","m762","m357"]],["Comida e remédio",["lata","racao","agua","faixa","kit","pano","comprimido"]],["Ferramentas",["lanterna","faca","machadinha","corda","fita","isqueiro","fosforo","bussola"]],["Peças",["gasolina","bateria","ferram"]]]: L.append(["h","",g[0]]); for k in g[1]: L.append(["c","ci:"+k,{"m762r":"Mosin 7,62×54","m762":"AK 7,62×39","m357":"Revólver .357","ferram":"Velas e chaves"}.get(k,G.ITEMS[k][0]),G.ITEMS[k][0]+": "+G.ITEMS[k][3]])
 			1:
 				L=[["c","cx:apaga","Apagar o último","Tira a última peça criada"],["c","cx:zera","Apagar tudo","Tira tudo que foi criado por este menu"]]
 				for g in Cria.O: L.append(["h","",g]); for o in Cria.O[g]: L.append(["c","co:%s:%s"%o,o[1],"Aparece no ponto do centro da tela, de frente para você"])
@@ -32,6 +32,7 @@ func linhas():
 				L=[["h","","Horda"],["b","cm:horda","Soltar uma horda de 15 monstros","O portão mais perto de você abre e os 15 vêm atrás de você, de dia ou de noite"],["h","","Monstro no ponto do centro da tela"],["c","cm:t0","3 metros","Já nasce sabendo onde você está"],["c","cm:t1","5 metros",""],["c","cm:t2","7,5 metros",""],["c","cm:3","3 misturados",""],["c","cm:6","6 misturados",""],["b","cm:limpa","Tirar todos os monstros","Vivos e mortos, e cancela a horda"],["h","","Animais"]]
 				for k in [["cervo","Corço"],["raposa","Raposa"],["coelho","Coelho"],["corvo","Corvo"],["gaviao","Gavião"]]: L.append(["c","cf:"+k[0],k[1],"Foge se você chegar perto"])
 				L+=[["h","","Cena"],["s","dia","Noite do ciclo","De 1 a 30: cada noite os monstros têm 3% a mais de vida",1.,30.,"",1.],["c","ch:22","Noite","Os portões abrem sozinhos"],["c","ch:11","Dia",""],["t","vida","Não morrer",""],["t","mun","Munição de reserva sem fim",""]]
+		L=[["h","","Jogar com (troca e volta ao jogo)"],["c","g:sobrevivente","Mulher","Troca na hora, com a mesma arma na mão"],["c","g:homem","Homem","Troca na hora, com a mesma arma na mão"]]+([["h","","Criados"]] if aba==1 else [])+L # nas três abas do F5
 	else:
 		match aba:
 			0: L=[["h","","Pegar arma (vem carregada e já na mão)"]]; for n in Player.ORDEM: L.append(["c","w:"+n,Player.GUN[n].nome,"Tecla %d"%(Player.ORDEM.find(n)+1)])
@@ -72,7 +73,9 @@ func aciona(i:int,dir:=1):
 			match a[0]:
 				"q": G.qualidade(int(a[1]))
 				"l": G.cfg.luz=int(a[1])
-				"g": G.cfg.pers=a[1]; mudou("pers"); h.toast(Corpo.PERS[a[1]].nome)
+				"g": # fecha o menu para a troca aparecer na hora (com o jogo parado o corpo novo ficava sem pose)
+					G.cfg.pers=a[1]; h.fecha(); if h.mode=="gelo": h.open("jogo")
+					mudou("pers"); h.toast(Corpo.PERS[a[1]].nome)
 				"zera": for q in ["nevoa","vento","bri","cont","sat","temp","vin","grao"]: G.cfg[q]=G.CFG0[q]
 				"w": pousa(); p.ganha(a[1])
 				"enche": for n in Player.ORDEM: p.guns[n]=Player.GUN[n].mag; p.inv[Player.GUN[n].ammo]=maxi(p.inv.get(Player.GUN[n].ammo,0),120)

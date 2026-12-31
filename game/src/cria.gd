@@ -38,10 +38,17 @@ func item(k:String,n:int):
 	var q:=ponto(.22,12.); get_parent().spawn_item(q,k,n,-1); feitos.append([G.items[-1],q,.22]); G.hud.toast("%s ×%d no chão"%[G.ITEMS[k][0],n])
 func arma(n:String):
 	if G.adm.mochila: G.player.ganha(n); G.hud.toast(Player.GUN[n].nome+" na mão"); return
-	var q:=ponto(.5,12.); var o:Node3D=load("res://a/arma/%s.glb"%n).instantiate(); add_child(o); o.global_transform=Transform3D(Basis(Vector3.UP,frente()+1.2)*Basis(Vector3.BACK,PI*.5),q+Vector3.UP*.035)
+	var q:=ponto(.5,12.); var it:=poe_arma(n,q,frente()+1.2,Player.GUN[n].mag); feitos.append([it,q,.5]); G.hud.toast(Player.GUN[n].nome+" no chão")
+func malha_arma(n:String)->Node3D:
+	var f:="res://a/arma/%s.glb"%n
+	if not ResourceLoader.exists(f): return Node3D.new() # repositório público: a arma não vem
+	var o:Node3D=load(f).instantiate()
 	for m:MeshInstance3D in o.find_children("*","MeshInstance3D",true,false):
 		m.cast_shadow=0; for i in m.mesh.get_surface_count(): m.set_surface_override_material(i,G.mat(m.mesh.surface_get_material(i).resource_name,"pele"))
-	var it:=Item.new(q+Vector3.UP*.1,"Pegar "+String(Player.GUN[n].nome),func(me:Item): G.player.ganha(n); G.player.say("pickup",-9); me.remove()); it.node=o; G.items.append(it); feitos.append([it,q,.5]); G.hud.toast(Player.GUN[n].nome+" no chão")
+	return o
+func poe_arma(n:String,q:Vector3,ang:float,balas:int)->Item: # arma deitada no chão, com as balas que estavam nela
+	var o:=malha_arma(n); add_child(o); o.global_transform=Transform3D(Basis(Vector3.UP,ang)*Basis(Vector3.BACK,PI*.5),q+Vector3.UP*.035)
+	var it:=Item.new(q+Vector3.UP*.1,"Pegar "+String(Player.GUN[n].nome),func(me:Item): G.player.pega_arma(me)); it.node=o; it.k="arma:"+n; it.n=balas; G.items.append(it); return it
 func objeto(n:String,nome:=""):
 	var w:World=G.world; var d:Array=w.meta[n].d; var r:=Vector2(d[0],d[2]).length()*.5; var q:=ponto(r); var no:=StaticBody3D.new(); add_child(no); no.global_transform=Transform3D(Basis(Vector3.UP,frente()+(PI*.5 if d[2]>d[0]*1.6 else 0.)),q); no.set_meta("sup","madeira" if n in ["fence_wood","tapume","log","crate_a","table","chair","bed","c_cabana","c_casebre"] else "pedra" if n in ["barrier_a","barrier_b","boulder","rock_big","sacos"] else "metal")
 	var ms:=G.prop_mesh(n,w.meta[n]); var co:Color=World.PAINT[randi()%World.PAINT.size()]; co.a=0.; w.mm(ms,[Transform3D()],[co.srgb_to_linear()],no) # a pintura do carro vem pela cor da instância, como no resto do mapa

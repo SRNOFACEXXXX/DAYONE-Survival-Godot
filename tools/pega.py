@@ -179,12 +179,15 @@ if 'quantum' in sys.argv: # dedos longos: palma mais para a esquerda da madeira,
     PSI=.16; A['mosin']['e']=([.85,.15,-.50],[-.50,.05,-.86],[-.026,.000,-.235]); A['mosin']['cur']=.02; A['ak']['e']=([.76,.22,-.61],[-.62,.05,-.78],[-.022,.000,-.285])
 if 'sobrevivente' in sys.argv: # mão menor: palma mais alta no punho e mais perto da peça
     A['ak']['d']=([-.10,-.05,-.99],[.10,.97,-.10],[.014,-.034,.052]); A['revolver']['d']=([.36,-.12,-.92],[.10,.98,-.10],[.012,-.012,.040])
+if 'homem' in sys.argv: # palma atrás do cabo, para o polegar dar a volta pelo outro lado
+    A['ak']['d']=([.42,-.05,-.90],[.10,.97,-.10],[.010,-.046,.062]); A['revolver']['d']=([.58,-.12,-.80],[.10,.98,-.10],[.006,-.014,.058])
 if os.environ.get('PEGA'): [A[k].update(v) for k,v in eval(os.environ['PEGA']).items()] # teste de variante
 if __name__=='__main__':
     a=sys.argv[1:]; fol=None
     if '-f' in a: i=a.index('-f'); fol=a[i+1]; del a[i:i+2]
-    p=next((x for x in a if x not in A),'vigia'); quais=[x for x in a if x in A] or list(A); M=Mao(p,('vig_luva',) if p=='vigia' else ('corpo','moca_pele','su_medida_m'))
+    p=next((x for x in a if x not in A),'vigia'); quais=[x for x in a if x in A] or list(A); M=Mao(p,('vig_luva',) if p=='vigia' else ('corpo','moca_pele','su_medida_m','ho_medida_m'))
     if p=='sobrevivente': import su_juntas as SJ; TIP.update({f'{f}_03_{s_}':SJ.m(v[3]) for k_,s_ in(('D','r'),('E','l')) for f,v in SJ.J['M'][k_].items()})
+    if p=='homem': import ho_juntas as HJ; TIP.update({f'{f}_03_{s_}':HJ.m(v[3]) for k_,s_ in(('D','r'),('E','l')) for f,v in HJ.J['M'][k_].items()})
     h=open(f'game/w/als_{p}.bin','rb').read(); n=struct.unpack('<I',h[:4])[0]; J=json.loads(h[4:4+n]); no=len(J['ossos']); saida=os.environ.get('SAI') or f'game/w/pega_{p}.json'; R=json.load(open(saida)) if os.path.exists(saida) else {}
     def pose(c,q): d=J['clipes'][c]; x=np.frombuffer(h,'<f4',no*4,4+n+d['o']+q*no*16).reshape(no,4); return {o:x[i] for i,o in enumerate(J['ossos'])}
     LI=[]

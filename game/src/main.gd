@@ -28,10 +28,22 @@ func to_menu(): playing=false; get_tree().paused=false; mcam.make_current(); hud
 func thumbs():
 	G.vp.render_target_update_mode=SubViewport.UPDATE_DISABLED # o mundo não aparece na tela de abertura: não precisa ser desenhado enquanto os ícones saem
 	var v:=SubViewport.new(); v.size=Vector2i(192,192); v.transparent_bg=true; v.own_world_3d=true; v.render_target_update_mode=SubViewport.UPDATE_ALWAYS; add_child(v); var c:=Camera3D.new(); c.fov=26; v.add_child(c)
-	for k in G.ITEMS:
-		var it:Array=G.ITEMS[k]; var o:=MeshInstance3D.new(); o.mesh=G.prop_mesh(it[1],w.meta[it[1]]); v.add_child(o); var b:=o.mesh.get_aabb(); var r:=b.size.length()*.5; o.position=-b.get_center(); c.position=Vector3(-.55,.5,.75).normalized()*r/sin(deg_to_rad(13))*.92; c.look_at(Vector3.ZERO)
-		await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; var im:=v.get_texture().get_image(); hud.thumbs[k]=ImageTexture.create_from_image(im); v.remove_child(o); o.queue_free()
+	c.projection=Camera3D.PROJECTION_ORTHOGONAL; c.near=.01; c.far=60.
+	for k in Bolsa.D:
+		if k.begins_with("arma:") and not ResourceLoader.exists("res://a/arma/%s.glb"%k.substr(5)): continue
+		var o:Node3D
+		if k.begins_with("arma:"): o=G.cria.malha_arma(k.substr(5))
+		else: o=MeshInstance3D.new(); o.mesh=G.modelo(k)[0]
+		await foto_peca(v,c,o,Vector2(Bolsa.D[k][0],Bolsa.D[k][1]),Bolsa.D[k][6]); hud.thumbs[k]=ImageTexture.create_from_image(v.get_texture().get_image()); v.remove_child(o); o.queue_free()
 	v.queue_free(); G.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+func foto_peca(v:SubViewport,c:Camera3D,o:Node3D,t:Vector2,g:Vector3): # enquadra a peça inteira na proporção dos quadradinhos dela
+	v.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF; v.size=Vector2i(t*96.); v.add_child(o); var B:=Basis.from_euler(g*PI/180.); var a:=Vector3.INF; var b:=-Vector3.INF
+	for m in ([o] if o is MeshInstance3D else [])+o.find_children("*","MeshInstance3D",true,false):
+		if not m.visible: continue
+		var X:Transform3D=Transform3D(); var n:Node=m; while n!=o: X=(n as Node3D).transform*X; n=n.get_parent()
+		var ab:AABB=m.mesh.get_aabb(); for i in 8: var q:Vector3=B.inverse()*(X*ab.get_endpoint(i)); a=a.min(q); b=b.max(q)
+	var d:=b-a; var asp:=t.x/t.y; c.size=maxf(d.y,d.x/asp)*1.12; c.global_transform=Transform3D(B,B*Vector3((a.x+b.x)*.5,(a.y+b.y)*.5,b.z+1.))
+	await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
 func on_pick(id:String):
 	match id:
 		"novo": start(false)
@@ -61,6 +73,9 @@ func start(cont:bool):
 	if s: p.global_position=Vector3(s.pos[0],s.pos[1]+.1,s.pos[2]); p.yaw=s.yaw; p.inv={}; for k in s.inv: p.inv[k]=int(s.inv[k])
 	else: p.global_position=Vector3(st.x,y+.3,st.y); p.yaw=randf_range(-.6,.6); p.byaw=p.yaw
 	if s: p.guns={}; for k in s.guns: p.guns[k]=int(s.guns[k])
+	if s and s.has("bolsa"): p.bolsa.le(s.bolsa); p.bolsa.atalho=s.get("atalho",p.bolsa.atalho); p.temp=float(s.get("temp",36.6))
+	else: for k in p.KIT: p.inv[k]=maxi(int(p.inv.get(k,0)),p.KIT[k])
+	p.acerta()
 	if s: p.hp=maxf(s.hp,25.); p.food=s.food; p.agua=s.agua; p.kills=int(s.kills); p.tplay=s.tplay; p.equip(s.get("cur",""))
 	p.reset_physics_interpolation(); playing=true; hud.open("jogo"); asave=60.
 	if not FOCO: loot(); G.horde.populate(); mission()
@@ -86,7 +101,7 @@ func lugar(dt:float): # nome do lugar ao chegar
 		if b!="" and not seen.has(b): seen[b]=1; hud.lugar(b)
 func save():
 	var p:=G.player; if p==null or p.dead or p.voo or G.args.has("auto"): return
-	var f:=FileAccess.open("user://save.json",FileAccess.WRITE); f.store_string(JSON.stringify({"mapa":MAPA,"pos":[p.global_position.x,p.global_position.y,p.global_position.z],"yaw":p.yaw,"inv":p.inv,"guns":p.guns,"cur":p.cur,"hp":p.hp,"food":p.food,"agua":p.agua,"kills":p.kills,"tplay":p.tplay,"parts":parts,"radio":radio_ok,"hour":hour,"dia":dia,"ciclo":ciclo,"bando":G.bando.guarda_(),"seed":lseed,"taken":taken.keys()}))
+	var f:=FileAccess.open("user://save.json",FileAccess.WRITE); f.store_string(JSON.stringify({"mapa":MAPA,"pos":[p.global_position.x,p.global_position.y,p.global_position.z],"yaw":p.yaw,"inv":p.inv,"bolsa":p.bolsa.L,"atalho":p.bolsa.atalho,"temp":p.temp,"guns":p.guns,"cur":p.cur,"hp":p.hp,"food":p.food,"agua":p.agua,"kills":p.kills,"tplay":p.tplay,"parts":parts,"radio":radio_ok,"hour":hour,"dia":dia,"ciclo":ciclo,"bando":G.bando.guarda_(),"seed":lseed,"taken":taken.keys()}))
 func vai(i:int): # menu de administrador: leva até um lugar do mapa
 	var a:Array=w.W.places[i]; var p:Player=G.player; if p==null or p.dead: return
 	if p.voo: p.cam.global_position=Vector3(a[1],w.h(a[1],a[2])+28.,a[2]); p.pit=-.35; return
@@ -95,8 +110,15 @@ func vai(i:int): # menu de administrador: leva até um lugar do mapa
 		if absf(q.y-w.h(q.x,q.z))<.5 and not w.indoor(q) and not p.test_move(Transform3D(Basis(),q+Vector3.UP*.1),Vector3(.02,0,0)): p.poe(q); return
 const TAB:={"casa":[["lata",.14],["agua",.12],["faixa",.10],["m357",.09]],"cozinha":[["lata",.42],["agua",.32]],"loja":[["lata",.09],["agua",.08],["racao",.03],["faixa",.03]],"militar":[["m762",.5],["racao",.2],["kit",.15],["m357",.15]],"ferramenta":[["m357",.35],["m762",.25],["faixa",.2]],"medico":[["kit",.5],["faixa",.5]]}
 func spawn_item(p:Vector3,k:String,n:int,id:int):
-	var it:Array=G.ITEMS[k]; var o:=MeshInstance3D.new(); o.mesh=G.prop_mesh(it[1],w.meta[it[1]]); o.scale=Vector3.ONE*it[2]; o.position=p; o.rotation.y=randf()*TAU; o.visibility_range_end=28.; o.cast_shadow=0; add_child(o)
-	var i:=Item.new(p+Vector3.UP*.1,it[0]+("" if n==1 else "  ×%d"%n),func(me:Item): G.player.add(k,n); G.player.say("pickup",-9); hud.toast(it[0]+("" if n==1 else " ×%d"%n)); taken[me.id]=1; me.remove(); if PN.has(k) and not FOCO: parts.append(k); mission()); i.node=o; i.id=id; G.items.append(i)
+	var it:Array=G.ITEMS[k]; var o:=MeshInstance3D.new(); var md:=G.modelo(k); o.mesh=md[0]; o.scale=Vector3.ONE*float(md[1]); o.position=p; o.rotation.y=randf()*TAU; if k=="machadinha": o.rotation.x=PI*.5; o.position.y+=.03
+	o.visibility_range_end=28.; o.cast_shadow=0; add_child(o)
+	var i:=Item.new(p+Vector3.UP*.1,it[0]+("" if n==1 else "  ×%d"%n),func(me:Item): pega_item(me)); i.node=o; i.k=k; i.n=n; i.id=id; G.items.append(i)
+func pega_item(me:Item): # E: vai para o primeiro lugar livre; o que não cabe fica no chão
+	var k:=me.k; var p:=G.player; var r:int=p.bolsa.poe(k,me.n); var q:=me.n-r; p.inv=p.bolsa.soma()
+	if q<=0: hud.toast("Sem espaço para "+String(G.ITEMS[k][0]).to_lower()); p.say("ui_nao",-12); return
+	p.say("pickup",-9); hud.toast(G.ITEMS[k][0]+("" if q==1 else " ×%d"%q))
+	if r>0: me.n=r; me.label=G.ITEMS[k][0]+("" if r==1 else "  ×%d"%r); return
+	taken[me.id]=1; me.remove(); if PN.has(k) and not FOCO: parts.append(k); mission()
 func at(c:Vector2)->Vector3:
 	var b:=Vector3.INF; var bd:=1e9
 	for a in w.T.loot:

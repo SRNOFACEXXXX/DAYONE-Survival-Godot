@@ -2,6 +2,16 @@
 
 A licença Fab Standard permite usar o item dentro do jogo, mas não redistribuir o arquivo. Por isso os itens abaixo ficam de fora. São gratuitos na loja: baixe pela página, converta com os scripts de `tools/` e grave nos caminhos indicados.
 
+## Cantil, corda e pano (Megascans)
+
+
+`game/a/props/i_cantil.glb` · `game/a/props/i_corda.glb` · `game/a/props/i_pano.glb` · `game/a/tex/f_i_cantil_a.png` · `game/a/tex/f_i_cantil_n.png` · `game/a/tex/f_i_corda_a.png` · `game/a/tex/f_i_corda_n.png` · `game/a/tex/f_i_pano_a.png` · `game/a/tex/f_i_pano_n.png`
+
+## Sobrevivente homem (modelo próprio com tecidos Megascans)
+
+
+`game/a/char/homem.glb` · `game/a/char/homem_jogo.scn` · `game/a/tex/ho_bolsasD_a.png` · `game/a/tex/ho_bolsasD_n.png` · `game/a/tex/ho_bolsasE_a.png` · `game/a/tex/ho_bolsasE_n.png` · `game/a/tex/ho_bone_a.png` · `game/a/tex/ho_bone_n.png` · `game/a/tex/ho_botaD_a.png` · `game/a/tex/ho_botaD_n.png` · `game/a/tex/ho_botaE_a.png` · `game/a/tex/ho_botaE_n.png` · `game/a/tex/ho_bracoD_a.png` · `game/a/tex/ho_bracoD_n.png` · `game/a/tex/ho_bracoE_a.png` · `game/a/tex/ho_bracoE_n.png` · `game/a/tex/ho_cabeca_a.png` · `game/a/tex/ho_cabeca_n.png` · `game/a/tex/ho_cabelo_a.png` · `game/a/tex/ho_cabelo_n.png` · `game/a/tex/ho_calcaD_a.png` · `game/a/tex/ho_calcaD_n.png` · `game/a/tex/ho_calcaE_a.png` · `game/a/tex/ho_calcaE_n.png` · `game/a/tex/ho_camisa_a.png` · `game/a/tex/ho_camisa_n.png` · `game/a/tex/ho_coldre_a.png` · `game/a/tex/ho_coldre_n.png` · `game/a/tex/ho_coronha_a.png` · `game/a/tex/ho_coronha_n.png` · `game/a/tex/ho_fita_a.png` · `game/a/tex/ho_fita_n.png` · `game/a/tex/ho_garrafa_a.png` · `game/a/tex/ho_garrafa_n.png` · `game/a/tex/ho_liso_a.png` · `game/a/tex/ho_liso_n.png` · `game/a/tex/ho_luvaD_a.png` · `game/a/tex/ho_luvaD_n.png` · `game/a/tex/ho_luvaE_a.png` · `game/a/tex/ho_luvaE_n.png` · `game/a/tex/ho_mangaD_a.png` · `game/a/tex/ho_mangaD_n.png` · `game/a/tex/ho_mangaE_a.png` · `game/a/tex/ho_mangaE_n.png` · `game/a/tex/ho_metal_a.png` · `game/a/tex/ho_metal_n.png` · `game/a/tex/ho_mochila_a.png` · `game/a/tex/ho_mochila_n.png` · `game/a/tex/ho_olho_a.png` · `game/a/tex/ho_olho_n.png` · `game/w/mov_homem_fab.bin` · `game/w/pega_homem.json`
+
 ## Sobrevivente (modelo próprio com tecidos Megascans)
 
 
@@ -55,7 +65,7 @@ Página: https://www.fab.com/listings/d14e05e8-553a-409a-8df0-7c9a8d2c69f4
 ## Advanced Locomotion System V4 (movimento da 2.5)
 Página: https://www.fab.com/listings/ef9651a4-fb55-4866-a2d9-1b38b028f9c7
 
-`game/w/als_sobrevivente.bin` · `game/w/als_vigia.bin`
+`game/w/als_homem.bin` · `game/w/als_sobrevivente.bin` · `game/w/als_vigia.bin`
 
 ## Texturas do monstro, carne e sangue escaneados (Megascans)
 

@@ -26,8 +26,11 @@ var env_now:=[]
 var marks:Array=[]; var items:Array=[]; var horde:Horde; var fx:FX; var tm:=0.; var night:=0.
 const ITEMS:={ # nome, modelo, escala, descrição
 "m762r":["Cartuchos 7,62×54","ammo_box",.6,"para o Mosin"],"m762":["Munição 7,62×39","ammo_box",1.,"para a AK"],"m357":["Cartuchos .357","ammo_box",.5,"para o revólver"],
-"lata":["Comida enlatada","cans",1.,"tecla 4"],"racao":["Ração militar","food_a",1.,"tecla 4"],"agua":["Água","water",1.,"tecla 5"],"faixa":["Atadura","tape",1.4,"tecla 6, estanca sangue"],"kit":["Kit médico","medbox",1.,"tecla 6"],
+"lata":["Comida enlatada","cans",1.,"tecla 4"],"racao":["Ração militar","food_a",1.,"tecla 4"],"agua":["Cantil de água","i_cantil",.1,"tecla 5","water",1.],"faixa":["Atadura","i_atadura",.1,"tecla 6, estanca sangue","tape",1.4],"kit":["Kit médico","i_ifak",.1,"tecla 7","medbox",1.],
+"pano":["Pano limpo","i_pano",.1,"estanca sangue","tape",1.],"comprimido":["Analgésico","i_comprimido",.1,"recupera vida","tape",1.],"lanterna":["Lanterna","i_lanterna",.1,"tecla F","tape",1.],"faca":["Faca","i_faca",.1,"","crowbar",.5],"machadinha":["Machadinha","i_machadinha",.06,"","crowbar",.7],"corda":["Corda","i_corda",.1,"","tape",1.],"fita":["Fita adesiva","tape",1.,""],"isqueiro":["Isqueiro","i_isqueiro",.1,"","tape",1.],"fosforo":["Fósforos","i_fosforo",.1,"","tape",1.],"bussola":["Bússola","i_bussola",.1,"","tape",1.],
 "gasolina":["Galão de gasolina","jerrycan",1.,"para o barco"],"bateria":["Bateria marítima","utility_box",.45,"para o barco"],"ferram":["Vela de ignição e chaves","crate_b",.35,"para o barco"]}
+func modelo(k:String)->Array: # malha e escala do item; sem o modelo na cópia, usa o substituto livre
+	var it:Array=ITEMS[k]; var a:=it.size()<6 or ResourceLoader.exists("res://a/props/%s.glb"%it[1]); var n:String=it[1] if a else it[4]; return [prop_mesh(n,world.meta.get(n,{})),float(it[2] if a else it[5])]
 var sn:={}
 func snd(n:String)->AudioStream:
 	if not sn.has(n):
@@ -57,6 +60,8 @@ func _ready():
 	if f.load("user://cfg.ini")==OK:
 		for k in cfg: cfg[k]=f.get_value("c",k,cfg[k])
 		if int(f.get_value("c","pv",0))<28: cfg.pers=CFG0.pers # 2.8: a Sobrevivente entra uma vez como principal para quem já tinha configuração; depois vale a escolha do menu
+		if int(f.get_value("c","pv",0))<29 and ResourceLoader.exists("res://a/char/homem.glb"): cfg.pers="homem" # o homem entra selecionado uma vez, para testar; o menu troca
+	if args.has("pers"): cfg.pers=String(args.pers)
 	if args.has("neutro"): for k in ["nevoa","vento","bri","cont","sat","temp","vin","grao","nit"]: cfg[k]=CFG0[k] # testes de luz com os ajustes de fábrica
 	canais(); monta_tela(); dyn=2 if cfg.auto else 0; rgpu=0.; apply_cfg()
 const CANAL:={"vamb":"Ambiente","vpas":"Corpo","varm":"Armas"}
@@ -67,7 +72,7 @@ func canal(n:String)->StringName: return &"Corpo" if n.begins_with("passo") or n
 func save_cfg():
 	var f:=ConfigFile.new()
 	for k in cfg: f.set_value("c",k,cfg[k])
-	f.set_value("c","pv",28)
+	f.set_value("c","pv",29)
 	f.save("user://cfg_teste.ini" if args.has("auto") else "user://cfg.ini") # os testes não mexem na configuração do jogador
 func apply_cfg():
 	for k in ["vol","vamb","vpas","varm","vsync","tela","fps","aa","escala","nit"]: aplica(k)
@@ -201,7 +206,7 @@ const CLARO:={"f_cont_a":1.7,"f_cont_b":1.35,"f_tanque":1.45,"f_heli":1.35,"f_mi
 func mat(n:String,kind:String,cut:=false)->ShaderMaterial:
 	var k:=kind+n
 	if mats.has(k): return mats[k]
-	var m:=ShaderMaterial.new(); m.shader=shader("fiodenso" if n=="su_cabelo" else "propmix" if n in ["marcas","avisos"] else kind+"cut" if cut else kind); m.set_shader_parameter("nz",tex("noise_n")); m.set_shader_parameter("lt",lts if lts and not kind.begins_with("pele") else lt); m.set_shader_parameter("lm",lm)
+	var m:=ShaderMaterial.new(); m.shader=shader("fiodenso" if n in ["su_cabelo","ho_cabelo"] else "propmix" if n in ["marcas","avisos"] else kind+"cut" if cut else kind); m.set_shader_parameter("nz",tex("noise_n")); m.set_shader_parameter("lt",lts if lts and not kind.begins_with("pele") else lt); m.set_shader_parameter("lm",lm)
 	if n=="avisos": m.render_priority=1 # papel sempre por cima da mancha: na mesma parede os dois trocavam de ordem sozinhos
 	if n.begins_with("int_"): # interior das casas: luz assada por vértice (tools/bl_porta.py)
 		m.set_shader_parameter("interno",1.); n=n.trim_prefix("int_"); m.set_shader_parameter("tinta",1. if n in ["plaster_in","plaster_old"] else 0.)
@@ -214,8 +219,8 @@ func mat(n:String,kind:String,cut:=false)->ShaderMaterial:
 	else: m.set_shader_parameter("ta",tex(n+"_a")); m.set_shader_parameter("tn",tex(n+"_n"))
 	if (cut or n=="hera_p") and tex(n+"_a")==null and not PANO.has(n) and not SOLID.has(n): # recorte sem o arquivo (cópia pública): some, em vez de virar placa branca
 		var vz:=Image.create(1,1,false,Image.FORMAT_RGBA8); m.set_shader_parameter("ta",ImageTexture.create_from_image(vz))
-	if n in ["sv_pele","q_corpo","q_cabeca","jaq_cabeca","moca_pele","moca_cabeca","faz_pele","eli_mao","eli_cabeca","eli_peito","vig_rosto","su_cabeca","su_bracoD","su_bracoE"]: m.set_shader_parameter("sss",1.)
-	if n in ["su_cabelo","su_pano","su_metal"]: m.set_shader_parameter("vc",1.)
+	if n in ["sv_pele","q_corpo","q_cabeca","jaq_cabeca","moca_pele","moca_cabeca","faz_pele","eli_mao","eli_cabeca","eli_peito","vig_rosto","su_cabeca","su_bracoD","su_bracoE","ho_cabeca","ho_bracoD","ho_bracoE"]: m.set_shader_parameter("sss",.4 if n.begins_with("ho_") else 1.)
+	if n in ["su_cabelo","su_pano","su_metal","ho_cabelo","ho_fita","ho_liso","ho_metal"]: m.set_shader_parameter("vc",1.)
 	if n.begins_with("plaster") and kind=="tile": m.set_shader_parameter("reboco",1.)
 	if n in ["lamp_1","lamp_2"]: m.set_shader_parameter("lume",6. if n=="lamp_1" else .35)
 	if VELHO.has(n): m.set_shader_parameter("velho",VELHO[n])

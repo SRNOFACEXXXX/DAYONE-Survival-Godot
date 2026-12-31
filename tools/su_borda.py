@@ -2,7 +2,7 @@
 import sys,os,glob,numpy as np
 from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
-Image.MAX_IMAGE_PIXELS=None; X='game/a/tex/su_'
+Image.MAX_IMAGE_PIXELS=None; X='game/a/tex/'+(sys.argv[1] if len(sys.argv)>1 else 'su_')
 def enche(c,m):
     N=[(c*m[...,None],m)]
     while min(N[-1][1].shape)>1:
@@ -29,5 +29,5 @@ def um(n):
     return '%s fundo %.0f%%'%(n,f.mean()*100)
 if __name__=='__main__':
     L=sorted(os.path.basename(f)[3:-6] for f in glob.glob(X+'*_a.png'))
-    with ProcessPoolExecutor(3) as p:
+    with ProcessPoolExecutor(2) as p:
         for r in p.map(um,L): print(r)

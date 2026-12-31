@@ -1,5 +1,21 @@
 # Histórico das versões
 
+## Novidades da 2.8
+
+| Área | O que mudou |
+|---|---|
+| **Personagem** | A Sobrevivente, modelada para o jogo: mochila, coldre na coxa e fuzil nas costas. |
+| **Criatura** | Três tamanhos (3, 5 e 7,5 m). Em bando eles se revezam no ataque, cercam, ficam tontos e saltam para longe. |
+| **Noites** | Ciclo de 30 noites, cada uma mais dura. Saem pelos portões depois das 21 h; quem não volta fica preso. |
+| **Desempenho** | Na cidade, em Ultra a 1600 × 900, cerca de 30 FPS parado e 37 correndo. A abertura caiu de 24 para 14 segundos. |
+| **Imagem** | Riscos pretos nas costuras da roupa corrigidos; cartazes sempre por cima das manchas. |
+
+<table>
+<tr><td width="50%"><img src="img/v28_rosto.jpg" alt="A Sobrevivente de perto"></td><td width="50%"><img src="img/v28_monstro.jpg" alt="Monstro do ferrão à noite"></td></tr>
+</table>
+
+---
+
 ## Novidades da 2.7
 
 | Área | O que mudou |
